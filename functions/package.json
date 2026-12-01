@@ -32,7 +32,7 @@
   "devDependencies": {
     "eslint": "^8.15.0",
     "eslint-config-google": "^0.14.0",
-    "jest": "^29.7.0"
+    "jest": "^30.5.2"
   },
   "private": true,
   "overrides": {
