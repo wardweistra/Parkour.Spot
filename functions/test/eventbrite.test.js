@@ -241,6 +241,29 @@ describe("eventbrite collection sync", () => {
       expect(warnings).toContain("eventbriteTimeZone.unavailable");
     });
 
+    it("reads events with a registration URL", () => {
+      const list = {
+        "@type": "ItemList",
+        "itemListElement": [{
+          "@type": "ListItem",
+          "item": {
+            "@type": "Event",
+            "name": "American Rendezvous 2026",
+            "url": "https://www.eventbrite.com/e/" +
+              "american-rendezvous-2026-registration-1979884611169",
+            "startDate": "2026-06-26T12:00:00-0400",
+          },
+        }],
+      };
+      const events = parseEventbriteCollectionHtml(
+          "<script type=\"application/ld+json\">" +
+          `${JSON.stringify(list)}</script>`,
+          SOURCE,
+      );
+      expect(events.map((event) => event.externalEventUid))
+          .toEqual(["1979884611169"]);
+    });
+
     it("fails the sync when the page has no event list", () => {
       expect(() => parseEventbriteCollectionHtml("<html></html>", SOURCE))
           .toThrow(/did not include an event list/);

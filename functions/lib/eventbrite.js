@@ -17,7 +17,8 @@ const {
 
 const COLLECTION_PATH_RE =
   /^\/(?:[a-z]{2}(?:[-_][a-z]{2})?\/)?cc\/[a-z0-9-]+-\d+\/?$/i;
-const EVENT_ID_RE = /-tickets-(\d+)(?:[/?#]|$)/;
+// Event URLs end in "-tickets-{id}" or "-registration-{id}".
+const EVENT_ID_RE = /-(?:tickets|registration)-(\d+)(?:[/?#]|$)/;
 const OFFSET_DATE_RE = new RegExp(
     "^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})" +
     "(?::(\\d{2}))?(?:\\.\\d+)?(Z|[+-]\\d{2}:?\\d{2})$",

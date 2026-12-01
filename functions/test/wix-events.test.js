@@ -263,6 +263,57 @@ describe("wix-events helpers", () => {
       )).rejects.toThrow(/Could not find Wix Events data/);
     });
 
+    describe("without any events", () => {
+      const page = [
+        `"instance":"${eventsInstance}",`,
+        `"widgetcomp-x":{"events":{"events":[]}}`,
+      ].join("");
+      const fetchWith = (html, api) => fetchWixEventsCalendarEvents(
+          "https://example.com/events",
+          {downloadText: async (url) => url.includes("/_api/") ? api() : html},
+      );
+
+      it("accepts an empty list from the viewer API", async () => {
+        const result = await fetchWith(page, () => JSON.stringify({
+          events: [],
+          hasMore: false,
+          total: 0,
+        }));
+        expect(result.items).toEqual([]);
+        expect(result.siteOrigin).toBe("https://example.com");
+      });
+
+      it("throws when the viewer API fails", async () => {
+        await expect(fetchWith(page, () => {
+          throw new Error("Failed fetching ICS (HTTP 401)");
+        })).rejects.toThrow(/Could not find Wix Events data/);
+      });
+
+      it("throws when the viewer API omits the event list", async () => {
+        await expect(fetchWith(page, () => "{}"))
+            .rejects.toThrow(/Could not find Wix Events data/);
+      });
+
+      it("throws when one of several widgets fails", async () => {
+        let calls = 0;
+        await expect(fetchWith(
+            `${page},"widgetcomp-y":{"events":{"events":[]}}`,
+            () => {
+              calls += 1;
+              if (calls > 1) throw new Error("Failed fetching ICS (HTTP 401)");
+              return JSON.stringify({events: [], hasMore: false});
+            },
+        )).rejects.toThrow(/Could not find Wix Events data/);
+        expect(calls).toBe(2);
+      });
+
+      it("throws when the page has no widget", async () => {
+        await expect(fetchWith(`"instance":"${eventsInstance}"`, () => {
+          throw new Error("should not be called");
+        })).rejects.toThrow(/Could not find Wix Events data/);
+      });
+    });
+
     it("caps collected events at MAX_EVENTS", async () => {
       const pageHtml = [
         `"instance":"${eventsInstance}",`,

@@ -179,6 +179,10 @@ const {
 } = require("./lib/naver-bookmarks");
 const {shouldRunSync} = require("./lib/sync-helpers");
 const {
+  selectDueEventSources,
+  syncDueSources,
+} = require("./lib/event-sync-schedule");
+const {
   SOURCE_KIND_SPOT,
   SOURCE_KIND_EVENT,
   SYNC_TYPE_EVENT,
@@ -5972,6 +5976,7 @@ async function syncExternalEventSource(sourceDoc, options = {}) {
     });
     await sourceDoc.ref.update({
       currentSyncRunId: syncRunId,
+      lastSyncAttemptAt: FieldValue.serverTimestamp(),
       lastError: FieldValue.delete(),
     });
 
@@ -6080,9 +6085,16 @@ async function syncExternalEventSource(sourceDoc, options = {}) {
         sourceType === EVENT_SYNC_SOURCE_TYPE_BOOMTECH_PUBLISHED_CALENDAR;
       const feedText = await downloadTextFromUrl(
           feedUrl,
-          isBoomTech ? {} : {validateBody: looksLikeIcs},
+          isBoomTech ?
+            {} :
+            {validateBody: looksLikeIcs, allowEmptyBody: true},
       );
       feedBytes = feedText.length;
+      if (!isBoomTech && feedBytes === 0) {
+        // Usually a calendar without upcoming events, but a firewall could
+        // answer like this too.
+        logger.warn("externalEventSync.emptyFeed", {sourceId, sourceName});
+      }
       if (isBoomTech) {
         let payload;
         try {
@@ -6319,9 +6331,11 @@ async function syncExternalEventSource(sourceDoc, options = {}) {
         runId: syncRunId,
         sourceRef: sourceDoc.ref,
         stats,
+        sourceExtraUpdate: {syncFailureCount: FieldValue.delete()},
       });
     } else {
       await sourceDoc.ref.update({
+        syncFailureCount: FieldValue.delete(),
         lastSyncAt: FieldValue.serverTimestamp(),
         lastSyncStats: stats,
       });
@@ -6367,6 +6381,10 @@ async function syncExternalEventSource(sourceDoc, options = {}) {
       sourceRef: sourceDoc.ref,
       errorMessage,
       clearInProgress: true,
+      sourceExtraUpdate: {
+        syncFailureCount: FieldValue.increment(1),
+        lastSyncAttemptAt: FieldValue.serverTimestamp(),
+      },
     });
     await writeAuditLog(db, FieldValue, {
       action: "eventSourceSync",
@@ -6552,6 +6570,8 @@ exports.updateEventSyncSource = onCall(
               effectiveSourceType,
           );
           updateData.icsUrl = resolvedFeed.canonicalUrl;
+          // A corrected feed shouldn't wait out the old one's retry delay.
+          updateData.syncFailureCount = FieldValue.delete();
         }
         if (description !== undefined) {
           if (typeof description === "string" && description.trim().length > 0) {
@@ -6934,7 +6954,8 @@ exports.syncAllEventSources = onCall(
 /**
  * Scheduled function to check and run automated syncs for event sources.
  * Runs every hour to check which sources need syncing based on cron schedule.
- * Processes only one source per run to avoid timeout issues.
+ * Syncs all due sources, but starts no new one late in the run to avoid
+ * timeout issues (see lib/event-sync-schedule.js).
  */
 exports.checkAndRunEventAutoSyncs = onSchedule(
     {
@@ -6958,59 +6979,39 @@ exports.checkAndRunEventAutoSyncs = onSchedule(
             .where("isActive", "==", true)
             .get();
 
-        const now = new Date();
-        for (const sourceDoc of sourcesSnapshot.docs) {
-          const source = sourceDoc.data();
-          const sourceId = sourceDoc.id;
-
-          // Skip when auto-sync is disabled or no schedule is configured.
-          if (source.autoSyncEnabled !== true) continue;
-          if (typeof source.syncSchedule !== "string" ||
-              source.syncSchedule.trim().length === 0) {
-            continue;
-          }
-
-          const lastSync = source.lastSyncAt &&
-              typeof source.lastSyncAt.toDate === "function" ?
-              source.lastSyncAt.toDate() :
-              new Date(0);
-
-          const shouldRun = shouldRunSync(source.syncSchedule, lastSync, now);
-          if (!shouldRun) continue;
-
-          try {
-            console.log(
-                `Running scheduled event sync for source: ${source.name} (${sourceId})`,
-            );
-            const result = await syncExternalEventSource(sourceDoc, {
-              trigger: TRIGGER_SCHEDULED,
-            });
-            return {
-              success: true,
-              sourceId: result.sourceId,
-              sourceName: result.sourceName,
-              schedule: source.syncSchedule,
-              stats: result.stats,
-              message: "Processed 1 event source",
-            };
-          } catch (error) {
-            console.error(`Error running scheduled event sync for ${source.name}:`, error);
-            return {
-              success: false,
-              sourceId,
-              sourceName: source.name || sourceId,
-              schedule: source.syncSchedule,
-              error: error.message,
-              message: `Failed to process source: ${source.name || sourceId}`,
-            };
-          }
+        const dueDocs = selectDueEventSources(sourcesSnapshot.docs, new Date());
+        if (dueDocs.length === 0) {
+          console.log("Event auto-sync check completed. No sources needed syncing at this time.");
+          return {
+            success: true,
+            message: "No event sources needed syncing",
+            processed: 0,
+          };
         }
 
-        console.log("Event auto-sync check completed. No sources needed syncing at this time.");
+        const {synced, failures, remaining} = await syncDueSources(
+            dueDocs,
+            (sourceDoc) => {
+              console.log(
+                  "Running scheduled event sync for source: " +
+                  `${sourceDoc.data().name} (${sourceDoc.id})`,
+              );
+              return syncExternalEventSource(sourceDoc, {
+                trigger: TRIGGER_SCHEDULED,
+              });
+            },
+        );
+        console.log(
+            `Event auto-sync check completed. Due: ${dueDocs.length}, ` +
+            `synced: ${synced.length}, failed: ${failures.length}, ` +
+            `left for the next run: ${remaining}`,
+        );
         return {
-          success: true,
-          message: "No event sources needed syncing",
-          processed: 0,
+          success: failures.length === 0,
+          processed: synced.length + failures.length,
+          synced,
+          failures,
+          remaining,
         };
       } catch (error) {
         console.error("Error in event auto-sync check:", error);
