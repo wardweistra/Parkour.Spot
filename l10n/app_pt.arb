@@ -256,6 +256,7 @@
   "exploreSwitchToSatellite": "Ver satélite",
   "exploreLocationPermissionDenied": "Permissão de localização recusada",
   "exploreCenterOnMyLocation": "Centrar na minha localização",
+  "mapResetOrientation": "Orientar o mapa para norte e remover a inclinação",
   "exploreFiltersDialogTitle": "Filtros",
   "exploreClearFilters": "Limpar",
   "exploreClearFiltersAction": "Limpar filtros",

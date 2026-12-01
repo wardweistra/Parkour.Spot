@@ -1207,6 +1207,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exploreCenterOnMyLocation => 'Center on my location';
 
   @override
+  String get mapResetOrientation => 'Reset map to north and flat';
+
+  @override
   String get exploreFiltersDialogTitle => 'Filters';
 
   @override

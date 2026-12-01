@@ -45,12 +45,14 @@ import '../../models/spot_list.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/spot_card.dart';
 import '../../widgets/linked_upcoming_event_panel.dart';
+import '../../widgets/map_orientation_reset_fab.dart';
 import '../../widgets/source_details_dialog.dart';
 import '../../config/app_config.dart';
 import '../../utils/marker_icon_utils.dart';
 import '../../utils/marker_tap_resolver.dart';
 import '../../utils/spot_rating_utils.dart';
 import '../../utils/map_bounds_utils.dart';
+import '../../utils/map_button_layout.dart';
 import '../../utils/map_camera_utils.dart';
 import '../../utils/location_permission_utils.dart';
 import '../../utils/upcoming_linked_events_utils.dart';
@@ -428,6 +430,7 @@ class SearchScreenState extends State<SearchScreen>
   double _dragStartY = 0.0;
   bool _isDragging = false;
   double _lastKnownZoom = 14.0;
+  final ValueNotifier<CameraPosition?> _cameraPosition = ValueNotifier(null);
   // Filters
   bool _hasImagesOnly = false;
   String? _filterArea; // "amenities" | "source" | null (default = amenities)
@@ -834,6 +837,7 @@ class SearchScreenState extends State<SearchScreen>
     _longPressTimer?.cancel();
     _locationPollingTimer?.cancel();
     _mapController = null;
+    _cameraPosition.dispose();
     _searchController.removeListener(_onSearchChanged);
     _searchFocusNode.removeListener(_onSearchFocusChanged);
     _autocompleteSession.removeListener(_onAutocompleteSessionChanged);
@@ -3197,6 +3201,9 @@ class SearchScreenState extends State<SearchScreen>
   Timer? _cameraMoveDebounce;
 
   void _onMapCameraMove(CameraPosition position) {
+    if (!mounted) return;
+    _cameraPosition.value = position;
+
     // Persist camera position
     final searchState = Provider.of<SearchStateService>(context, listen: false);
     searchState.saveMapCamera(
@@ -4159,6 +4166,7 @@ class SearchScreenState extends State<SearchScreen>
                     compassEnabled: false,
                     onMapCreated: (GoogleMapController controller) {
                       _mapController = controller;
+                      _cameraPosition.value = null;
                       _mapCreatedOffScreen = !_mapTabActivatedBeforeMapCreated;
                       _mapTabActivatedBeforeMapCreated = false;
                       _lastKnownZoom = initialCameraPosition.zoom;
@@ -5036,6 +5044,41 @@ class SearchScreenState extends State<SearchScreen>
                       },
                     ),
 
+                  // Reset Orientation Button - only on native apps, where the
+                  // map can be turned and tilted
+                  if (!kIsWeb &&
+                      !_isBottomSheetOpen &&
+                      _selectedSpot == null &&
+                      _selectedEventPin == null &&
+                      !_showListPreview)
+                    Builder(
+                      builder: (context) {
+                        final screenWidth = MediaQuery.of(context).size.width;
+                        final rightPosition = screenWidth > 1200
+                            ? (screenWidth - 1200) / 2 + 16
+                            : 16.0;
+                        // Above the refresh button, or on short screens left
+                        // of the map/satellite button
+                        final twoColumns = useTwoMapButtonColumns(context);
+                        return Positioned(
+                          right:
+                              rightPosition +
+                              (twoColumns ? mapButtonColumnOffset : 0),
+                          bottom:
+                              _collapsedBottomSheetHeight(
+                                MediaQuery.sizeOf(context).height,
+                              ) +
+                              (twoColumns ? 80 : 208),
+                          child: MapOrientationResetFab(
+                            camera: _cameraPosition,
+                            onReset: (update) =>
+                                _mapController?.animateCamera(update),
+                            heroTag: 'resetOrientationFab',
+                          ),
+                        );
+                      },
+                    ),
+
                   // Refresh Spots Button - Floating Action Button
                   if (!_isBottomSheetOpen &&
                       _selectedSpot == null &&
@@ -5047,13 +5090,18 @@ class SearchScreenState extends State<SearchScreen>
                         final rightPosition = screenWidth > 1200
                             ? (screenWidth - 1200) / 2 + 16
                             : 16.0;
+                        // Above the map/satellite button, or on short screens
+                        // left of the location button
+                        final twoColumns = useTwoMapButtonColumns(context);
                         return Positioned(
-                          right: rightPosition,
+                          right:
+                              rightPosition +
+                              (twoColumns ? mapButtonColumnOffset : 0),
                           bottom:
                               _collapsedBottomSheetHeight(
                                 MediaQuery.sizeOf(context).height,
                               ) +
-                              144, // Position above map/satellite button
+                              (twoColumns ? 16 : 144),
                           child: PointerInterceptor(
                             child: FloatingActionButton(
                               onPressed: _isLoadingMapData

@@ -2056,6 +2056,12 @@ abstract class AppLocalizations {
   /// **'Center on my location'**
   String get exploreCenterOnMyLocation;
 
+  /// FAB tooltip: turn the map back to north-up and remove its tilt
+  ///
+  /// In en, this message translates to:
+  /// **'Reset map to north and flat'**
+  String get mapResetOrientation;
+
   /// Fullscreen filters panel title
   ///
   /// In en, this message translates to:

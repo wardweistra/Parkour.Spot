@@ -1219,6 +1219,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get exploreCenterOnMyLocation => 'Centrar en mi ubicación';
 
   @override
+  String get mapResetOrientation =>
+      'Orientar el mapa al norte y quitar la inclinación';
+
+  @override
   String get exploreFiltersDialogTitle => 'Filtros';
 
   @override

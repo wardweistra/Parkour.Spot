@@ -42,6 +42,24 @@ CameraUpdate focusCameraUpdate({
   return CameraUpdate.newLatLngZoom(target, math.max(currentZoom, minZoom));
 }
 
+/// Whether the map is visibly turned away from north or tilted.
+///
+/// Small deviations are ignored: a bearing can settle just off 0 (or just
+/// below 360) after an animation.
+bool isCameraTurnedOrTilted(CameraPosition position) {
+  const toleranceDegrees = 1.0;
+  final bearing = position.bearing % 360;
+  return math.min(bearing, 360 - bearing) > toleranceDegrees ||
+      position.tilt.abs() > toleranceDegrees;
+}
+
+/// Turns the map back to north-up and flat, keeping its center and zoom.
+CameraUpdate resetOrientationCameraUpdate(CameraPosition position) {
+  return CameraUpdate.newCameraPosition(
+    CameraPosition(target: position.target, zoom: position.zoom),
+  );
+}
+
 /// Returns the point [dy] logical pixels south of [point] at [zoom]
 /// (Web Mercator), i.e. where the camera centre goes after
 /// `CameraUpdate.scrollBy(0, dy)` from [point].

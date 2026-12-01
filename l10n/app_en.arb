@@ -1506,6 +1506,10 @@
   "@exploreCenterOnMyLocation": {
     "description": "FAB tooltip for my location"
   },
+  "mapResetOrientation": "Reset map to north and flat",
+  "@mapResetOrientation": {
+    "description": "FAB tooltip: turn the map back to north-up and remove its tilt"
+  },
   "exploreFiltersDialogTitle": "Filters",
   "@exploreFiltersDialogTitle": {
     "description": "Fullscreen filters panel title"

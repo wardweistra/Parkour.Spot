@@ -1220,6 +1220,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get exploreCenterOnMyLocation => 'Centrar na minha localização';
 
   @override
+  String get mapResetOrientation =>
+      'Orientar o mapa para norte e remover a inclinação';
+
+  @override
   String get exploreFiltersDialogTitle => 'Filtros';
 
   @override

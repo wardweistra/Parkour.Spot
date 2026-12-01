@@ -1226,6 +1226,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get exploreCenterOnMyLocation => 'Centrer sur ma position';
 
   @override
+  String get mapResetOrientation =>
+      'Réorienter la carte vers le nord et à plat';
+
+  @override
   String get exploreFiltersDialogTitle => 'Filtres';
 
   @override

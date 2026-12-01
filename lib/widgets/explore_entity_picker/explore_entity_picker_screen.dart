@@ -19,6 +19,7 @@ import '../../services/geocoding_service.dart';
 import '../../services/mobile_detection_service.dart';
 import '../../services/search_state_service.dart';
 import '../../services/spot_service.dart';
+import '../../utils/map_button_layout.dart';
 import '../../utils/map_camera_utils.dart';
 import '../../utils/event_location_utils.dart';
 import '../../utils/explore_events_utils.dart';
@@ -28,6 +29,7 @@ import '../../utils/location_permission_utils.dart';
 import '../../utils/map_bounds_utils.dart';
 import '../../utils/marker_icon_utils.dart';
 import '../event_card.dart';
+import '../map_orientation_reset_fab.dart';
 import '../spot_card.dart';
 import 'explore_entity_picker_config.dart';
 import 'explore_entity_picker_result.dart';
@@ -89,6 +91,7 @@ class _ExploreEntityPickerScreenState extends State<ExploreEntityPickerScreen> {
   String? _placesSessionToken;
   double _lastKnownZoom = 14;
   LatLng? _lastMapCenter;
+  final ValueNotifier<CameraPosition?> _cameraPosition = ValueNotifier(null);
   late final ExploreAutocompleteSession _autocompleteSession;
 
   LatLng? _pickedLocation;
@@ -243,6 +246,7 @@ class _ExploreEntityPickerScreenState extends State<ExploreEntityPickerScreen> {
     _autocompleteSession.dispose();
     _searchController.dispose();
     _searchFocusNode.dispose();
+    _cameraPosition.dispose();
     super.dispose();
   }
 
@@ -357,6 +361,8 @@ class _ExploreEntityPickerScreenState extends State<ExploreEntityPickerScreen> {
   }
 
   void _onCameraMove(CameraPosition position) {
+    if (!mounted) return;
+    _cameraPosition.value = position;
     _lastKnownZoom = position.zoom;
     _lastMapCenter = position.target;
     if (!_config.includesSpots && !_config.includesEvents) return;
@@ -952,6 +958,7 @@ class _ExploreEntityPickerScreenState extends State<ExploreEntityPickerScreen> {
     final showEntityPreview = _previewSpot != null || _previewEventPin != null;
     final showReplaceBanner = _pendingLocation != null;
     final hideMapFabs = showEntityPreview || showReplaceBanner;
+    final besideLocationFab = useTwoMapButtonColumns(context);
 
     return Scaffold(
       body: SafeArea(
@@ -998,6 +1005,7 @@ class _ExploreEntityPickerScreenState extends State<ExploreEntityPickerScreen> {
                         liteModeEnabled: kIsWeb,
                         onMapCreated: (controller) {
                           _mapController = controller;
+                          _cameraPosition.value = null;
                           if (_pickedLocation != null ||
                               _selectedSpots.isNotEmpty) {
                             setState(() => _markers = _rebuildMarkers());
@@ -1078,6 +1086,20 @@ class _ExploreEntityPickerScreenState extends State<ExploreEntityPickerScreen> {
                           ),
                         ),
                       if (!hideMapFabs) ...[
+                        // The map can only be turned and tilted on native apps.
+                        if (!kIsWeb)
+                          Positioned(
+                            bottom: besideLocationFab ? 24 : 152,
+                            right:
+                                _fabRightOffset(context) +
+                                (besideLocationFab ? mapButtonColumnOffset : 0),
+                            child: MapOrientationResetFab(
+                              camera: _cameraPosition,
+                              onReset: (update) =>
+                                  _mapController?.animateCamera(update),
+                              heroTag: 'pickerResetOrientationFab',
+                            ),
+                          ),
                         _buildSatelliteFab(l10n),
                         _buildLocationFab(l10n),
                       ],

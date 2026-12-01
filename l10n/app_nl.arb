@@ -325,6 +325,7 @@
   "exploreSwitchToSatellite": "Naar satelliet",
   "exploreLocationPermissionDenied": "Locatietoegang geweigerd",
   "exploreCenterOnMyLocation": "Centreren op mijn locatie",
+  "mapResetOrientation": "Kaart terug naar noorden en plat",
   "exploreFiltersDialogTitle": "Filters",
   "exploreClearFilters": "Wissen",
   "exploreClearFiltersAction": "Filters wissen",

@@ -64,6 +64,29 @@ void main() {
     });
   });
 
+  group('isCameraTurnedOrTilted', () {
+    CameraPosition camera({double bearing = 0, double tilt = 0}) =>
+        CameraPosition(
+          target: const LatLng(52.09, 5.12),
+          zoom: 15,
+          bearing: bearing,
+          tilt: tilt,
+        );
+
+    test('is false for a north-up flat map, allowing rounding', () {
+      expect(isCameraTurnedOrTilted(camera()), isFalse);
+      expect(isCameraTurnedOrTilted(camera(bearing: 0.4)), isFalse);
+      expect(isCameraTurnedOrTilted(camera(bearing: 359.6)), isFalse);
+      expect(isCameraTurnedOrTilted(camera(bearing: 360)), isFalse);
+    });
+
+    test('is true when turned or tilted', () {
+      expect(isCameraTurnedOrTilted(camera(bearing: 20)), isTrue);
+      expect(isCameraTurnedOrTilted(camera(bearing: 340)), isTrue);
+      expect(isCameraTurnedOrTilted(camera(tilt: 30)), isTrue);
+    });
+  });
+
   group('offsetLatLngByPixels', () {
     test('moves by the expected distance at the equator', () {
       // At zoom 0 the world is 256 px tall; at the equator, 1 px of
