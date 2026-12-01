@@ -104,6 +104,51 @@ describe("download-text helpers", () => {
         expect(downloadOnceFn).toHaveBeenCalledTimes(2);
       });
 
+  describe("empty bodies", () => {
+    const download = (responses, options = {}) => {
+      let call = 0;
+      const downloadOnceFn = jest.fn(async () => {
+        const response = responses[call++];
+        if (response instanceof Error) throw response;
+        return {statusCode: 200, ...response};
+      });
+      const promise = downloadTextFromUrl("https://example.com/f.ics", {
+        validateBody: looksLikeIcs,
+        allowEmptyBody: true,
+        downloadOnceFn,
+        sleepFn: async () => {},
+        ...options,
+      });
+      return {promise, downloadOnceFn};
+    };
+
+    it("accepts them when both UAs get one", async () => {
+      const {promise, downloadOnceFn} = download([{body: ""}, {body: ""}]);
+      await expect(promise).resolves.toBe("");
+      expect(downloadOnceFn).toHaveBeenCalledTimes(2);
+    });
+
+    it("uses the calendar when only the first one is empty", async () => {
+      const ics = "BEGIN:VCALENDAR\nEND:VCALENDAR\n";
+      await expect(download([{body: ""}, {body: ics}]).promise)
+          .resolves.toBe(ics);
+    });
+
+    it.each([
+      ["not allowed", [{body: ""}, {body: ""}], {allowEmptyBody: false}],
+      ["only for the fallback UA", [{body: "<html>No"}, {body: ""}], {}],
+      ["only for the browser UA", [{body: ""}, {body: "<html>No"}], {}],
+      ["after a dropped connection",
+        [new Error("socket hang up"), {body: ""}], {}],
+      ["only whitespace", [{body: "\n"}, {body: "\n"}], {}],
+      ["not HTTP 200",
+        [{body: "", statusCode: 202}, {body: "", statusCode: 202}], {}],
+    ])("rejects them when %s", async (_, responses, options) => {
+      await expect(download(responses, options).promise)
+          .rejects.toThrow(/Unexpected feed response/);
+    });
+  });
+
   it("keeps the browser User-Agent when retrying HTTP 429", async () => {
     const userAgents = [];
     const downloadOnceFn = jest.fn(async (url, options) => {

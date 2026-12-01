@@ -262,6 +262,7 @@ async function failSyncRun(db, FieldValue, params) {
     sourceRef,
     errorMessage,
     clearInProgress = true,
+    sourceExtraUpdate = {},
     stats = null,
     added = null,
     updated = null,
@@ -298,6 +299,7 @@ async function failSyncRun(db, FieldValue, params) {
   }
 
   const sourceUpdate = {
+    ...sourceExtraUpdate,
     lastError: {
       message,
       at: FieldValue.serverTimestamp(),
