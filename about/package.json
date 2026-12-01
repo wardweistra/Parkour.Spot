@@ -13,9 +13,9 @@
     "check": "astro check"
   },
   "dependencies": {
-    "@astrojs/sitemap": "^3.7.4",
-    "astro": "^7.4.7",
-    "firebase-admin": "^14.5.0"
+    "@astrojs/sitemap": "^3.7.6",
+    "astro": "^7.4.13",
+    "firebase-admin": "^14.5.1"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
