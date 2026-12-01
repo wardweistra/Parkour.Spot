@@ -1,0 +1,165 @@
+{
+  "info": {
+    "_postman_id": "f8acd85c-b51a-46c0-b5dd-9353271a4724",
+    "name": "Parkour.Spot",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "8381182"
+  },
+  "item": [
+    {
+      "name": "Get details for Spot ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://parkour.spot/api/v1/spots/nuZdQoc4IXzw36ZIWvYs",
+          "protocol": "https",
+          "host": [
+            "parkour",
+            "spot"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "spots",
+            "nuZdQoc4IXzw36ZIWvYs"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Search by geographic range",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://parkour.spot/api/v1/spots?minLat=49&maxLat=52&minLng=4&maxLng=6",
+          "protocol": "https",
+          "host": [
+            "parkour",
+            "spot"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "spots"
+          ],
+          "query": [
+            {
+              "key": "minLat",
+              "value": "49"
+            },
+            {
+              "key": "maxLat",
+              "value": "52"
+            },
+            {
+              "key": "minLng",
+              "value": "4"
+            },
+            {
+              "key": "maxLng",
+              "value": "6"
+            }
+          ]
+        },
+        "description": "Find spots within a bounding box. All four bounds are required.\n\nIf `q` and bounds are both sent, `q` takes precedence and `minLat`, `maxLat`, `minLng` and `maxLng` are ignored."
+      },
+      "response": []
+    },
+    {
+      "name": "Search by spot name",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://parkour.spot/api/v1/spots?q=\"dame du lac\"",
+          "protocol": "https",
+          "host": [
+            "parkour",
+            "spot"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "spots"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "\"dame du lac\""
+            }
+          ]
+        },
+        "description": "Find spots by name. `q` must be at least 2 characters.\n\nIf `q` and bounds are both sent, `q` takes precedence and `minLat`, `maxLat`, `minLng` and `maxLng` are ignored."
+      },
+      "response": []
+    },
+    {
+      "name": "List spots in a spot list",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://parkour.spot/api/v1/spot-lists/:listId/spots",
+          "protocol": "https",
+          "host": [
+            "parkour",
+            "spot"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "spot-lists",
+            ":listId",
+            "spots"
+          ],
+          "variable": [
+            {
+              "key": "listId",
+              "value": "",
+              "description": "ID of a public or unlisted spot list"
+            }
+          ]
+        },
+        "description": "Every spot on a public or unlisted list, in list order. Returns `list` (`id`, `name`, `visibility`), `spots`, `totalCount` and `shownCount`. A spot includes `listNote` when its list entry has a note. Missing spots are omitted.\n\nUnknown and private lists both return 404."
+      },
+      "response": []
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{apikey}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "packages": {},
+        "requests": {},
+        "exec": [
+          ""
+        ]
+      }
+    }
+  ]
+}
