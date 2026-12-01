@@ -48,7 +48,7 @@ dependencies:
   uuid: ^4.5.1
   intl: ^0.20.2
   characters: ^1.4.0
-  sealed_countries: ^2.0.0
+  sealed_countries: ^3.5.0
   image: ^4.3.0
   heic_to_png_jpg: ^0.0.6
   
