@@ -31,6 +31,7 @@ import '../event_card.dart';
 import '../spot_card.dart';
 import 'explore_entity_picker_config.dart';
 import 'explore_entity_picker_result.dart';
+import 'picked_location_pin_drag_overlay.dart';
 
 /// Initial multi-select / event-where selection for [ExploreEntityPickerScreen].
 ///
@@ -105,6 +106,7 @@ class _ExploreEntityPickerScreenState extends State<ExploreEntityPickerScreen> {
   bool _isSearchingLocation = false;
   bool _isGettingLocation = false;
   bool _isConfirming = false;
+  bool _isDraggingPickedLocationPin = false;
 
   BitmapDescriptor? _spotDefaultIcon;
   BitmapDescriptor? _spotSelectedIcon;
@@ -364,6 +366,26 @@ class _ExploreEntityPickerScreenState extends State<ExploreEntityPickerScreen> {
     });
   }
 
+  void _onPickedLocationDragged(LatLng position) {
+    setState(() {
+      if (_pendingLocation != null) {
+        _pendingLocation = position;
+      } else {
+        _pickedLocation = position;
+      }
+      _markers = _rebuildMarkers();
+    });
+  }
+
+  void _onPickedLocationDragActiveChanged(bool active) {
+    if (_isDraggingPickedLocationPin == active) return;
+    setState(() {
+      _isDraggingPickedLocationPin = active;
+      // The pin's alpha depends on the drag state, so refresh the cached set.
+      _markers = _rebuildMarkers();
+    });
+  }
+
   Set<Marker> _rebuildMarkers() {
     final markers = <Marker>{};
 
@@ -376,17 +398,23 @@ class _ExploreEntityPickerScreenState extends State<ExploreEntityPickerScreen> {
             position: pinLocation,
             icon: _pickedLocationPinIcon ?? BitmapDescriptor.defaultMarker,
             anchor: const Offset(0.5, 1.0),
-            draggable: true,
+            alpha:
+                _isDraggingPickedLocationPin &&
+                    PickedLocationPinDragOverlay.isEnabled
+                ? 0
+                : 1,
+            draggable: kIsWeb,
             zIndexInt: _selectedMarkerZBase + 2000,
-            onDragEnd: (LatLng position) {
-              setState(() {
-                if (_pendingLocation != null) {
-                  _pendingLocation = position;
-                } else {
-                  _pickedLocation = position;
-                }
-              });
-            },
+            onDragStart: kIsWeb
+                ? (_) => _onPickedLocationDragActiveChanged(true)
+                : null,
+            onDrag: kIsWeb ? _onPickedLocationDragged : null,
+            onDragEnd: kIsWeb
+                ? (LatLng position) {
+                    _onPickedLocationDragged(position);
+                    _onPickedLocationDragActiveChanged(false);
+                  }
+                : null,
           ),
         );
         if (!_config.includesSpots) {
@@ -989,7 +1017,22 @@ class _ExploreEntityPickerScreenState extends State<ExploreEntityPickerScreen> {
                         },
                         onCameraMove: _onCameraMove,
                         onTap: _onMapTap,
+                        scrollGesturesEnabled: !_isDraggingPickedLocationPin,
+                        zoomGesturesEnabled: !_isDraggingPickedLocationPin,
+                        tiltGesturesEnabled: !_isDraggingPickedLocationPin,
+                        rotateGesturesEnabled: !_isDraggingPickedLocationPin,
                       ),
+                      if (_config.includesLocationPin &&
+                          (_pendingLocation ?? _pickedLocation) != null)
+                        Positioned.fill(
+                          child: PickedLocationPinDragOverlay(
+                            mapController: _mapController,
+                            location: _pendingLocation ?? _pickedLocation!,
+                            onLocationChanged: _onPickedLocationDragged,
+                            onDraggingChanged:
+                                _onPickedLocationDragActiveChanged,
+                          ),
+                        ),
                       Positioned(
                         top: 12,
                         left: 16,
