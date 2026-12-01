@@ -35,7 +35,7 @@ dependencies:
   image_picker: ^1.1.2
   cached_network_image: ^4.0.7
   cached_network_image_platform_interface: ^5.0.4
-  flutter_svg: ^2.0.10+1
+  flutter_svg: ^2.5.1
   lottie: ^3.1.2
   photo_view: ^0.15.0
   
@@ -50,7 +50,7 @@ dependencies:
   characters: ^1.4.0
   sealed_countries: ^2.0.0
   image: ^4.3.0
-  heic_to_png_jpg: ^0.0.6
+  heic_to_png_jpg: ^0.1.2
   
   # Deep Linking & Navigation
   url_launcher: ^6.3.1
@@ -66,7 +66,7 @@ dependencies:
   pointer_interceptor: ^0.10.1
   validators: ^3.0.0
   visibility_detector: ^0.4.0+2
-  timezone: ^0.10.1
+  timezone: ^0.11.2
   google_sign_in: ^7.2.0
   app_links: ^7.0.0
   share_plus: ^13.3.0
