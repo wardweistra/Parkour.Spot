@@ -1,8 +1,10 @@
 version: 2
 
 # Minor and patch updates come as one grouped PR per package; majors come
-# one by one so each can be checked. The cooldown skips brand-new releases
-# and does not delay security updates.
+# one by one so each can be checked. Dependabot counts 0.x to 0.y as minor,
+# but those can break like majors (satori 0.64 did), so 0.x packages stay out
+# of the groups. The cooldown skips brand-new releases and does not delay
+# security updates.
 updates:
   - package-ecosystem: npm
     directory: /functions
@@ -13,6 +15,12 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+        exclude-patterns:
+          - "eslint-config-google"
+          - "node-ical"
+          - "satori"
+          - "sharp"
+          - "xml2js"
   - package-ecosystem: npm
     directory: /about
     schedule:
@@ -22,6 +30,8 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+        exclude-patterns:
+          - "@astrojs/check"
   - package-ecosystem: pub
     directory: /
     schedule:
@@ -31,6 +41,15 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+        exclude-patterns:
+          - "firebase_app_check"
+          - "heic_to_png_jpg"
+          - "intl"
+          - "photo_view"
+          - "pointer_interceptor"
+          - "timezone"
+          - "visibility_detector"
+          - "webview_flutter_web"
   - package-ecosystem: github-actions
     directory: /
     schedule:

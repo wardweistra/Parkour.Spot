@@ -27,7 +27,7 @@ const {
 let satoriRenderer = null;
 
 /**
- * satori, loaded on first use. Its CommonJS build inlines Yoga and HarfBuzz
+ * satori, loaded on first use. Its CommonJS build inlines layout and HarfBuzz
  * as WASM, so there is no binary to fetch on cold start.
  * @return {Function} satori
  */
@@ -264,7 +264,8 @@ async function frameImageDataUri(url, width, height, fetchImage) {
 }
 
 /**
- * Minimal element factory for satori's React-like tree.
+ * Minimal element factory for satori's React-like tree. Sizes include padding
+ * (border-box); newer satori follows the CSS default, content-box.
  * @param {string} type
  * @param {Object} style
  * @param {*} children
@@ -272,7 +273,7 @@ async function frameImageDataUri(url, width, height, fetchImage) {
  * @return {Object}
  */
 function h(type, style, children, props = {}) {
-  return {type, props: {...props, style, children}};
+  return {type, props: {...props, style: {boxSizing: "border-box", ...style}, children}};
 }
 
 /**

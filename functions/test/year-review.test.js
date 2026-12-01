@@ -199,8 +199,7 @@ describe("year review card layout", () => {
 });
 
 describe("renderYearReviewCard", () => {
-  // Rendered in a child Node process: satori's Yoga build is an ES module that
-  // Node can require() but Jest cannot.
+  // Rendered in a child Node process, so satori loads as it does in production.
   const {execFileSync} = require("child_process");
   const path = require("path");
   const render = (options) => JSON.parse(execFileSync(process.execPath, [
@@ -213,6 +212,27 @@ describe("renderYearReviewCard", () => {
     ["square", 1080, 1080],
   ])("renders a %s JPEG at its size", (format, width, height) => {
     expect(render({format, locale: "en"})).toEqual({format: "jpeg", width, height});
+  }, 70000);
+
+  // Overflowing content is cropped without an error, so look at the pixels: the
+  // content has to fill the space inside the padding, and not more.
+  it.each([
+    ["story", "en", 3, 64],
+    ["story", "de", 3, 64],
+    ["story", "en", 1, 64],
+    ["story", "en", 0, 64],
+    ["square", "en", 3, 56],
+    ["square", "de", 3, 56],
+    ["square", "en", 1, 56],
+    ["square", "en", 0, 56],
+  ])("keeps the %s card (%s, %i photos) inside its padding", (format, locale, frames, padding) => {
+    const {width, height, bounds} = render({format, locale, frames, bounds: true});
+    expect(Math.abs(bounds.left - padding)).toBeLessThanOrEqual(2);
+    expect(Math.abs(bounds.right - (width - padding))).toBeLessThanOrEqual(2);
+    expect(bounds.top).toBeGreaterThanOrEqual(padding);
+    // The link ends the card; its descenders stop a little above the padding.
+    expect(bounds.bottom).toBeLessThanOrEqual(height - padding);
+    expect(bounds.bottom).toBeGreaterThanOrEqual(height - padding - 16);
   }, 70000);
 
   it("still renders when every image fails to load", () => {
