@@ -41,7 +41,7 @@ dependencies:
   
   # Location & Maps
   geolocator: ^14.0.2
-  geocoding: ^4.0.0
+  geocoding: ^5.0.1
   
   # Utilities
   http: ^1.2.2
