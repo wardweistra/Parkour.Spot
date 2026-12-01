@@ -379,7 +379,11 @@ class _ExploreEntityPickerScreenState extends State<ExploreEntityPickerScreen> {
 
   void _onPickedLocationDragActiveChanged(bool active) {
     if (_isDraggingPickedLocationPin == active) return;
-    setState(() => _isDraggingPickedLocationPin = active);
+    setState(() {
+      _isDraggingPickedLocationPin = active;
+      // The pin's alpha depends on the drag state, so refresh the cached set.
+      _markers = _rebuildMarkers();
+    });
   }
 
   Set<Marker> _rebuildMarkers() {

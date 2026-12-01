@@ -88,16 +88,17 @@ class _PickedLocationPinDragOverlayState
   }
 
   Future<void> _handlePointerDown(PointerDownEvent event) async {
-    if (_dragging || widget.mapController == null) return;
+    if (_pointerId != -1 || widget.mapController == null) return;
+    _pointerId = event.pointer;
     final tip = await _tipLogicalForLocation(widget.location);
-    if (tip == null || !mounted) return;
+    // The pointer may have been released while awaiting (e.g. a quick tap).
+    if (tip == null || !mounted || _pointerId != event.pointer) return;
     final head = PickedLocationPinGeometry.headFromTip(tip, _pinHeightLogical);
     if ((head - event.localPosition).distance > _hitRadiusLogical) return;
 
     setState(() {
       _dragging = true;
       _tipLogical = tip;
-      _pointerId = event.pointer;
     });
     widget.onDraggingChanged(true);
   }
@@ -113,12 +114,13 @@ class _PickedLocationPinDragOverlayState
     widget.onLocationChanged(latLng);
   }
 
-  void _endDrag() {
+  void _handlePointerEnd(PointerEvent event) {
+    if (event.pointer != _pointerId) return;
+    _pointerId = -1;
     if (!_dragging) return;
     setState(() {
       _dragging = false;
       _tipLogical = null;
-      _pointerId = -1;
     });
     widget.onDraggingChanged(false);
   }
@@ -138,8 +140,8 @@ class _PickedLocationPinDragOverlayState
             behavior: HitTestBehavior.translucent,
             onPointerDown: _handlePointerDown,
             onPointerMove: _handlePointerMove,
-            onPointerUp: (_) => _endDrag(),
-            onPointerCancel: (_) => _endDrag(),
+            onPointerUp: _handlePointerEnd,
+            onPointerCancel: _handlePointerEnd,
           ),
         ),
         if (_dragging && tip != null) ...[
