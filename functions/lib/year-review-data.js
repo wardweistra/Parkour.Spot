@@ -145,6 +145,21 @@ function topCities(spots, limit = 3) {
 }
 
 /**
+ * Country code of each of [cities], from the first spot there that has one.
+ * @param {Array<Object>} spots Entries with optional `city` and `countryCode`.
+ * @param {string[]} cities
+ * @return {Object<string, string>}
+ */
+function cityCountries(spots, cities) {
+  const countries = {};
+  for (const city of cities) {
+    const spot = spots.find((s) => trimmed(s.city) === city && s.countryCode);
+    if (spot) countries[city] = spot.countryCode;
+  }
+  return countries;
+}
+
+/**
  * Every spot a user touched in [year], with the kind that put it on the card.
  * @param {Object} db Firestore
  * @param {string} userId
@@ -203,14 +218,14 @@ async function readYearTouches(db, userId, year) {
  * Spot docs for [spotIds] (name, city, images); missing and hidden skipped.
  * @param {Object} db Firestore
  * @param {string[]} spotIds
- * @return {Promise<Map<string, {name: string, city: string, imageUrls: string[]}>>}
+ * @return {Promise<Map<string, {name: string, city: string, countryCode: string, imageUrls: string[]}>>}
  */
 async function readSpots(db, spotIds) {
   const spots = new Map();
   for (let i = 0; i < spotIds.length; i += 100) {
     const refs = spotIds.slice(i, i + 100).map((id) => db.collection("spots").doc(id));
     const snapshots = await db.getAll(...refs, {
-      fieldMask: ["name", "city", "imageUrls", "hidden"],
+      fieldMask: ["name", "city", "countryCode", "imageUrls", "hidden"],
     });
     for (const snapshot of snapshots) {
       if (!snapshot.exists) continue;
@@ -219,6 +234,7 @@ async function readSpots(db, spotIds) {
       spots.set(snapshot.id, {
         name: trimmed(data.name),
         city: trimmed(data.city),
+        countryCode: trimmed(data.countryCode),
         imageUrls: Array.isArray(data.imageUrls) ?
           data.imageUrls.filter((url) => typeof url === "string" && url) :
           [],
@@ -313,6 +329,7 @@ async function buildForProfile(db, {userId, profile, year, isPublicProfile}) {
   const overflow = withImages.length > MAX_FRAMES;
   const frames = withImages.slice(0, overflow ? MAX_FRAMES - 1 : MAX_FRAMES);
 
+  const places = topCities(touchedSpots);
   const userData = userDoc.exists ? userDoc.data() || {} : {};
   const name = trimmed(profile.displayName) || trimmed(profile.username) ||
     trimmed(userData.displayName) || "";
@@ -325,13 +342,15 @@ async function buildForProfile(db, {userId, profile, year, isPublicProfile}) {
     preferredLocale: trimmed(userData.preferredLanguageCode) || null,
     counts,
     lead: pickLead(yearStats, touchedSpots.length),
-    places: topCities(touchedSpots),
-    frames: frames.map(({spotId, kind, date, name: spotName, city, imageUrl}) => ({
+    places,
+    placeCountries: cityCountries(touchedSpots, places),
+    frames: frames.map(({spotId, kind, date, name: spotName, city, countryCode, imageUrl}) => ({
       spotId,
       kind,
       date,
       name: spotName,
       city,
+      countryCode,
       imageUrl,
     })),
     moreCount: overflow ? withImages.length - frames.length : 0,
@@ -344,6 +363,7 @@ module.exports = {
   pickLead,
   orderTouches,
   topCities,
+  cityCountries,
   readYearTouches,
   resolvePublicProfile,
   buildYearReviewData,

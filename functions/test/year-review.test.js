@@ -11,6 +11,7 @@ const {
   pickCounts,
   pickLead,
   orderTouches,
+  cityCountries,
   topCities,
   buildYearReviewData,
 } = require("../lib/year-review-data");
@@ -20,6 +21,8 @@ const {
   cellBoxes,
   cardUrl,
   countsRepeatLead,
+  leadWords,
+  loadAdditionalAsset,
 } = require("../lib/year-review-card");
 
 const d = (iso) => new Date(iso);
@@ -103,6 +106,12 @@ describe("year review data", () => {
     expect(topCities([
       {city: "Utrecht"}, {city: "Nieuwegein"}, {city: "Utrecht"}, {city: ""}, {city: "Amsterdam"}, {city: "Breda"},
     ])).toEqual(["Utrecht", "Amsterdam", "Breda"]);
+  });
+
+  it("finds the country of each city", () => {
+    expect(cityCountries([
+      {city: "台北", countryCode: ""}, {city: "台北", countryCode: "TW"}, {city: "Utrecht", countryCode: "NL"},
+    ], ["台北", "Breda"])).toEqual({"台北": "TW"});
   });
 
   it("builds card data from Firestore, hiding private profiles", async () => {
@@ -192,6 +201,13 @@ describe("year review card layout", () => {
     expect(countsRepeatLead([{key: "spotsAdded", count: 1}, {key: "ratings", count: 2}], {kind: "mixed", count: 3})).toBe(false);
   });
 
+  it("keeps right-to-left words in a row together", () => {
+    expect(leadWords("in תל אביב and Utrecht")).toEqual(["in", "תל אביב", "and", "Utrecht"]);
+    expect(leadWords("across مدينة الكويت, תל אביב"))
+        .toEqual(["across", "مدينة الكويت,", "תל אביב"]);
+    expect(leadWords(" on  the map ")).toEqual(["on", "the", "map"]);
+  });
+
   it("prints the username link, or just the site without a username", () => {
     expect(cardUrl({year: 2026, username: "noor", userId: "u1"})).toBe("parkour.spot/year/2026/@noor");
     expect(cardUrl({year: 2026, username: null, userId: "u1"})).toBe("parkour.spot");
@@ -234,6 +250,39 @@ describe("renderYearReviewCard", () => {
     expect(bounds.bottom).toBeLessThanOrEqual(height - padding);
     expect(bounds.bottom).toBeGreaterThanOrEqual(height - padding - 16);
   }, 70000);
+
+  it.each([
+    [["東京", "タワー"], {}, ["Noto Sans JP: ターワ", "Noto Sans JP: 東京"]],
+    [["東京", "台北"], {"台北": "TW"},
+      ["Noto Sans JP: 東京", "Noto Sans TC: 台北"]],
+    [["თბ", "Եր"], {}, ["Noto Sans Armenian: Եր", "Noto Sans Georgian: თბ"]],
+    [["Utrecht", "Łódź"], {}, []],
+  ])("asks for the fonts of %j", (places, placeCountries, expected) => {
+    const {fontRequests} = render({format: "square", locale: "en", frames: 0, places, placeCountries});
+    const sorted = (requests) => requests.map((r) => [...r].sort().join("")).sort();
+    expect(sorted(fontRequests)).toEqual(sorted(expected));
+  }, 70000);
+
+  it("gives every fallback font its own name", async () => {
+    const fetchSubset = async () => Buffer.from("font");
+    const fonts = [
+      ...await loadAdditionalAsset("ja-JP|zh-CN", "東", fetchSubset),
+      ...await loadAdditionalAsset("ja-JP|zh-CN", "京", fetchSubset),
+    ];
+    expect(new Set(fonts.map((font) => font.name)).size).toBe(2);
+    expect(fonts.map((font) => font.lang)).toEqual(["ja-JP", "ja-JP"]);
+  });
+
+  it("keeps the fonts that did load when one fails", async () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const fonts = await loadAdditionalAsset("unknown", "თԵ", async (family) => {
+      if (family.includes("Georgian")) throw new Error("offline");
+      return Buffer.from("font");
+    });
+    warn.mockRestore();
+    expect(fonts).toHaveLength(1);
+    expect(await loadAdditionalAsset("emoji", "🙂")).toBe("");
+  });
 
   it("still renders when every image fails to load", () => {
     expect(render({format: "story", locale: "de", failImages: true})).toEqual({

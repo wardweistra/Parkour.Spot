@@ -20,7 +20,8 @@ const data = {
   username: "noor",
   counts: [{key: "spotsAdded", count: 3}, {key: "ratings", count: 5}],
   lead: {kind: "mixed", count: 6},
-  places: ["Utrecht"],
+  places: options.places || ["Utrecht"],
+  placeCountries: options.placeCountries,
   frames: [1, 2, 3].slice(0, options.frames ?? 3).map((i) => ({
     spotId: `s${i}`,
     kind: "spotsAdded",
@@ -57,11 +58,16 @@ async function contentBounds(image) {
 
 (async () => {
   console.warn = () => {};
+  const fontRequests = [];
   const png = await renderYearReviewCard(data, {
     format: options.format,
     locale: options.locale,
     type: options.bounds ? "png" : undefined,
     now: new Date("2026-12-02"),
+    fetchSubset: async (family, text) => {
+      fontRequests.push(`${family}: ${text}`);
+      return null;
+    },
     fetchImage: options.failImages ?
       async () => {
         throw new Error("offline");
@@ -70,6 +76,7 @@ async function contentBounds(image) {
   });
   const {format, width, height} = await sharp(png).metadata();
   const result = {format, width, height};
+  if (options.places) result.fontRequests = fontRequests.sort();
   if (options.bounds) result.bounds = await contentBounds(png);
   process.stdout.write(JSON.stringify(result));
 })().catch((error) => {

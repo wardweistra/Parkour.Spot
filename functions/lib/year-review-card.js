@@ -24,6 +24,8 @@ const {
   moreLabel,
   moreSpots,
 } = require("./year-review-copy");
+const {hanLang, fallbackFontGroups} = require("./year-review-fonts");
+
 let satoriRenderer = null;
 
 /**
@@ -180,21 +182,6 @@ function wordmarkDataUri() {
   return wordmarkCache;
 }
 
-/** Noto families for scripts Fredoka does not cover, by satori language code. */
-const FALLBACK_FAMILIES = Object.freeze({
-  "ko-KR": "Noto Sans KR",
-  "ja-JP": "Noto Sans JP",
-  "zh-CN": "Noto Sans SC",
-  "zh-TW": "Noto Sans TC",
-  "zh-HK": "Noto Sans HK",
-  "th-TH": "Noto Sans Thai",
-  "ar-AR": "Noto Sans Arabic",
-  "he-IL": "Noto Sans Hebrew",
-  "devanagari": "Noto Sans Devanagari",
-  "bn-IN": "Noto Sans Bengali",
-  "ta-IN": "Noto Sans Tamil",
-});
-
 /**
  * Fetches a Google Fonts subset containing exactly [text] (TrueType or WOFF,
  * which satori reads; not WOFF2). Spot and city names in other scripts still render.
@@ -215,22 +202,48 @@ async function fetchFontSubset(family, text) {
   return font.ok ? Buffer.from(await font.arrayBuffer()) : null;
 }
 
+let fontNameCounter = 0;
+
 /**
- * satori `loadAdditionalAsset`: fonts for non-Latin scripts; emoji dropped.
+ * satori keeps one face per name and weight, so every subset needs its own.
+ * @param {string} prefix
+ * @return {string}
+ */
+function uniqueFontName(prefix) {
+  fontNameCounter += 1;
+  return `${prefix} ${fontNameCounter}`;
+}
+
+/**
+ * Fonts for one render. satori reuses its font engine, including fallback
+ * fonts added for earlier cards, for the same names and data: the extra name
+ * gives every card its own, so that they don't pile up or mix styles.
+ * @return {Array<Object>} satori font entries
+ */
+function fontsForRender() {
+  const fonts = loadFonts();
+  return [...fonts, {...fonts[0], name: uniqueFontName("card")}];
+}
+
+/**
+ * satori `loadAdditionalAsset`: fonts for other scripts; emoji dropped.
  * @param {string} code
  * @param {string} segment
+ * @param {function(string, string): Promise<Buffer|null>=} fetchSubset
  * @return {Promise<Array<Object>|string>}
  */
-async function loadAdditionalAsset(code, segment) {
+async function loadAdditionalAsset(code, segment, fetchSubset = fetchFontSubset) {
   if (code === "emoji") return "";
-  const family = FALLBACK_FAMILIES[code] || "Noto Sans";
-  try {
-    const data = await fetchFontSubset(family, segment);
-    return data ? [{name: family, data, weight: 600, style: "normal"}] : [];
-  } catch (error) {
-    console.warn("year review fallback font failed", {code, error: error && error.message});
-    return [];
-  }
+  const fonts = await Promise.all(fallbackFontGroups(code, segment).map(async ({family, text, lang}) => {
+    try {
+      const data = await fetchSubset(family, text);
+      return data ? {name: uniqueFontName(family), data, weight: 600, style: "normal", lang} : null;
+    } catch (error) {
+      console.warn("year review fallback font failed", {code, family, error: error && error.message});
+      return null;
+    }
+  }));
+  return fonts.filter(Boolean);
 }
 
 /**
@@ -379,10 +392,32 @@ function heroFrame({width, height, imageUri, frame, caption}) {
       padding: "120px 40px 36px",
       backgroundImage: "linear-gradient(to bottom, rgba(19,25,28,0), rgba(19,25,28,0.82))",
     }, [
-      h("div", {display: "flex", fontSize: 60, fontWeight: 600, color: COLORS.ink, lineHeight: 1.1}, frame.name),
-      h("div", {display: "flex", marginTop: 10, fontSize: 32, fontWeight: 500, color: COLORS.muted}, [frame.city, caption].filter(Boolean).join(" · ")),
+      h("div", {display: "flex", fontSize: 60, fontWeight: 600, color: COLORS.ink, lineHeight: 1.1}, frame.name, {lang: hanLang(frame.name, frame.countryCode)}),
+      h("div", {display: "flex", marginTop: 10, fontSize: 32, fontWeight: 500, color: COLORS.muted}, [frame.city, caption].filter(Boolean).join(" · "), {lang: hanLang(frame.city || "", frame.countryCode)}),
     ]),
   ].filter(Boolean));
+}
+
+/**
+ * Words that can wrap separately. Right-to-left words in a row stay together:
+ * as separate boxes they would be laid out from left to right.
+ * @param {string} text
+ * @return {string[]}
+ */
+function leadWords(text) {
+  const rightToLeft = /[\p{Script=Hebrew}\p{Script=Arabic}]/u;
+  const words = [];
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const last = words.length - 1;
+    const joins = last >= 0 && rightToLeft.test(word) &&
+      rightToLeft.test(words[last]) && !/[,،]$/.test(words[last]);
+    if (joins) {
+      words[last] += ` ${word}`;
+    } else {
+      words.push(word);
+    }
+  }
+  return words;
 }
 
 /**
@@ -390,9 +425,13 @@ function heroFrame({width, height, imageUri, frame, caption}) {
  * @param {Object} options
  * @return {Object} satori element
  */
-function leadBlock({sentence, fontSize}) {
-  const words = (text, color) => text.split(/(\s+)/).filter((part) => part && !/^\s+$/.test(part))
-      .map((word) => h("span", {color, marginRight: "0.26em"}, word));
+function leadBlock({sentence, fontSize, placeCountries}) {
+  const countryOf = (word) => {
+    const place = Object.keys(placeCountries).find((name) => word.includes(name) || name.split(/\s+/).includes(word.replace(/,$/, "")));
+    return place && placeCountries[place];
+  };
+  const words = (text, color) => leadWords(text)
+      .map((word) => h("span", {color, marginRight: "0.26em"}, word, {lang: hanLang(word, countryOf(word))}));
   // The count phrase ("1 spot") never breaks across lines.
   const emphasis = sentence.emphasis ?
     [h("span", {color: COLORS.accent, marginRight: "0.26em", whiteSpace: "nowrap"}, sentence.emphasis)] :
@@ -400,6 +439,8 @@ function leadBlock({sentence, fontSize}) {
   return h("div", {
     display: "flex",
     flexWrap: "wrap",
+    // Fonts of other scripts have other ascents.
+    alignItems: "baseline",
     fontSize,
     fontWeight: 600,
     lineHeight: 1.15,
@@ -544,7 +585,7 @@ async function buildCardTree(data, {format, locale, now = new Date(), fetchImage
     }, [
       // Without photos the sentence is the card: centre it in the space.
       field ? null : h("div", {display: "flex", flexGrow: 1}, null),
-      leadBlock({sentence, fontSize: leadSize}),
+      leadBlock({sentence, fontSize: leadSize, placeCountries: data.placeCountries || {}}),
       h("div", {display: "flex", flexGrow: 1}, null),
       showCounts ? countsRow({counts: data.counts, locale, compact: !isStory}) : null,
       h("div", {
@@ -561,7 +602,8 @@ async function buildCardTree(data, {format, locale, now = new Date(), fetchImage
 /**
  * Renders the card to JPEG (or PNG with `options.type: "png"`).
  * @param {Object} data From buildYearReviewData.
- * @param {Object} options See buildCardTree, plus `type`.
+ * @param {Object} options See buildCardTree, plus `type` and, as a test hook,
+ *     `fetchSubset`.
  * @return {Promise<Buffer>}
  */
 async function renderYearReviewCard(data, options) {
@@ -570,8 +612,8 @@ async function renderYearReviewCard(data, options) {
   const svg = await getSatori()(tree, {
     width: spec.width,
     height: spec.height,
-    fonts: loadFonts(),
-    loadAdditionalAsset,
+    fonts: fontsForRender(),
+    loadAdditionalAsset: (code, segment) => loadAdditionalAsset(code, segment, options.fetchSubset),
   });
   const image = sharp(Buffer.from(svg));
   // JPEG by default: the card is mostly photos, so PNG is several times the
@@ -588,6 +630,8 @@ module.exports = {
   cellBoxes,
   cardUrl,
   countsRepeatLead,
+  leadWords,
   buildCardTree,
+  loadAdditionalAsset,
   renderYearReviewCard,
 };
