@@ -177,7 +177,17 @@ const {
   naverSharePageUrl,
   fetchNaverBookmarkPlacemarks,
 } = require("./lib/naver-bookmarks");
-const {shouldRunSync} = require("./lib/sync-helpers");
+const {
+  SYNC_KIND_RESUME,
+  SYNC_KIND_FULL,
+  syncDeadlineMs,
+  syncFirstAvailableSource,
+} = require("./lib/spot-sync-schedule");
+const {
+  placemarksFingerprint,
+  comparableRunStartMs,
+  findRemovedSpots,
+} = require("./lib/spot-sync-removals");
 const {
   selectDueEventSources,
   syncDueSources,
@@ -3203,6 +3213,7 @@ async function geocodeCoordinates(latitude, longitude, apiKey) {
  * @param {number} [startIndex=0] - The index to start processing from (for resuming)
  * @param {Object} [options={}] - Extra options
  * @param {string} [options.trigger] - manual | scheduled | resume
+ * @param {number} [options.deadlineMs] - When to stop and save progress
  * @return {Promise<Object>} Processing result with statistics
  */
 async function processSyncSource(
@@ -3219,11 +3230,10 @@ async function processSyncSource(
     (isResuming ? TRIGGER_RESUME : TRIGGER_MANUAL);
   console.log(`Processing source: ${source.name} (${sourceId}) with updateImagesForExistingSpots=${updateImagesForExistingSpots}${isResuming ? ` (resuming from index ${startIndex})` : ""}`);
 
-  // Timeout configuration - leave 5 minutes buffer
   const BATCH_SIZE = 25; // Process 25 spots per batch
-  const MIN_TIME_REMAINING = 5 * 60 * 1000; // 5 minutes in milliseconds
-  const timeoutMs = 55 * 60 * 1000; // 55 minutes (leave buffer before 1 hour timeout)
-  const startTime = Date.now();
+  const deadlineMs = typeof options.deadlineMs === "number" ?
+    options.deadlineMs :
+    syncDeadlineMs();
   const isOpenStreetMapSource = source.sourceType === SOURCE_TYPE_OPENSTREETMAP;
   const isNaverMapSource = source.sourceType === SOURCE_TYPE_NAVERMAP;
   const appliesPlacemarkAttributes =
@@ -3371,6 +3381,10 @@ async function processSyncSource(
     );
   }
 
+  const fingerprint = placemarksFingerprint(placemarks);
+  // Start of the resumed run, when spots seen earlier in it can be trusted.
+  let resumedRunStartMs = null;
+
   // Mark sync as in progress and open/resume a durable sync run
   let created = 0;
   let updated = 0;
@@ -3403,6 +3417,7 @@ async function processSyncSource(
           ...emptySpotStats(),
           total: placemarks.length,
         },
+        extraFields: {placemarksFingerprint: fingerprint},
       });
       const initialSyncProgress = {
         processedCount: 0,
@@ -3426,6 +3441,7 @@ async function processSyncSource(
       if (syncRunId) {
         const bumped = await bumpInvocation(db, FieldValue, syncRunId);
         if (bumped) {
+          resumedRunStartMs = comparableRunStartMs(bumped.data, fingerprint);
           const restored = restoreSpotProgressFromRun(bumped.data);
           created = restored.created;
           updated = restored.updated;
@@ -3514,11 +3530,8 @@ async function processSyncSource(
 
     // Process each placemark in batches
     for (let i = startIndex; i < placemarks.length; i++) {
-    // Check if we're running out of time before processing next batch
-      const elapsed = Date.now() - startTime;
-      const timeRemaining = timeoutMs - elapsed;
-
-      if (timeRemaining < MIN_TIME_REMAINING) {
+    // Check if we're running out of time before processing the next spot
+      if (Date.now() >= deadlineMs) {
         console.log(`Approaching timeout. Processed ${i - startIndex} spots (${i}/${placemarks.length} total). Saving progress...`);
 
         // Save progress
@@ -4013,26 +4026,21 @@ async function processSyncSource(
       }
     }
 
-    // Identify and label spots that were not present in this sync
-    // Only do this when we've processed ALL placemarks from the beginning
-    // (i.e., when startIndex === 0 and we completed the full sync)
-    // This prevents incorrectly marking spots as removed during multi-stage syncs
-    if (startIndex === 0) {
+    // Label spots that were not present in this sync. A resumed sync only
+    // knows that when its earlier invocations went through the same list.
+    if (startIndex === 0 || resumedRunStartMs !== null) {
       const sourceSpotsSnapshot = await db
           .collection("spots")
           .where("spotSource", "==", sourceId)
           .get();
 
-      for (const doc of sourceSpotsSnapshot.docs) {
-        if (processedSpotIds.has(doc.id)) {
-          continue;
-        }
-
+      const removedDocs = findRemovedSpots(
+          sourceSpotsSnapshot.docs,
+          processedSpotIds,
+          resumedRunStartMs,
+      );
+      for (const doc of removedDocs) {
         const spotRecord = doc.data() || {};
-        if (spotRecord.spotSourceRemoved === true) {
-          continue; // Already labeled as removed
-        }
-
         await doc.ref.update({
           spotSourceRemoved: true,
           spotSourceRemovedAt: FieldValue.serverTimestamp(),
@@ -4045,7 +4053,10 @@ async function processSyncSource(
         });
       }
     } else {
-      console.log(`Skipping removal check: sync resumed from index ${startIndex}, will check removals when sync completes from beginning`);
+      console.log(
+          `Skipping removal check: sync resumed from index ${startIndex} ` +
+          "and the list changed since it started, or isn't known",
+      );
     }
 
     const stats = buildCumulativeStats();
@@ -4612,6 +4623,8 @@ exports.syncAllSources = onCall(
       secrets: ["GOOGLE_MAPS_API_KEY"],
     },
     async (request) => {
+      // Shared by all sources: they run in the same invocation.
+      const deadlineMs = syncDeadlineMs(3600);
       try {
         await ensureAdmin(request);
 
@@ -4652,20 +4665,24 @@ exports.syncAllSources = onCall(
           const sourceId = sourceDoc.id;
 
           try {
-          // Use the shared helper function
+            if (Date.now() >= deadlineMs) {
+              throw new Error("Not started: no time left in this run");
+            }
+            // Use the shared helper function
             const result = await processSyncSource(
                 source,
                 sourceId,
                 apiKey,
                 updateImagesForExistingSpots,
                 0,
-                {trigger: TRIGGER_MANUAL},
+                {trigger: TRIGGER_MANUAL, deadlineMs},
             );
 
             const sourceResult = {
               sourceId: result.sourceId,
               sourceName: result.sourceName,
               success: true,
+              partial: result.partial === true,
               stats: result.stats,
             };
 
@@ -11215,7 +11232,8 @@ exports.geocodeMissingSpotAddresses = onCall(
 /**
  * Scheduled function to check and run automated syncs for spot sources
  * Runs every hour to check which sources need syncing based on their cron schedules
- * Processes only one source per run to avoid timeout issues
+ * Processes only one source per run to avoid timeout issues, but skips sources
+ * that are locked or fail (see lib/spot-sync-schedule.js)
  */
 exports.checkAndRunAutoSyncs = onSchedule(
     {
@@ -11227,6 +11245,8 @@ exports.checkAndRunAutoSyncs = onSchedule(
       secrets: ["GOOGLE_MAPS_API_KEY"],
     },
     async () => {
+      const startedAtMs = Date.now();
+      const deadlineMs = syncDeadlineMs(1800, startedAtMs);
       console.log("Auto-sync check started");
       const apiKey = process.env.GOOGLE_MAPS_API_KEY;
       if (!apiKey) {
@@ -11240,184 +11260,69 @@ exports.checkAndRunAutoSyncs = onSchedule(
             .where("isActive", "==", true)
             .get();
 
-        const now = new Date();
-        let processedSource = false;
+        const {result, failures} = await syncFirstAvailableSource(
+            sourcesSnapshot.docs,
+            async (sourceDoc, kind) => {
+              const sourceId = sourceDoc.id;
+              // Earlier sources may have taken a while: get the latest state.
+              const source = (await sourceDoc.ref.get()).data();
+              if (!source) throw new Error("Sync source not found");
+              const isResume = kind === SYNC_KIND_RESUME;
+              const isFullSync = isResume ?
+                source.syncType === "full" :
+                kind === SYNC_KIND_FULL;
+              const syncType = isFullSync ? "full" : "light";
+              const startIndex = isResume ?
+                source.syncProgress?.lastProcessedIndex || 0 :
+                0;
 
-        for (const sourceDoc of sourcesSnapshot.docs) {
-          const source = sourceDoc.data();
-          const sourceId = sourceDoc.id;
-
-          // Skip if auto-sync is disabled
-          if (source.autoSyncEnabled !== true) {
-            continue;
-          }
-
-          // PRIORITY 1: Check if there's a sync in progress - finish it first
-          if (source.syncInProgress === true) {
-            try {
-              const syncType = source.syncType || "light";
-              const startIndex = source.syncProgress?.lastProcessedIndex || 0;
-              const isFullSync = syncType === "full";
-
-              console.log(`Resuming in-progress ${syncType} sync for source: ${source.name} (${sourceId}) from index ${startIndex}`);
-
-              // Refresh source data to get latest state
-              const refreshedSourceDoc = await db.collection("syncSources").doc(sourceId).get();
-              const refreshedSource = refreshedSourceDoc.data();
-
-              const result = await processSyncSource(
-                  refreshedSource,
+              console.log(
+                  `Running ${kind} auto-sync (${syncType}) for source: ` +
+                  `${source.name} (${sourceId}) from index ${startIndex}`,
+              );
+              const syncResult = await processSyncSource(
+                  source,
                   sourceId,
                   apiKey,
                   isFullSync,
                   startIndex,
-                  {trigger: TRIGGER_RESUME},
+                  {
+                    trigger: isResume ? TRIGGER_RESUME : TRIGGER_SCHEDULED,
+                    deadlineMs,
+                  },
               );
 
-              // If sync completed (not partial), update timestamp and clear progress
-              if (!result.partial) {
-                const updateField = isFullSync ? "lastFullSyncAt" : "lastLightSyncAt";
-                await db.collection("syncSources").doc(sourceId).update({
-                  [updateField]: FieldValue.serverTimestamp(),
-                });
-                console.log(`Auto-sync completed: ${syncType} sync for ${source.name}`, result.stats);
+              if (syncResult.partial) {
+                console.log(`Auto-sync partial: ${syncType} sync for ${source.name} - ${syncResult.message}`);
               } else {
-                console.log(`Auto-sync partial: ${syncType} sync for ${source.name} - ${result.message}`);
-              }
-
-              processedSource = true;
-              return {
-                success: true,
-                sourceId,
-                sourceName: source.name,
-                syncType: syncType,
-                stats: result.stats,
-                resumed: true,
-                partial: result.partial,
-                message: result.partial ? result.message : `Resumed and completed ${syncType} sync`,
-              };
-            } catch (error) {
-              console.error(`Error resuming sync for ${source.name}:`, error);
-              processedSource = true;
-              return {
-                success: false,
-                sourceId,
-                sourceName: source.name,
-                syncType: source.syncType || "unknown",
-                error: error.message,
-                resumed: true,
-                message: `Failed to resume sync for ${source.name}`,
-              };
-            }
-          }
-
-          // PRIORITY 2: Check if a new sync is due (only if no sync in progress)
-          let shouldRunLightSync = false;
-          let shouldRunFullSync = false;
-
-          // Check light sync schedule
-          if (source.lightSyncSchedule) {
-            const lastLightSync = source.lastLightSyncAt?.toDate() || new Date(0);
-            shouldRunLightSync = shouldRunSync(source.lightSyncSchedule, lastLightSync, now);
-          }
-
-          // Check full sync schedule
-          if (source.fullSyncSchedule) {
-            const lastFullSync = source.lastFullSyncAt?.toDate() || new Date(0);
-            shouldRunFullSync = shouldRunSync(source.fullSyncSchedule, lastFullSync, now);
-          }
-
-          // Run full sync if scheduled (takes precedence)
-          if (shouldRunFullSync) {
-            try {
-              console.log(`Running scheduled full sync for source: ${source.name} (${sourceId})`);
-              const result = await processSyncSource(source, sourceId, apiKey, true, 0, {
-                trigger: TRIGGER_SCHEDULED,
-              });
-
-              // If sync completed (not partial), update timestamp
-              if (!result.partial) {
-                await db.collection("syncSources").doc(sourceId).update({
-                  lastFullSyncAt: FieldValue.serverTimestamp(),
+                await sourceDoc.ref.update({
+                  [isFullSync ? "lastFullSyncAt" : "lastLightSyncAt"]:
+                    FieldValue.serverTimestamp(),
                 });
-                console.log(`Auto-sync completed: Full sync for ${source.name}`, result.stats);
-              } else {
-                console.log(`Auto-sync partial: Full sync for ${source.name} - ${result.message}`);
+                console.log(`Auto-sync completed: ${syncType} sync for ${source.name}`, syncResult.stats);
               }
-
-              processedSource = true;
               return {
-                success: true,
                 sourceId,
                 sourceName: source.name,
-                syncType: "full",
-                stats: result.stats,
-                partial: result.partial,
-                message: result.partial ? result.message : `Processed 1 source (full sync)`,
+                syncType,
+                stats: syncResult.stats,
+                resumed: isResume,
+                partial: syncResult.partial === true,
               };
-            } catch (error) {
-              console.error(`Error running full sync for ${source.name}:`, error);
-              processedSource = true;
-              return {
-                success: false,
-                sourceId,
-                sourceName: source.name,
-                syncType: "full",
-                error: error.message,
-                message: `Failed to process source: ${source.name}`,
-              };
-            }
-          } else if (shouldRunLightSync) {
-            // Run light sync if scheduled (only if full sync wasn't needed)
-            try {
-              console.log(`Running scheduled light sync for source: ${source.name} (${sourceId})`);
-              const result = await processSyncSource(source, sourceId, apiKey, false, 0, {
-                trigger: TRIGGER_SCHEDULED,
-              });
+            },
+            {deadlineMs: startedAtMs + 10 * 60 * 1000},
+        );
 
-              // If sync completed (not partial), update timestamp
-              if (!result.partial) {
-                await db.collection("syncSources").doc(sourceId).update({
-                  lastLightSyncAt: FieldValue.serverTimestamp(),
-                });
-                console.log(`Auto-sync completed: Light sync for ${source.name}`, result.stats);
-              } else {
-                console.log(`Auto-sync partial: Light sync for ${source.name} - ${result.message}`);
-              }
-
-              processedSource = true;
-              return {
-                success: true,
-                sourceId,
-                sourceName: source.name,
-                syncType: "light",
-                stats: result.stats,
-                partial: result.partial,
-                message: result.partial ? result.message : `Processed 1 source (light sync)`,
-              };
-            } catch (error) {
-              console.error(`Error running light sync for ${source.name}:`, error);
-              processedSource = true;
-              return {
-                success: false,
-                sourceId,
-                sourceName: source.name,
-                syncType: "light",
-                error: error.message,
-                message: `Failed to process source: ${source.name}`,
-              };
-            }
-          }
-        }
-
-        if (!processedSource) {
+        if (!result && failures.length === 0) {
           console.log("Auto-sync check completed. No sources needed syncing at this time.");
-          return {
-            success: true,
-            message: "No sources needed syncing",
-            processed: 0,
-          };
+        } else {
+          console.log(
+              "Auto-sync check completed. Synced: " +
+              `${result ? result.sourceName : "none"}, ` +
+              `failed or locked: ${failures.length}`,
+          );
         }
+        return {success: failures.length === 0, result, failures};
       } catch (error) {
         console.error("Error in auto-sync check:", error);
         throw error;

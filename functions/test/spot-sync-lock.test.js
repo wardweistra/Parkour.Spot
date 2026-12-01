@@ -86,6 +86,12 @@ describe("spot-sync-lock", () => {
       expect(result.ageMs).toBe(60 * 1000);
     });
 
+    it("frees the lease of a killed worker before the next hourly run", () => {
+      // Killed at 30 minutes, at most one spot after its last renewal.
+      const startedAt = new Date(now - 30 * 60 * 1000);
+      expect(inspectLease({syncStartedAt: startedAt}, now).held).toBe(false);
+    });
+
     it("reports not held when lease is stale", () => {
       const startedAt = new Date(now - SPOT_SYNC_LOCK_STALE_MS - 1);
       const result = inspectLease({syncStartedAt: startedAt}, now);

@@ -105,6 +105,7 @@ async function createSyncRun(db, FieldValue, params) {
     syncType,
     trigger = TRIGGER_MANUAL,
     stats = null,
+    extraFields = {},
   } = params;
 
   const initialStats = stats || (
@@ -113,6 +114,7 @@ async function createSyncRun(db, FieldValue, params) {
 
   const ref = db.collection("syncRuns").doc();
   await ref.set({
+    ...extraFields,
     sourceKind,
     sourceId,
     sourceName: sourceName || sourceId,
