@@ -1,4 +1,3 @@
-/* eslint-disable max-len */
 /**
  * Public community source catalogs for about.parkour.spot.
  * Only safe display fields are written — never sync URLs or credentials.

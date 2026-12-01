@@ -1,4 +1,4 @@
-/* eslint-disable max-len */
+
 /**
  * Unique-by-user rating aggregates for a spot and its duplicate listings.
  *
