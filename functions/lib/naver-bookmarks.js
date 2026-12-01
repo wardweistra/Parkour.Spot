@@ -1,4 +1,3 @@
-/* eslint-disable max-len */
 /**
  * Naver Map shared bookmark-list helpers for parkour spot sync.
  *
