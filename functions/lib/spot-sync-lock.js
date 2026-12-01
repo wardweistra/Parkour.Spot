@@ -5,8 +5,12 @@
  * worker (syncStartedAt lease) so partial timeouts can be resumed immediately.
  */
 
-/** Abandoned worker lease recovery window (callable timeout is up to 1 hour). */
-const SPOT_SYNC_LOCK_STALE_MS = 2 * 60 * 60 * 1000;
+/**
+ * Abandoned worker lease recovery window. Workers renew their lease after every
+ * spot, so this only has to outlast the slowest spot. A killed worker must not
+ * still hold it at the next hourly run, 30 minutes after the function's limit.
+ */
+const SPOT_SYNC_LOCK_STALE_MS = 20 * 60 * 1000;
 
 const MODE_START = "start";
 const MODE_RESUME = "resume";

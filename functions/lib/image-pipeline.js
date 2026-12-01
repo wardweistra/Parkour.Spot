@@ -26,6 +26,15 @@ const {
 const MAX_IMAGE_DOWNLOAD_BYTES = 25 * 1024 * 1024;
 
 /**
+ * How long a folder listing is reused. Listing spots/ takes about 9 seconds, so
+ * it can't be done for every image.
+ */
+const FOLDER_INDEX_TTL_MS = 15 * 60 * 1000;
+
+/** Content hash in "{name}_{sha256}_{index}.ext" */
+const FILE_NAME_HASH_RE = /(?<=_)[0-9a-f]{64}(?=_)/g;
+
+/**
  * Extracts a Storage object path from a public GCS URL for this bucket.
  * @param {string} publicUrl
  * @param {string} bucketName
@@ -228,6 +237,7 @@ function createImagePipeline(deps) {
     FieldValue,
     downloadBinaryWithRedirectsFn = downloadBinaryWithRedirects,
     optimizeImageFn = optimizeImage,
+    clock = Date.now,
   } = deps;
 
   if (!db || !bucket || !FieldValue) {
@@ -257,6 +267,71 @@ function createImagePipeline(deps) {
     }
   }
 
+  /** @type {Map<string, {expiresAt: number, promise: Promise<Map>}>} */
+  const folderIndexes = new Map();
+
+  /**
+   * @param {Map<string, Array<string>>} index
+   * @param {string} fileName
+   */
+  function addToIndex(index, fileName) {
+    const baseName = fileName.slice(fileName.lastIndexOf("/") + 1);
+    for (const hash of new Set(baseName.match(FILE_NAME_HASH_RE) || [])) {
+      const fileNames = index.get(hash);
+      if (!fileNames) {
+        index.set(hash, [fileName]);
+      } else if (!fileNames.includes(fileName)) {
+        fileNames.push(fileName);
+      }
+    }
+  }
+
+  /**
+   * File names in a folder by content hash, listed at most once per TTL.
+   * @param {string} storageFolder
+   * @return {Promise<Map<string, Array<string>>>}
+   */
+  function getFolderIndex(storageFolder) {
+    const known = folderIndexes.get(storageFolder);
+    if (known && clock() < known.expiresAt) return known.promise;
+
+    const promise = (async () => {
+      const [files] = await bucket.getFiles({
+        prefix: `${storageFolder}/`,
+        delimiter: "/",
+        fields: "items(name),nextPageToken",
+      });
+      const index = new Map();
+      for (const file of files) addToIndex(index, file.name);
+      return index;
+    })();
+    const entry = {expiresAt: clock() + FOLDER_INDEX_TTL_MS, promise};
+    folderIndexes.set(storageFolder, entry);
+    promise.catch(() => {
+      // Let the next image try again.
+      if (folderIndexes.get(storageFolder) === entry) {
+        folderIndexes.delete(storageFolder);
+      }
+    });
+    return promise;
+  }
+
+  /**
+   * Adds an uploaded file to the folder's index, if there is one.
+   * @param {string} storageFolder
+   * @param {string} fileName
+   * @return {Promise<void>}
+   */
+  async function rememberUploadedFile(storageFolder, fileName) {
+    const known = folderIndexes.get(storageFolder);
+    if (!known) return;
+    try {
+      addToIndex(await known.promise, fileName);
+    } catch (_) {
+      // The listing failed, so there is no index to add to.
+    }
+  }
+
   /**
    * Finds an existing Storage object by content hash (list under folder).
    * Prefer cache/publicUrl checks when possible to avoid listing.
@@ -266,19 +341,12 @@ function createImagePipeline(deps) {
    */
   async function checkImageExists(imageHash, storageFolder = "spots") {
     try {
-      const prefix = `${storageFolder}/`;
-      const [files] = await bucket.getFiles({
-        prefix,
-        delimiter: "/",
-      });
-
-      for (const file of files) {
-        const fileName = file.name;
-        if (fileName.includes(`_${imageHash}_`)) {
-          const [exists] = await file.exists();
-          if (exists) {
-            return fileName;
-          }
+      const index = await getFolderIndex(storageFolder);
+      for (const fileName of index.get(imageHash) || []) {
+        // It may have been deleted since the listing.
+        const [exists] = await bucket.file(fileName).exists();
+        if (exists) {
+          return fileName;
         }
       }
       return null;
@@ -492,6 +560,7 @@ function createImagePipeline(deps) {
       optimizedImageBuffer = null;
 
       await file.makePublic();
+      await rememberUploadedFile(safeFolder, filename);
 
       const publicUrl = getPublicUrl(filename);
       console.log(`Uploaded new image to: ${publicUrl}`);
