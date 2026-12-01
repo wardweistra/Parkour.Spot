@@ -239,8 +239,9 @@ function isConnectionFailure(error) {
  *   when the body is not the expected content (e.g. a firewall block page).
  *   That retries once with the fallback UA, then throws.
  * @param {boolean=} options.allowEmptyBody Accept a completely empty HTTP 200
- *   body that fails validation when both UAs get one. Some calendars answer
- *   like that when they have no upcoming events.
+ *   body that fails validation when the fallback UA gets one. Some calendars
+ *   answer like that when they have no upcoming events. What the browser-like
+ *   UA got doesn't count: some sites block it.
  * @param {Function=} options.downloadOnceFn Injectable for tests
  * @param {Function=} options.sleepFn Injectable for tests
  * @return {Promise<string>}
@@ -267,7 +268,6 @@ async function downloadTextFromUrl(url, options = {}) {
   const sleepFn = normalized.sleepFn || sleep;
 
   let userAgent = USER_AGENT;
-  let browserBodyWasEmpty = false;
   let lastError = null;
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
@@ -282,12 +282,13 @@ async function downloadTextFromUrl(url, options = {}) {
         typeof normalized.validateBody === "function" &&
         !normalized.validateBody(body)
       ) {
-        if (body === "" && result.statusCode === 200) {
-          if (userAgent === USER_AGENT) {
-            browserBodyWasEmpty = true;
-          } else if (normalized.allowEmptyBody && browserBodyWasEmpty) {
-            return body;
-          }
+        if (
+          normalized.allowEmptyBody &&
+          userAgent === FALLBACK_USER_AGENT &&
+          body === "" &&
+          result.statusCode === 200
+        ) {
+          return body;
         }
         throw invalidBodyError(body, userAgent);
       }
