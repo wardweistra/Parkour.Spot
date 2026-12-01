@@ -266,7 +266,6 @@ function extractValueDatesFromIcsBlock(icsBlock) {
  * @return {Object}
  */
 function getZonedWallClock(utcMs, timeZone) {
-  // eslint-disable-next-line new-cap
   const formatter = new Intl.DateTimeFormat("en-US", {
     timeZone,
     year: "numeric",

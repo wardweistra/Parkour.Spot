@@ -60,7 +60,7 @@ async function sendBrevoEmail({
   tags = [],
   sender = DEFAULT_SENDER,
   replyTo = DEFAULT_REPLY_TO,
-  fetchImpl = fetch, // eslint-disable-line no-undef
+  fetchImpl = fetch,
   isEmulator = process.env.FUNCTIONS_EMULATOR === "true",
 }) {
   if (!apiKey) {

@@ -1,4 +1,3 @@
-/* eslint-disable max-len */
 /**
  * Timezone lookup helpers for ParkourSpot Cloud Functions.
  */
