@@ -200,7 +200,7 @@ describe("year review card layout", () => {
 
 describe("renderYearReviewCard", () => {
   // Rendered in a child Node process: satori's Yoga build is an ES module that
-  // Node 22 can require() but Jest cannot.
+  // Node can require() but Jest cannot.
   const {execFileSync} = require("child_process");
   const path = require("path");
   const render = (options) => JSON.parse(execFileSync(process.execPath, [

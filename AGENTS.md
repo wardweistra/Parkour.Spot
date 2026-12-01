@@ -9,13 +9,13 @@ Parkour Spot is a Flutter web PWA with a Firebase backend (Cloud Functions in `f
 ### Prerequisites
 
 - **Flutter ≥ 3.47.0** (Dart ≥ 3.13.0) at `/opt/flutter` (added to PATH via `~/.bashrc`). The app uses `material_ui` / `cupertino_ui` instead of `package:flutter/material.dart`, which need Dart 3.13+. Use current Flutter **stable** (CI and Cloud Agents track that channel).
-- **Node.js 22** (pre-installed via nvm)
+- **Node.js 24** (version in `.nvmrc`; `./scripts/setup_cloud_agent.sh` installs it via nvm). Use the npm 11 it bundles when updating lockfiles: CI does, and npm 10 resolves `overrides` differently.
 - **Java 21** (pre-installed; required for Firebase emulators)
 - **Firebase CLI** (`npm install -g firebase-tools`)
 
 ### Cloud Agent environment
 
-Repo-managed install lives in `.cursor/environment.json`. Each environment Build runs `./scripts/setup_cloud_agent.sh`, which upgrades `/opt/flutter` to current **stable**, then `flutter pub get` and `functions` `npm ci`.
+Repo-managed install lives in `.cursor/environment.json`. Each environment Build runs `./scripts/setup_cloud_agent.sh`, which upgrades `/opt/flutter` to current **stable**, installs the Node version in `.nvmrc`, then `flutter pub get` and `functions` `npm ci`.
 
 After changing that config, start a Cloud Agent from the branch so Cursor prepares a new Build. A failed Build does not replace the last good environment.
 
