@@ -1,4 +1,3 @@
-
 /**
  * Unique-by-user rating aggregates for a spot and its duplicate listings.
  *

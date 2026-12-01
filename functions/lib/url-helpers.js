@@ -196,7 +196,6 @@ async function resolveApiImageUrl(originalUrl, bucket) {
 
   for (let i = 0; i < info.resizedPathCandidates.length; i++) {
     const path = info.resizedPathCandidates[i];
-
     if (await storageObjectExists(bucket, path)) {
       const suffix = API_RESIZE_SUFFIXES[i] || "1200x1200";
       return toResizedImageUrl(originalUrl, suffix) || originalUrl;

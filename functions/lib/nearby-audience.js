@@ -1,4 +1,3 @@
-
 /**
  * Shared nearby-notification audience: enabled locations of interest within
  * each document's alert radius (10 / 50 / 100 km, default 50 km).

@@ -300,7 +300,6 @@ function createSpotApi(deps) {
     for (let i = 0; i < spotIds.length; i += SPOT_GET_ALL_CHUNK) {
       const chunk = spotIds.slice(i, i + SPOT_GET_ALL_CHUNK);
       const refs = chunk.map((id) => db.collection("spots").doc(id));
-
       const snaps = await db.getAll(...refs);
       for (const snap of snaps) {
         if (snap && snap.exists) {

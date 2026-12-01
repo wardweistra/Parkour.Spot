@@ -1,4 +1,3 @@
-
 /**
  * Naver Map shared bookmark-list helpers for parkour spot sync.
  *

@@ -1,4 +1,3 @@
-
 /**
  * Timezone lookup helpers for ParkourSpot Cloud Functions.
  */
