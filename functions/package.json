@@ -23,7 +23,7 @@
     "googleapis": "^183.0.0",
     "i18n-iso-countries": "^7.9.0",
     "node-ical": "^0.26.1",
-    "parse5": "^7.3.0",
+    "parse5": "^8.1.1",
     "satori": "^0.64.3",
     "sharp": "^0.35.5",
     "xml2js": "^0.6.2",
