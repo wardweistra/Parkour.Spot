@@ -122,8 +122,13 @@ describe("download-text helpers", () => {
       return {promise, downloadOnceFn};
     };
 
-    it("accepts them when both UAs get one", async () => {
-      const {promise, downloadOnceFn} = download([{body: ""}, {body: ""}]);
+    it.each([
+      ["both UAs get one", {body: ""}],
+      ["the browser UA is blocked", {body: "<html>No"}],
+      ["the browser UA's connection is dropped", new Error("socket hang up")],
+    ])("accepts them when %s", async (_, browserResponse) => {
+      const {promise, downloadOnceFn} =
+        download([browserResponse, {body: ""}]);
       await expect(promise).resolves.toBe("");
       expect(downloadOnceFn).toHaveBeenCalledTimes(2);
     });
@@ -136,10 +141,7 @@ describe("download-text helpers", () => {
 
     it.each([
       ["not allowed", [{body: ""}, {body: ""}], {allowEmptyBody: false}],
-      ["only for the fallback UA", [{body: "<html>No"}, {body: ""}], {}],
       ["only for the browser UA", [{body: ""}, {body: "<html>No"}], {}],
-      ["after a dropped connection",
-        [new Error("socket hang up"), {body: ""}], {}],
       ["only whitespace", [{body: "\n"}, {body: "\n"}], {}],
       ["not HTTP 200",
         [{body: "", statusCode: 202}, {body: "", statusCode: 202}], {}],
