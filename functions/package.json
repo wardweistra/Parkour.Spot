@@ -43,8 +43,6 @@
     "proxy-addr": "2.0.8",
     "@fastify/busboy": "3.2.2",
     "fflate": "0.7.5",
-    "google-gax": {
-      "rimraf": "^6.1.4"
-    }
+    "rimraf@^5.0.0": "^6.1.4"
   }
 }
