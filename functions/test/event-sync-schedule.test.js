@@ -5,7 +5,7 @@ const {
   isEventSourceDue,
   retryDelayMs,
   selectDueEventSources,
-  syncFirstWorkingSource,
+  syncDueSources,
 } = require("../lib/event-sync-schedule");
 
 const NOW = new Date("2026-12-01T12:00:00Z");
@@ -97,70 +97,85 @@ describe("selectDueEventSources", () => {
   });
 });
 
-describe("syncFirstWorkingSource", () => {
+describe("syncDueSources", () => {
   let errorSpy;
   beforeEach(() => {
     errorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
   });
   afterEach(() => errorSpy.mockRestore());
 
-  it("continues after failures and stops at the first success", async () => {
-    const sync = jest.fn(async (d) => {
-      if (d.id !== "c") throw new Error(`${d.id} is down`);
-      return {sourceId: d.id};
-    });
-    const outcome = await syncFirstWorkingSource(
-        ["a", "b", "c", "d"].map((id) => doc(id)),
-        sync,
-    );
-    expect(outcome.result).toEqual({sourceId: "c"});
-    expect(outcome.failures).toEqual([
-      {sourceId: "a", sourceName: "Source a", error: "a is down"},
-      {sourceId: "b", sourceName: "Source b", error: "b is down"},
-    ]);
-    expect(sync).toHaveBeenCalledTimes(3);
-  });
-
-  it("reports when every source fails", async () => {
-    const outcome = await syncFirstWorkingSource([doc("a")], async () => {
-      throw new Error("down");
-    });
-    expect(outcome.result).toBeNull();
-    expect(outcome.failures).toHaveLength(1);
-  });
-
-  it("starts no new source when time is up", async () => {
-    let time = 0;
-    const sync = jest.fn(async () => {
-      time += START_BUDGET_MS / 2;
-      throw new Error("slow");
-    });
-    const outcome = await syncFirstWorkingSource(
+  it("syncs every source in order, also after failures", async () => {
+    const order = [];
+    const outcome = await syncDueSources(
         ["a", "b", "c"].map((id) => doc(id)),
-        sync,
+        async (d) => {
+          order.push(d.id);
+          if (d.id === "b") throw new Error("b is down");
+          return {sourceId: d.id};
+        },
+    );
+    expect(order).toEqual(["a", "b", "c"]);
+    expect(outcome).toEqual({
+      synced: [{sourceId: "a"}, {sourceId: "c"}],
+      failures: [{sourceId: "b", sourceName: "Source b", error: "b is down"}],
+      remaining: 0,
+    });
+  });
+
+  it("runs one source at a time", async () => {
+    let running = 0;
+    await syncDueSources(["a", "b", "c"].map((id) => doc(id)), async () => {
+      running += 1;
+      expect(running).toBe(1);
+      await new Promise((resolve) => setImmediate(resolve));
+      running -= 1;
+      return {};
+    });
+    expect.assertions(3);
+  });
+
+  it.each([
+    ["synced", async () => ({}), [2, 0]],
+    ["failed", async () => {
+      throw new Error("slow");
+    }, [0, 2]],
+  ])("starts no new source when time is up (%s)", async (_, run, counts) => {
+    let time = 0;
+    const outcome = await syncDueSources(
+        ["a", "b", "c"].map((id) => doc(id)),
+        (d) => {
+          time += START_BUDGET_MS / 2;
+          return run(d);
+        },
         {clock: () => time},
     );
-    expect(sync).toHaveBeenCalledTimes(2);
-    expect(outcome.result).toBeNull();
+    expect([outcome.synced.length, outcome.failures.length]).toEqual(counts);
+    expect(outcome.remaining).toBe(1);
   });
 });
 
 describe("over several days", () => {
-  // Reproduces the outage: the first source by id fails from then on.
-  it("keeps syncing the other sources", async () => {
+  // Reproduces the outage: the first source by id fails from then on. Each
+  // sync takes the given minutes, so the slow case only fits a few per run.
+  it.each([
+    ["quick", 0.1, 24],
+    ["slow", 10, 48],
+  ])("keeps %s sources synced", async (_, minutes, maxAgeHours) => {
     const sources = {};
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 30; i++) {
       sources[`s${String(i).padStart(2, "0")}`] = {};
     }
     const at = (ms) => ({toDate: () => new Date(ms)});
     const errorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
     let badAttempts = 0;
+    let clock = 0;
     for (let hour = 0; hour < 72; hour++) {
       const time = NOW.getTime() + hour * HOUR_MS;
       const docs = Object.keys(sources).map((id) => doc(id, sources[id]));
-      await syncFirstWorkingSource(
+      await syncDueSources(
           selectDueEventSources(docs, new Date(time)),
           async (d) => {
+            clock += minutes * 60 * 1000;
             const source = sources[d.id];
             source.lastSyncAttemptAt = at(time);
             if (d.id === "s00") {
@@ -172,13 +187,14 @@ describe("over several days", () => {
             delete source.syncFailureCount;
             return {sourceId: d.id};
           },
+          {clock: () => clock},
       );
     }
     errorSpy.mockRestore();
     const end = NOW.getTime() + 72 * HOUR_MS;
     for (const id of Object.keys(sources).slice(1)) {
       const age = end - sources[id].lastSyncAt.toDate().getTime();
-      expect(age).toBeLessThanOrEqual(48 * HOUR_MS);
+      expect(age).toBeLessThanOrEqual(maxAgeHours * HOUR_MS);
     }
     expect(badAttempts).toBeLessThan(12);
   });

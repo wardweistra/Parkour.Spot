@@ -2,8 +2,8 @@
  * Decides which event sources the hourly auto-sync works on.
  *
  * Sources are tried longest-waiting first. A failing source must not keep the
- * others from their turn, so a failure moves on to the next due source and
- * the failed one waits longer before each retry.
+ * others from their turn, so a run continues after a failure and the failed
+ * source waits longer before each retry.
  */
 
 const {shouldRunSync} = require("./sync-helpers");
@@ -15,8 +15,9 @@ const MAX_RETRY_DELAY_MS = 24 * HOUR_MS;
 const RETRY_TOLERANCE_MS = 5 * 60 * 1000;
 
 /**
- * No new source is started after this long. The function itself has 30
- * minutes, which leaves the last source at least 15.
+ * No new source is started after this long; the rest waits for the next run.
+ * The function itself has 30 minutes, which leaves the last source at least
+ * 15.
  */
 const START_BUDGET_MS = 15 * 60 * 1000;
 
@@ -86,25 +87,30 @@ function selectDueEventSources(sourceDocs, now) {
 }
 
 /**
- * Tries sources in order until one succeeds or the time to start is up.
+ * Syncs sources in order until all had their turn or the time to start is up.
  * @param {Array<FirebaseFirestore.DocumentSnapshot>} dueDocs
  * @param {function(FirebaseFirestore.DocumentSnapshot): Promise<Object>} sync
  * @param {Object=} options
  * @param {number=} options.budgetMs
  * @param {function(): number=} options.clock Injectable for tests
- * @return {Promise<{result: Object|null, failures: Array<Object>}>}
+ * @return {Promise<{
+ *   synced: Array<Object>,
+ *   failures: Array<Object>,
+ *   remaining: number,
+ * }>}
  */
-async function syncFirstWorkingSource(
+async function syncDueSources(
     dueDocs,
     sync,
     {budgetMs = START_BUDGET_MS, clock = Date.now} = {},
 ) {
   const startedAt = clock();
+  const synced = [];
   const failures = [];
   for (const doc of dueDocs) {
     if (clock() - startedAt >= budgetMs) break;
     try {
-      return {result: await sync(doc), failures};
+      synced.push(await sync(doc));
     } catch (error) {
       const sourceName = doc.data().name || doc.id;
       console.error(
@@ -118,7 +124,11 @@ async function syncFirstWorkingSource(
       });
     }
   }
-  return {result: null, failures};
+  return {
+    synced,
+    failures,
+    remaining: dueDocs.length - synced.length - failures.length,
+  };
 }
 
 module.exports = {
@@ -128,5 +138,5 @@ module.exports = {
   isEventSourceDue,
   retryDelayMs,
   selectDueEventSources,
-  syncFirstWorkingSource,
+  syncDueSources,
 };

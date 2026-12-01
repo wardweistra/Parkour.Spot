@@ -180,7 +180,7 @@ const {
 const {shouldRunSync} = require("./lib/sync-helpers");
 const {
   selectDueEventSources,
-  syncFirstWorkingSource,
+  syncDueSources,
 } = require("./lib/event-sync-schedule");
 const {
   SOURCE_KIND_SPOT,
@@ -6954,8 +6954,8 @@ exports.syncAllEventSources = onCall(
 /**
  * Scheduled function to check and run automated syncs for event sources.
  * Runs every hour to check which sources need syncing based on cron schedule.
- * Syncs only one source per run to avoid timeout issues, but when a source
- * fails it continues with the next one (see lib/event-sync-schedule.js).
+ * Syncs all due sources, but starts no new one late in the run to avoid
+ * timeout issues (see lib/event-sync-schedule.js).
  */
 exports.checkAndRunEventAutoSyncs = onSchedule(
     {
@@ -6989,7 +6989,7 @@ exports.checkAndRunEventAutoSyncs = onSchedule(
           };
         }
 
-        const {result, failures} = await syncFirstWorkingSource(
+        const {synced, failures, remaining} = await syncDueSources(
             dueDocs,
             (sourceDoc) => {
               console.log(
@@ -7003,15 +7003,15 @@ exports.checkAndRunEventAutoSyncs = onSchedule(
         );
         console.log(
             `Event auto-sync check completed. Due: ${dueDocs.length}, ` +
-            `synced: ${result ? result.sourceName : "none"}, ` +
-            `failed: ${failures.length}`,
+            `synced: ${synced.length}, failed: ${failures.length}, ` +
+            `left for the next run: ${remaining}`,
         );
         return {
-          success: result !== null,
-          sourceId: result ? result.sourceId : null,
-          sourceName: result ? result.sourceName : null,
-          stats: result ? result.stats : null,
+          success: failures.length === 0,
+          processed: synced.length + failures.length,
+          synced,
           failures,
+          remaining,
         };
       } catch (error) {
         console.error("Error in event auto-sync check:", error);
