@@ -1511,5 +1511,10 @@
   "yearReviewOwnThanks": "Gracias por dar forma al mapa en {year}",
   "yearReviewOwnPrivateTitle": "Tu año es privado",
   "yearReviewOwnPrivateBody": "Tu perfil es privado, así que tu {year} no tiene página ni tarjeta públicas. Haz público tu perfil en Ajustes para tener una que puedas compartir.",
-  "yearReviewOpenSettings": "Abrir ajustes"
+  "yearReviewOpenSettings": "Abrir ajustes",
+  "parkourScoreCardUpcoming": "Las puntuaciones estarán en directo en ParkourScore",
+  "parkourScoreCardLive": "Ver las puntuaciones en directo en ParkourScore",
+  "parkourScoreCardFinished": "Ver los resultados en ParkourScore",
+  "parkourScoreLiveLabel": "En directo",
+  "parkourScoreCompetitionLabel": "Competición {number}"
 }

@@ -9405,6 +9405,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'How to delete your account and data'**
   String get settingsDeleteAccountSubtitle;
+
+  /// ParkourScore card on an event, before it starts
+  ///
+  /// In en, this message translates to:
+  /// **'Scores will be live on ParkourScore'**
+  String get parkourScoreCardUpcoming;
+
+  /// ParkourScore card on an event while it runs
+  ///
+  /// In en, this message translates to:
+  /// **'See live scores on ParkourScore'**
+  String get parkourScoreCardLive;
+
+  /// ParkourScore card on an event after it ended
+  ///
+  /// In en, this message translates to:
+  /// **'See results on ParkourScore'**
+  String get parkourScoreCardFinished;
+
+  /// Label on the ParkourScore card while the event runs
+  ///
+  /// In en, this message translates to:
+  /// **'Live'**
+  String get parkourScoreLiveLabel;
+
+  /// Link row for one of several ParkourScore competitions linked to an event
+  ///
+  /// In en, this message translates to:
+  /// **'Competition {number}'**
+  String parkourScoreCompetitionLabel(int number);
 }
 
 class _AppLocalizationsDelegate

@@ -5954,4 +5954,23 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get settingsDeleteAccountSubtitle =>
       'Comment supprimer votre compte et vos données';
+
+  @override
+  String get parkourScoreCardUpcoming =>
+      'Les scores seront en direct sur ParkourScore';
+
+  @override
+  String get parkourScoreCardLive =>
+      'Voir les scores en direct sur ParkourScore';
+
+  @override
+  String get parkourScoreCardFinished => 'Voir les résultats sur ParkourScore';
+
+  @override
+  String get parkourScoreLiveLabel => 'En direct';
+
+  @override
+  String parkourScoreCompetitionLabel(int number) {
+    return 'Compétition $number';
+  }
 }

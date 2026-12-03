@@ -1511,5 +1511,10 @@
   "yearReviewOwnThanks": "Bedankt dat je in {year} de kaart mee vormgaf",
   "yearReviewOwnPrivateTitle": "Je jaar is privé",
   "yearReviewOwnPrivateBody": "Je profiel is privé, dus je {year} heeft geen openbare pagina of kaart. Maak je profiel openbaar in Instellingen om er een te krijgen die je kunt delen.",
-  "yearReviewOpenSettings": "Instellingen openen"
+  "yearReviewOpenSettings": "Instellingen openen",
+  "parkourScoreCardUpcoming": "Scores komen live op ParkourScore",
+  "parkourScoreCardLive": "Bekijk live scores op ParkourScore",
+  "parkourScoreCardFinished": "Bekijk de uitslagen op ParkourScore",
+  "parkourScoreLiveLabel": "Live",
+  "parkourScoreCompetitionLabel": "Wedstrijd {number}"
 }
