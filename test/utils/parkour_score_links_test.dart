@@ -17,11 +17,15 @@ ParkourEvent _event({
 );
 
 void main() {
-  test('builds the event link from the ID', () {
+  test('builds the event link from the ID, with UTM tags', () {
+    const base =
+        'https://parkourscore.com/api/v1/event-link?id=fcd6-87b'
+        '&utm_source=parkourspot&utm_medium=referral&utm_campaign=event-card';
     expect(
-      parkourScoreEventUri('fcd6-87b').toString(),
-      'https://parkourscore.com/api/v1/event-link?id=fcd6-87b',
+      parkourScoreEventUri('fcd6-87b', eventId: 'e1').toString(),
+      '$base&utm_content=event-e1',
     );
+    expect(parkourScoreEventUri('fcd6-87b').toString(), base);
   });
 
   test('recognises ParkourScore URLs only', () {

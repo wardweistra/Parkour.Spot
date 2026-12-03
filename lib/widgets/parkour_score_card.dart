@@ -34,7 +34,7 @@ class ParkourScoreCard extends StatelessWidget {
     final radius = BorderRadius.circular(SpotDetailUi.surfaceRadius);
 
     void open(String id) => UrlService.openHttpOrHttpsUrl(
-      parkourScoreEventUri(id).toString(),
+      parkourScoreEventUri(id, eventId: event.id).toString(),
       context,
     );
 

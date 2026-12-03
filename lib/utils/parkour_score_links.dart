@@ -5,11 +5,17 @@ import 'event_schedule_utils.dart';
 enum ParkourScorePhase { upcoming, live, finished }
 
 /// ParkourScore's public redirect to an event page, built from its ID.
-Uri parkourScoreEventUri(String parkourScoreEventId) => Uri.https(
-  'parkourscore.com',
-  '/api/v1/event-link',
-  {'id': parkourScoreEventId},
-);
+/// Carries the same UTM tags as the Jumpflix links, so ParkourScore can see
+/// the visits came from Parkour.Spot.
+Uri parkourScoreEventUri(String parkourScoreEventId, {String? eventId}) =>
+    Uri.https('parkourscore.com', '/api/v1/event-link', {
+      'id': parkourScoreEventId,
+      'utm_source': 'parkourspot',
+      'utm_medium': 'referral',
+      'utm_campaign': 'event-card',
+      if (eventId != null && eventId.isNotEmpty)
+        'utm_content': 'event-$eventId',
+    });
 
 /// Whether [url] points at parkourscore.com (with or without www).
 bool isParkourScoreUrl(String? url) {
