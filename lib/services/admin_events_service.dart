@@ -312,6 +312,7 @@ class AdminEventsService extends ChangeNotifier {
         createdBy: createdBy,
         createdAt: now,
         updatedAt: now,
+        parkourScoreEventIds: sourceEvent.parkourScoreEventIds,
         duplicateOf: null,
         createdFromCreateNative: true,
       );
@@ -1103,6 +1104,7 @@ class AdminEventsService extends ChangeNotifier {
     bool overwriteLocation = false,
     bool overwriteSchedule = false,
     bool overwriteWebsite = false,
+    bool transferParkourScoreIds = false,
     String? userId,
     String? userName,
     String? reportId,
@@ -1183,6 +1185,12 @@ class AdminEventsService extends ChangeNotifier {
         'eventSourceId=${dupData?['eventSourceId']}',
       );
 
+      final parkourScoreIdsAdded = transferParkourScoreIds
+          ? parkourScoreIdsMissingFromOriginal(
+              original: original,
+              duplicate: duplicate,
+            )
+          : const <String>[];
       final originalUpdates = buildEventDuplicateMergeUpdates(
         original: original,
         duplicate: duplicate,
@@ -1193,6 +1201,7 @@ class AdminEventsService extends ChangeNotifier {
         overwriteLocation: overwriteLocation,
         overwriteSchedule: overwriteSchedule,
         overwriteWebsite: overwriteWebsite,
+        transferParkourScoreIds: transferParkourScoreIds,
       );
 
       if (originalUpdates.isNotEmpty) {
@@ -1221,6 +1230,8 @@ class AdminEventsService extends ChangeNotifier {
           overwriteLocation: overwriteLocation,
           overwriteSchedule: overwriteSchedule,
           overwriteWebsite: overwriteWebsite,
+          transferParkourScoreIds: transferParkourScoreIds,
+          parkourScoreEventIdsAdded: parkourScoreIdsAdded,
           reportId: reportId,
           notes: notes,
         );
@@ -1362,6 +1373,7 @@ class AdminEventsService extends ChangeNotifier {
     bool overwriteLocation = false,
     bool overwriteSchedule = false,
     bool overwriteWebsite = false,
+    bool transferParkourScoreIds = false,
     String? userId,
     String? userName,
   }) {
@@ -1375,6 +1387,7 @@ class AdminEventsService extends ChangeNotifier {
       overwriteLocation: overwriteLocation,
       overwriteSchedule: overwriteSchedule,
       overwriteWebsite: overwriteWebsite,
+      transferParkourScoreIds: transferParkourScoreIds,
       userId: userId,
       userName: userName,
     );
@@ -1404,6 +1417,7 @@ class AdminEventsService extends ChangeNotifier {
     bool overwriteLocation = false,
     bool overwriteSchedule = false,
     bool overwriteWebsite = false,
+    bool transferParkourScoreIds = false,
     String? userId,
     String? userName,
   }) async {
@@ -1450,7 +1464,14 @@ class AdminEventsService extends ChangeNotifier {
         return false;
       }
 
+      var parkourScoreIdsAdded = const <String>[];
       if (applySelected) {
+        parkourScoreIdsAdded = transferParkourScoreIds
+            ? parkourScoreIdsMissingFromOriginal(
+                original: original,
+                duplicate: duplicate,
+              )
+            : const <String>[];
         final originalUpdates = buildEventDuplicateMergeUpdates(
           original: original,
           duplicate: duplicate,
@@ -1461,6 +1482,7 @@ class AdminEventsService extends ChangeNotifier {
           overwriteLocation: overwriteLocation,
           overwriteSchedule: overwriteSchedule,
           overwriteWebsite: overwriteWebsite,
+          transferParkourScoreIds: transferParkourScoreIds,
         );
         if (originalUpdates.isNotEmpty) {
           originalUpdates['updatedAt'] = FieldValue.serverTimestamp();
@@ -1498,6 +1520,8 @@ class AdminEventsService extends ChangeNotifier {
           overwriteLocation: overwriteLocation,
           overwriteSchedule: overwriteSchedule,
           overwriteWebsite: overwriteWebsite,
+          transferParkourScoreIds: transferParkourScoreIds,
+          parkourScoreEventIdsAdded: parkourScoreIdsAdded,
         );
       }
 

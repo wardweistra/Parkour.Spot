@@ -5267,6 +5267,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get eventDetailMarkDuplicateWebsite => 'Website';
 
   @override
+  String get eventDetailMarkDuplicateParkourScoreIds => 'ParkourScore IDs';
+
+  @override
   String get eventDetailMarkDuplicateSuccess => 'Event marked as duplicate.';
 
   @override
@@ -5328,6 +5331,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String eventDuplicateChangesPhotosValue(int count) {
     return '$count photos';
+  }
+
+  @override
+  String eventDuplicateChangesParkourScoreIdsValue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ParkourScore IDs',
+      one: '1 ParkourScore ID',
+    );
+    return '$_temp0';
   }
 
   @override

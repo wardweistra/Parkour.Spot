@@ -8440,6 +8440,12 @@ abstract class AppLocalizations {
   /// **'Website'**
   String get eventDetailMarkDuplicateWebsite;
 
+  /// Checkbox to add the duplicate's ParkourScore event ids to the original. ParkourScore is a product name.
+  ///
+  /// In en, this message translates to:
+  /// **'ParkourScore IDs'**
+  String get eventDetailMarkDuplicateParkourScoreIds;
+
   /// Snackbar after duplicate link saved
   ///
   /// In en, this message translates to:
@@ -8547,6 +8553,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} photos'**
   String eventDuplicateChangesPhotosValue(int count);
+
+  /// How many ParkourScore event ids an event carries. ParkourScore is a product name.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 ParkourScore ID} other{{count} ParkourScore IDs}}'**
+  String eventDuplicateChangesParkourScoreIdsValue(int count);
 
   /// Subtitle showing how many linked spots/lists changed
   ///

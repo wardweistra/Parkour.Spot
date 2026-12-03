@@ -5384,6 +5384,10 @@
   "@eventDetailMarkDuplicateWebsite": {
     "description": "Checkbox to overwrite event website URL"
   },
+  "eventDetailMarkDuplicateParkourScoreIds": "ParkourScore IDs",
+  "@eventDetailMarkDuplicateParkourScoreIds": {
+    "description": "Checkbox to add the duplicate's ParkourScore event ids to the original. ParkourScore is a product name."
+  },
   "eventDetailMarkDuplicateSuccess": "Event marked as duplicate.",
   "@eventDetailMarkDuplicateSuccess": {
     "description": "Snackbar after duplicate link saved"
@@ -5460,6 +5464,15 @@
   "eventDuplicateChangesPhotosValue": "{count} photos",
   "@eventDuplicateChangesPhotosValue": {
     "description": "Subtitle showing how many photos changed on a duplicate",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "eventDuplicateChangesParkourScoreIdsValue": "{count, plural, =1{1 ParkourScore ID} other{{count} ParkourScore IDs}}",
+  "@eventDuplicateChangesParkourScoreIdsValue": {
+    "description": "How many ParkourScore event ids an event carries. ParkourScore is a product name.",
     "placeholders": {
       "count": {
         "type": "int"

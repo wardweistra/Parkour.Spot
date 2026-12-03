@@ -5,6 +5,7 @@ import '../l10n/app_localizations.dart';
 import '../models/parkour_event.dart';
 import '../services/admin_events_service.dart';
 import '../services/auth_service.dart';
+import '../utils/event_duplicate_merge.dart';
 import '../utils/event_duplicate_review.dart';
 import 'duplicate_field_comparison_view.dart';
 
@@ -19,6 +20,7 @@ class EventDuplicateChangesResult {
     this.overwriteLocation = false,
     this.overwriteSchedule = false,
     this.overwriteWebsite = false,
+    this.transferParkourScoreIds = false,
   });
 
   final bool dismissed;
@@ -29,6 +31,7 @@ class EventDuplicateChangesResult {
   final bool overwriteLocation;
   final bool overwriteSchedule;
   final bool overwriteWebsite;
+  final bool transferParkourScoreIds;
 }
 
 /// Confirm dialog to copy changed duplicate fields onto the original, or dismiss.
@@ -54,6 +57,24 @@ class EventDuplicateChangesDialog extends StatefulWidget {
 class _EventDuplicateChangesDialogState
     extends State<EventDuplicateChangesDialog> {
   final Set<EventDuplicateFieldGroup> _selected = {};
+
+  @override
+  void initState() {
+    super.initState();
+    // Carrying ParkourScore ids over is the expected outcome, so it starts
+    // checked when the original is missing some of them.
+    final original = widget.originalEvent;
+    if (original != null &&
+        widget.changedGroups.contains(
+          EventDuplicateFieldGroup.parkourScoreIds,
+        ) &&
+        parkourScoreIdsMissingFromOriginal(
+          original: original,
+          duplicate: widget.duplicateEvent,
+        ).isNotEmpty) {
+      _selected.add(EventDuplicateFieldGroup.parkourScoreIds);
+    }
+  }
 
   bool _isSelected(EventDuplicateFieldGroup group) => _selected.contains(group);
 
@@ -146,6 +167,9 @@ class _EventDuplicateChangesDialogState
                     ),
                     overwriteWebsite: _isSelected(
                       EventDuplicateFieldGroup.website,
+                    ),
+                    transferParkourScoreIds: _isSelected(
+                      EventDuplicateFieldGroup.parkourScoreIds,
                     ),
                   ),
                 ),
@@ -331,6 +355,7 @@ Future<bool> reviewEventDuplicateChanges({
       overwriteLocation: result.overwriteLocation,
       overwriteSchedule: result.overwriteSchedule,
       overwriteWebsite: result.overwriteWebsite,
+      transferParkourScoreIds: result.transferParkourScoreIds,
       userId: userId,
       userName: userName,
     );

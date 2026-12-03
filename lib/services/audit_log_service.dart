@@ -147,6 +147,8 @@ class AuditLogService {
     bool overwriteLocation = false,
     bool overwriteSchedule = false,
     bool overwriteWebsite = false,
+    bool transferParkourScoreIds = false,
+    List<String> parkourScoreEventIdsAdded = const <String>[],
     String? reportId,
     String? notes,
   }) async {
@@ -170,6 +172,9 @@ class AuditLogService {
           'overwriteLocation': overwriteLocation,
           'overwriteSchedule': overwriteSchedule,
           'overwriteWebsite': overwriteWebsite,
+          'transferParkourScoreIds': transferParkourScoreIds,
+          if (parkourScoreEventIdsAdded.isNotEmpty)
+            'parkourScoreEventIdsAdded': parkourScoreEventIdsAdded,
           if (notes != null && notes.isNotEmpty) 'notes': notes,
         },
       });
@@ -192,6 +197,8 @@ class AuditLogService {
     bool overwriteLocation = false,
     bool overwriteSchedule = false,
     bool overwriteWebsite = false,
+    bool transferParkourScoreIds = false,
+    List<String> parkourScoreEventIdsAdded = const <String>[],
   }) async {
     try {
       await _firestore.collection('auditLog').add({
@@ -216,6 +223,9 @@ class AuditLogService {
             'overwriteLocation': overwriteLocation,
             'overwriteSchedule': overwriteSchedule,
             'overwriteWebsite': overwriteWebsite,
+            'transferParkourScoreIds': transferParkourScoreIds,
+            if (parkourScoreEventIdsAdded.isNotEmpty)
+              'parkourScoreEventIdsAdded': parkourScoreEventIdsAdded,
           },
         },
       });

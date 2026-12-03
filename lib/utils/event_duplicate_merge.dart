@@ -4,6 +4,11 @@ import '../models/parkour_event.dart';
 
 /// Builds Firestore field updates to apply to [original] when merging data from
 /// [duplicate] during mark-as-duplicate. Returns an empty map when nothing changes.
+///
+/// Adding linked spots or lists to an original with a map pin replaces the
+/// pin: an event's location is its lists, else its spots, else its pin, and
+/// the server would otherwise keep showing the pin. Overwriting the location
+/// with the duplicate's pin keeps that pin.
 Map<String, dynamic> buildEventDuplicateMergeUpdates({
   required ParkourEvent original,
   required ParkourEvent duplicate,
@@ -14,6 +19,7 @@ Map<String, dynamic> buildEventDuplicateMergeUpdates({
   bool overwriteLocation = false,
   bool overwriteSchedule = false,
   bool overwriteWebsite = false,
+  bool transferParkourScoreIds = false,
 }) {
   final updates = <String, dynamic>{};
 
@@ -47,6 +53,8 @@ Map<String, dynamic> buildEventDuplicateMergeUpdates({
       }
     }
   }
+  final addedSpotsOrLists =
+      updates.containsKey('spotIds') || updates.containsKey('spotListIds');
 
   if (overwriteTitle && duplicate.title.trim().isNotEmpty) {
     updates['title'] = duplicate.title;
@@ -78,6 +86,20 @@ Map<String, dynamic> buildEventDuplicateMergeUpdates({
     }
   }
 
+  if (addedSpotsOrLists &&
+      !updates.containsKey('latitude') &&
+      _hasPin(original)) {
+    for (final field in const [
+      'latitude',
+      'longitude',
+      'address',
+      'city',
+      'countryCode',
+    ]) {
+      updates[field] = FieldValue.delete();
+    }
+  }
+
   if (overwriteSchedule) {
     updates['startAt'] = Timestamp.fromDate(duplicate.startAt.toUtc());
     updates['endAt'] = duplicate.endAt != null
@@ -95,7 +117,35 @@ Map<String, dynamic> buildEventDuplicateMergeUpdates({
     }
   }
 
+  if (transferParkourScoreIds) {
+    final added = parkourScoreIdsMissingFromOriginal(
+      original: original,
+      duplicate: duplicate,
+    );
+    if (added.isNotEmpty) {
+      updates['parkourScoreEventIds'] = [
+        ...original.parkourScoreEventIds,
+        ...added,
+      ];
+    }
+  }
+
   return updates;
+}
+
+bool _hasPin(ParkourEvent event) =>
+    event.latitude != null && event.longitude != null;
+
+/// ParkourScore ids on [duplicate] that [original] does not carry yet.
+List<String> parkourScoreIdsMissingFromOriginal({
+  required ParkourEvent original,
+  required ParkourEvent duplicate,
+}) {
+  final existing = original.parkourScoreEventIds.toSet();
+  return duplicate.parkourScoreEventIds
+      .where((id) => !existing.contains(id))
+      .toSet()
+      .toList();
 }
 
 /// Whether [event] has photos that can be transferred to an original.

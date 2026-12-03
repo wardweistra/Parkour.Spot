@@ -8,6 +8,8 @@ void main() {
   Future<void> pumpDialog(
     WidgetTester tester, {
     required ParkourEvent duplicate,
+    ParkourEvent? original,
+    void Function(EventDuplicateTransferResult?)? onResult,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -19,15 +21,17 @@ void main() {
         home: Builder(
           builder: (context) => Scaffold(
             body: TextButton(
-              onPressed: () {
-                showDialog<EventDuplicateTransferResult>(
+              onPressed: () async {
+                final result = await showDialog<EventDuplicateTransferResult>(
                   context: context,
                   builder: (_) => EventDuplicateTransferDialog(
                     duplicateEvent: duplicate,
                     originalTitle: 'Original Jam',
+                    originalEvent: original,
                     showReportSelector: false,
                   ),
                 );
+                onResult?.call(result);
               },
               child: const Text('Open'),
             ),
@@ -82,5 +86,60 @@ void main() {
     expect(find.text('Linked spots'), findsNothing);
     expect(find.text('Schedule'), findsOneWidget);
     expect(find.text('Title'), findsOneWidget);
+  });
+
+  group('ParkourScore ids', () {
+    ParkourEvent event(String id, List<String> ids) => ParkourEvent(
+      id: id,
+      title: 'Jam',
+      startAt: DateTime.utc(2026, 7, 1),
+      parkourScoreEventIds: ids,
+    );
+
+    testWidgets('offers missing ids, checked by default', (tester) async {
+      EventDuplicateTransferResult? result;
+      await pumpDialog(
+        tester,
+        duplicate: event('dup', const ['ps1']),
+        original: event('orig', const []),
+        onResult: (value) => result = value,
+      );
+      final tile = find.widgetWithText(CheckboxListTile, 'ParkourScore IDs');
+      expect(tile, findsOneWidget);
+      expect(tester.widget<CheckboxListTile>(tile).value, isTrue);
+
+      await tester.tap(find.text('Confirm'));
+      await tester.pumpAndSettle();
+      expect(result?.transferParkourScoreIds, isTrue);
+    });
+
+    testWidgets('can be unchecked', (tester) async {
+      EventDuplicateTransferResult? result;
+      await pumpDialog(
+        tester,
+        duplicate: event('dup', const ['ps1']),
+        original: event('orig', const []),
+        onResult: (value) => result = value,
+      );
+      await tester.tap(find.text('ParkourScore IDs'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirm'));
+      await tester.pumpAndSettle();
+      expect(result?.transferParkourScoreIds, isFalse);
+    });
+
+    testWidgets('is hidden when the original already has them', (tester) async {
+      EventDuplicateTransferResult? result;
+      await pumpDialog(
+        tester,
+        duplicate: event('dup', const ['ps1']),
+        original: event('orig', const ['ps1']),
+        onResult: (value) => result = value,
+      );
+      expect(find.text('ParkourScore IDs'), findsNothing);
+      await tester.tap(find.text('Confirm'));
+      await tester.pumpAndSettle();
+      expect(result?.transferParkourScoreIds, isFalse);
+    });
   });
 }

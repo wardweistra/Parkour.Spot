@@ -34,6 +34,10 @@ class ParkourEvent {
   final DateTime? externalSyncLastChangedAt;
   final List<Map<String, String>> contributors;
 
+  /// ParkourScore event ids this event stands for. An import carries its own;
+  /// a native event gains them when duplicates are merged into it.
+  final List<String> parkourScoreEventIds;
+
   /// When set, this event is a duplicate of the canonical native event [duplicateOf].
   final String? duplicateOf;
 
@@ -88,6 +92,7 @@ class ParkourEvent {
     this.externalSyncLastSeenAt,
     this.externalSyncLastChangedAt,
     this.contributors = const <Map<String, String>>[],
+    this.parkourScoreEventIds = const <String>[],
     this.duplicateOf,
     this.createdFromCreateNative = false,
     this.hidden = false,
@@ -202,6 +207,7 @@ class ParkourEvent {
                 .map((e) => Map<String, String>.from(e as Map))
                 .toList()
           : const <Map<String, String>>[],
+      parkourScoreEventIds: _readStringList(data['parkourScoreEventIds']),
       duplicateOf: data['duplicateOf'] as String?,
       createdFromCreateNative: data['createdFromCreateNative'] == true,
       hidden: data['hidden'] == true,
@@ -269,6 +275,7 @@ class ParkourEvent {
                 .map((e) => Map<String, String>.from(e as Map))
                 .toList()
           : const <Map<String, String>>[],
+      parkourScoreEventIds: _readStringList(data['parkourScoreEventIds']),
       duplicateOf: data['duplicateOf'] as String?,
       createdFromCreateNative: data['createdFromCreateNative'] == true,
       hidden: data['hidden'] == true,
@@ -331,6 +338,8 @@ class ParkourEvent {
       if (externalSyncLastChangedAt != null)
         'externalSyncLastChangedAt': externalSyncLastChangedAt!.toUtc(),
       if (contributors.isNotEmpty) 'contributors': contributors,
+      if (parkourScoreEventIds.isNotEmpty)
+        'parkourScoreEventIds': parkourScoreEventIds,
       if (duplicateOf != null && duplicateOf!.trim().isNotEmpty)
         'duplicateOf': duplicateOf!.trim(),
       if (createdFromCreateNative) 'createdFromCreateNative': true,
@@ -368,6 +377,7 @@ class ParkourEvent {
     Object? externalSyncLastSeenAt = _unset,
     Object? externalSyncLastChangedAt = _unset,
     List<Map<String, String>>? contributors,
+    List<String>? parkourScoreEventIds,
     Object? duplicateOf = _unset,
     bool? createdFromCreateNative,
     bool? hidden,
@@ -437,6 +447,7 @@ class ParkourEvent {
           ? this.externalSyncLastChangedAt
           : externalSyncLastChangedAt as DateTime?,
       contributors: contributors ?? this.contributors,
+      parkourScoreEventIds: parkourScoreEventIds ?? this.parkourScoreEventIds,
       duplicateOf: identical(duplicateOf, _unset)
           ? this.duplicateOf
           : duplicateOf as String?,
@@ -456,6 +467,15 @@ class ParkourEvent {
   }
 
   static const Object _unset = Object();
+}
+
+List<String> _readStringList(dynamic value) {
+  if (value is! List) return const <String>[];
+  return value
+      .whereType<String>()
+      .map((item) => item.trim())
+      .where((item) => item.isNotEmpty)
+      .toList();
 }
 
 Map<String, dynamic>? _readDuplicateReviewBaseline(dynamic value) {
