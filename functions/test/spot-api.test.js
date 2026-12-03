@@ -138,7 +138,10 @@ describe("createSpotApi", () => {
     });
     await expect(api.authenticateApiClient({
       headers: {"x-api-key": key},
-    })).resolves.toEqual({clientId: "client1"});
+    })).resolves.toEqual({
+      clientId: "client1",
+      grants: ["spots", "spot-lists"],
+    });
   });
 
   it("searchSpotsForApi by query", async () => {

@@ -70,7 +70,15 @@ const {
   API_CLIENTS_COLLECTION,
   SpotApiError,
   createSpotApi,
+  requireApiGrant,
 } = require("./lib/spot-api");
+const {createEventApi} = require("./lib/event-api");
+const {matchApiRoute} = require("./lib/api-routes");
+const {
+  DEFAULT_API_GRANTS,
+  grantsOfApiClient,
+  parseGrantsInput,
+} = require("./lib/api-grants");
 const {createMcpHandler} = require("./lib/mcp-server");
 const {
   applyHasImagesFilter,
@@ -12948,9 +12956,11 @@ const spotApi = createSpotApi({
   executeTopSpotsInBoundsQuery,
 });
 
+const eventApi = createEventApi({db, bucket});
+
 /**
- * Spot API - GET /api/v1/spots (search), GET /api/v1/spots/:spotId,
- * and GET /api/v1/spot-lists/:listId/spots.
+ * Public API - spots, spot lists and events under /api/v1. Routes and the
+ * grant each one needs are in lib/api-routes.js.
  * Requires X-API-Key or Authorization: Bearer.
  */
 exports.getSpotByApi = onRequest(
@@ -12966,36 +12976,37 @@ exports.getSpotByApi = onRequest(
         }
 
         const path = (req.path || req.url || "/").split("?")[0];
-        const listSpotsMatch = path.match(
-            /^\/api\/v1\/spot-lists\/([^/]+)\/spots$/,
-        );
-        const spotIdMatch = path.match(/^\/api\/v1\/spots\/([^/]+)$/);
-        const isSearchRequest = path === "/api/v1/spots" || path === "/api/v1/spots/";
-
-        if (!listSpotsMatch && !spotIdMatch && !isSearchRequest) {
+        const route = matchApiRoute(path);
+        if (!route) {
           res.status(404).json({error: "Not found"});
           return;
         }
 
-        const {clientId} = await spotApi.authenticateApiClient(req);
+        const {clientId, grants} = await spotApi.authenticateApiClient(req);
+        requireApiGrant(grants, route.grant);
 
-        if (listSpotsMatch) {
-          const result = await spotApi.listSpotsForSpotList(listSpotsMatch[1]);
-          await spotApi.recordApiClientUsage(clientId);
-          res.set("Content-Type", "application/json; charset=utf-8");
-          res.status(200).json(result);
-          return;
-        }
-
-        if (isSearchRequest) {
-          const q = req.query || {};
+        const q = req.query || {};
+        let result;
+        if (route.name === "listSpotListSpots") {
+          result = await spotApi.listSpotsForSpotList(route.id);
+        } else if (route.name === "listSpotEvents") {
+          result = await eventApi.listEventsForSpot(route.id, {
+            includePast: q.includePast,
+          });
+        } else if (route.name === "getEvent") {
+          result = await eventApi.getEventForApi(route.id);
+        } else if (route.name === "findEvent") {
+          result = await eventApi.findEventByParkourScoreId(
+              q.parkourScoreEventId,
+          );
+        } else if (route.name === "searchSpots") {
           const searchQ = typeof q.q === "string" ? q.q.trim() : "";
           const minLat = typeof q.minLat === "string" ? parseFloat(q.minLat) : NaN;
           const maxLat = typeof q.maxLat === "string" ? parseFloat(q.maxLat) : NaN;
           const minLng = typeof q.minLng === "string" ? parseFloat(q.minLng) : NaN;
           const maxLng = typeof q.maxLng === "string" ? parseFloat(q.maxLng) : NaN;
           const parsedLimit = Number(q.limit);
-          const result = await spotApi.searchSpotsForApi({
+          result = await spotApi.searchSpotsForApi({
             query: searchQ,
             limit: Number.isFinite(parsedLimit) ? parsedLimit :
               (searchQ.length >= 2 ? 20 : 100),
@@ -13004,17 +13015,13 @@ exports.getSpotByApi = onRequest(
             minLng,
             maxLng,
           });
-          await spotApi.recordApiClientUsage(clientId);
-          res.set("Content-Type", "application/json; charset=utf-8");
-          res.status(200).json(result);
-          return;
+        } else {
+          result = await spotApi.getSpotForApi(route.id);
         }
 
-        const spotId = spotIdMatch[1];
-        const out = await spotApi.getSpotForApi(spotId);
         await spotApi.recordApiClientUsage(clientId);
         res.set("Content-Type", "application/json; charset=utf-8");
-        res.status(200).json(out);
+        res.status(200).json(result);
       } catch (error) {
         if (error instanceof SpotApiError) {
           res.status(error.status).json({error: error.message});
@@ -13080,6 +13087,7 @@ exports.getApiClients = onCall({region: "europe-west1"}, async (request) => {
         id: doc.id,
         name: d.name || "",
         active: d.active !== false,
+        grants: grantsOfApiClient(d),
         createdAt: d.createdAt?.toDate?.()?.toISOString?.() || null,
         createdBy: d.createdBy || null,
         lastUsedAt: d.lastUsedAt?.toDate?.()?.toISOString?.() || null,
@@ -13508,10 +13516,13 @@ exports.sendWebPushToUserSubscriptions = onCall(
 exports.createApiClient = onCall({region: "europe-west1"}, async (request) => {
   try {
     await ensureAdmin(request);
-    const {name} = request.data || {};
+    const {name, grants: rawGrants} = request.data || {};
     if (!name || typeof name !== "string" || name.trim().length === 0) {
       throw new Error("name is required");
     }
+    const grants = rawGrants === undefined ?
+      [...DEFAULT_API_GRANTS] :
+      parseGrantsInput(rawGrants);
     const apiKey = generateApiKey();
     const apiKeyHash = hashApiKey(apiKey);
     const clientRef = db.collection(API_CLIENTS_COLLECTION).doc();
@@ -13520,6 +13531,7 @@ exports.createApiClient = onCall({region: "europe-west1"}, async (request) => {
       name: name.trim(),
       apiKeyHash,
       active: true,
+      grants,
       createdAt: FieldValue.serverTimestamp(),
       createdBy: request.auth?.uid || null,
     });
@@ -13532,6 +13544,7 @@ exports.createApiClient = onCall({region: "europe-west1"}, async (request) => {
       metadata: {
         clientId: clientRef.id,
         name: name.trim(),
+        grants,
       },
     });
 
@@ -13550,7 +13563,7 @@ exports.createApiClient = onCall({region: "europe-west1"}, async (request) => {
 exports.updateApiClient = onCall({region: "europe-west1"}, async (request) => {
   try {
     await ensureAdmin(request);
-    const {clientId, name, active} = request.data || {};
+    const {clientId, name, active, grants} = request.data || {};
     if (!clientId || typeof clientId !== "string") {
       throw new Error("clientId is required");
     }
@@ -13567,6 +13580,9 @@ exports.updateApiClient = onCall({region: "europe-west1"}, async (request) => {
       }
       updateData.active = active;
     }
+    if (grants !== undefined) {
+      updateData.grants = parseGrantsInput(grants);
+    }
     if (Object.keys(updateData).length === 0) {
       return {success: true};
     }
@@ -13580,6 +13596,7 @@ exports.updateApiClient = onCall({region: "europe-west1"}, async (request) => {
         clientId,
         name: updateData.name || null,
         active: updateData.active !== undefined ? updateData.active : null,
+        grants: updateData.grants || null,
       },
     });
     return {success: true};

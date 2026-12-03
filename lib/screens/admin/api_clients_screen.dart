@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../services/auth_service.dart';
 import '../../services/api_client_service.dart';
+import '../../widgets/admin/api_grants_dialog.dart';
 
 class ApiClientsScreen extends StatefulWidget {
   const ApiClientsScreen({super.key});
@@ -52,19 +53,29 @@ class _ApiClientsScreenState extends State<ApiClientsScreen> {
               final name = nameController.text.trim();
               if (name.isNotEmpty) Navigator.of(ctx).pop(name);
             },
-            child: const Text('Create'),
+            child: const Text('Next'),
           ),
         ],
       ),
     );
 
-    if (result == null || !mounted) return;
+    if (result == null || !context.mounted) return;
+
+    final grants = await showDialog<Set<ApiGrant>>(
+      context: context,
+      builder: (ctx) => ApiGrantsDialog(
+        clientName: result,
+        initialGrants: const {ApiGrant.spots},
+        confirmLabel: 'Create',
+      ),
+    );
+    if (grants == null || !mounted) return;
 
     try {
       scaffoldMessenger.showSnackBar(
         const SnackBar(content: Text('Creating API client...')),
       );
-      final data = await apiClientService.createClient(result);
+      final data = await apiClientService.createClient(result, grants: grants);
       if (!context.mounted) return;
       final apiKey = data?['apiKey'] as String?;
       final warning = data?['warning'] as String?;
@@ -77,6 +88,35 @@ class _ApiClientsScreenState extends State<ApiClientsScreen> {
     } catch (e) {
       if (!mounted) return;
       scaffoldMessenger.showSnackBar(
+        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+      );
+    }
+  }
+
+  Future<void> _editGrants(BuildContext context, ApiClient client) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final service = context.read<ApiClientService>();
+    final grants = await showDialog<Set<ApiGrant>>(
+      context: context,
+      builder: (ctx) => ApiGrantsDialog(
+        clientName: client.name,
+        initialGrants: client.grants,
+        confirmLabel: 'Save',
+      ),
+    );
+    if (grants == null || !mounted) return;
+    try {
+      await service.updateClient(clientId: client.id, grants: grants);
+      if (!mounted) return;
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Grants updated'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      messenger.showSnackBar(
         SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
       );
     }
@@ -330,7 +370,7 @@ class _ApiClientsScreenState extends State<ApiClientsScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Add clients to grant access to the Spot Details API',
+                    'Add clients to grant access to the API',
                     style: TextStyle(color: Colors.grey.shade600),
                   ),
                   const SizedBox(height: 24),
@@ -375,6 +415,13 @@ class _ApiClientsScreenState extends State<ApiClientsScreen> {
                           style: const TextStyle(fontSize: 12),
                         ),
                       const SizedBox(height: 4),
+                      Text(
+                        client.grants.isEmpty
+                            ? 'Grants: none'
+                            : 'Grants: ${client.grants.map((g) => g.label).join(', ')}',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                      const SizedBox(height: 4),
                       Wrap(
                         spacing: 8,
                         children: [
@@ -406,6 +453,9 @@ class _ApiClientsScreenState extends State<ApiClientsScreen> {
                             ),
                           );
                           break;
+                        case 'grants':
+                          await _editGrants(context, client);
+                          break;
                         case 'regenerate':
                           await _regenerateKey(context, client);
                           break;
@@ -424,6 +474,16 @@ class _ApiClientsScreenState extends State<ApiClientsScreen> {
                             ),
                             const SizedBox(width: 8),
                             Text(client.active ? 'Deactivate' : 'Activate'),
+                          ],
+                        ),
+                      ),
+                      const PopupMenuItem(
+                        value: 'grants',
+                        child: Row(
+                          children: [
+                            Icon(Icons.tune, size: 20),
+                            SizedBox(width: 8),
+                            Text('Edit grants'),
                           ],
                         ),
                       ),

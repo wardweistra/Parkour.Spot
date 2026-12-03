@@ -126,6 +126,100 @@
         "description": "Every spot on a public or unlisted list, in list order. Returns `list` (`id`, `name`, `visibility`), `spots`, `totalCount` and `shownCount`. A spot includes `listNote` when its list entry has a note. Missing spots are omitted.\n\nUnknown and private lists both return 404."
       },
       "response": []
+    },
+    {
+      "name": "List events at a spot",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://parkour.spot/api/v1/spots/:spotId/events",
+          "protocol": "https",
+          "host": [
+            "parkour",
+            "spot"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "spots",
+            ":spotId",
+            "events"
+          ],
+          "query": [
+            {
+              "key": "includePast",
+              "value": "true",
+              "disabled": true
+            }
+          ],
+          "variable": [
+            {
+              "key": "spotId",
+              "value": ""
+            }
+          ]
+        },
+        "description": "Needs the `events` grant. Events linked directly to the spot, by start time. Returns `events` and `totalCount`. Leaves out hidden events and duplicates. Set `includePast=true` to include past events."
+      },
+      "response": []
+    },
+    {
+      "name": "Get details for event ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://parkour.spot/api/v1/events/:eventId",
+          "protocol": "https",
+          "host": [
+            "parkour",
+            "spot"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "events",
+            ":eventId"
+          ],
+          "variable": [
+            {
+              "key": "eventId",
+              "value": ""
+            }
+          ]
+        },
+        "description": "Needs the `events` grant. A duplicate has `duplicateOf` set. Hidden and unknown events return 404."
+      },
+      "response": []
+    },
+    {
+      "name": "Find event by ParkourScore ID",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://parkour.spot/api/v1/events?parkourScoreEventId=",
+          "protocol": "https",
+          "host": [
+            "parkour",
+            "spot"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "events"
+          ],
+          "query": [
+            {
+              "key": "parkourScoreEventId",
+              "value": ""
+            }
+          ]
+        },
+        "description": "Needs the `events` grant. The visible, non-duplicate event that carries this ParkourScore ID in `parkourScoreEventIds`. Returns 404 when none does."
+      },
+      "response": []
     }
   ],
   "auth": {

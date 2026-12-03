@@ -1208,6 +1208,10 @@ class _AuditLogViewerScreenState extends State<AuditLogViewerScreen> {
     if (metadata.containsKey('active') && metadata['active'] != null) {
       lines.add('Active: ${metadata['active'] == true ? 'yes' : 'no'}');
     }
+    final grants = metadata['grants'];
+    if (grants is List) {
+      lines.add('Grants: ${grants.isEmpty ? 'none' : grants.join(', ')}');
+    }
     return lines.isEmpty ? null : lines.join('\n');
   }
 
