@@ -13051,16 +13051,10 @@ exports.getSpotByApi = onRequest(
         let result;
         if (route.name === "listSpotListSpots") {
           result = await spotApi.listSpotsForSpotList(route.id);
-        } else if (route.name === "listSpotEvents") {
-          result = await eventApi.listEventsForSpot(route.id, {
-            includePast: q.includePast,
-          });
         } else if (route.name === "getEvent") {
           result = await eventApi.getEventForApi(route.id);
-        } else if (route.name === "findEvent") {
-          result = await eventApi.findEventByParkourScoreId(
-              q.parkourScoreEventId,
-          );
+        } else if (route.name === "searchEvents") {
+          result = await eventApi.searchEventsForApi(q);
         } else if (route.name === "searchSpots") {
           const searchQ = typeof q.q === "string" ? q.q.trim() : "";
           const minLat = typeof q.minLat === "string" ? parseFloat(q.minLat) : NaN;
