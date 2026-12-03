@@ -5,9 +5,10 @@
  *   GET https://parkourscore.com/api/v1/events?includePast=true&limit=100
  *   → {events: PublicEvent[], nextCursor: string|null}
  *
- * Events carry a Parkour.Spot `spotId` for their venue, and may later carry
- * `parkourSpotEventId` when ParkourScore links an existing Parkour.Spot event.
- * Both are stored as suggestions only: a moderator confirms them in review.
+ * Events carry a Parkour.Spot `spotId` for their venue, which becomes the
+ * import's linked spot once checked (see linkParkourScoreSpots). They may
+ * later carry `parkourSpotEventId` when ParkourScore links an existing
+ * Parkour.Spot event; that stays a suggestion for moderators.
  */
 
 const {
@@ -32,6 +33,7 @@ const PAGE_LIMIT = 100;
 const MAX_PAGES = 50;
 const MAX_EVENTS = 2000;
 const FIRESTORE_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
+const MAX_SPOT_DUPLICATE_HOPS = 5;
 
 /**
  * @param {*} value
@@ -225,7 +227,8 @@ function normalizeEventUrl(value) {
  * - Missing endDate means the start date; missing endTime leaves the end open.
  * - Missing startTime makes the event date-only; an unreadable one skips it.
  * - The event's own timezone wins; the source default is the fallback.
- * - The venue is not geocoded: its spot is a suggestion for moderators.
+ * - The venue is not geocoded. Its spot id is kept as `feedSpotId` and only
+ *   becomes `spotIds` through linkParkourScoreSpots.
  * @param {Array<*>} items
  * @param {Object} sourceMeta
  * @param {string} sourceMeta.sourceId
@@ -306,7 +309,8 @@ function parseExternalEventsFromParkourScore(
       externalEventRecurrenceId: null,
       externalEventKey: buildExternalEventKey(uid, null),
       parkourScoreEventId: uid,
-      suggestedSpotId: toDocumentIdOrNull(item.spotId),
+      feedSpotId: toDocumentIdOrNull(item.spotId),
+      spotIds: [],
       suggestedEventId: toDocumentIdOrNull(item.parkourSpotEventId),
     };
     if (schedule.timeZone) eventPayload.timeZone = schedule.timeZone;
@@ -318,11 +322,68 @@ function parseExternalEventsFromParkourScore(
   return parsedEvents;
 }
 
+/**
+ * Links each event to the spot ParkourScore names, when that spot can be
+ * shown: a missing or hidden spot links nothing, and a duplicate spot links
+ * its original. Sets `spotIds` on every parsed event.
+ * @param {Array<Object>} parsedEvents
+ * @param {Object} options
+ * @param {function(string): Promise<Object|null>} options.getSpot Spot data,
+ *   or null when it does not exist.
+ * @return {Promise<{linked: number,
+ *   skipped: Array<{spotId: string, reason: string}>}>}
+ */
+async function linkParkourScoreSpots(parsedEvents, {getSpot}) {
+  /**
+   * @type {Map<string,
+   *   Promise<{spotId: string|null, reason: string|null}>>}
+   */
+  const resolved = new Map();
+  const resolve = async (startId) => {
+    let spotId = startId;
+    const seen = new Set();
+    for (let hop = 0; hop <= MAX_SPOT_DUPLICATE_HOPS; hop += 1) {
+      if (seen.has(spotId)) return {spotId: null, reason: "duplicateLoop"};
+      seen.add(spotId);
+      const spot = await getSpot(spotId);
+      if (!spot) return {spotId: null, reason: "missing"};
+      if (spot.hidden === true) return {spotId: null, reason: "hidden"};
+      const original = toDocumentIdOrNull(spot.duplicateOf);
+      if (!original) return {spotId, reason: null};
+      spotId = original;
+    }
+    return {spotId: null, reason: "duplicateChainTooLong"};
+  };
+
+  let linked = 0;
+  const skipped = [];
+  for (const event of parsedEvents) {
+    const feedSpotId = toDocumentIdOrNull(event.feedSpotId);
+    event.spotIds = [];
+    if (!feedSpotId) continue;
+    if (!resolved.has(feedSpotId)) {
+      const pending = resolve(feedSpotId);
+      resolved.set(feedSpotId, pending);
+      const result = await pending;
+      if (!result.spotId) {
+        skipped.push({spotId: feedSpotId, reason: result.reason});
+      }
+    }
+    const {spotId} = await resolved.get(feedSpotId);
+    if (spotId) {
+      event.spotIds = [spotId];
+      linked += 1;
+    }
+  }
+  return {linked, skipped};
+}
+
 module.exports = {
   PARKOUR_SCORE_API_URL,
   PARKOUR_SCORE_PUBLIC_URL,
   fetchParkourScoreEvents,
   isParkourScoreHost,
+  linkParkourScoreSpots,
   normalizeParkourScoreFeedUrl,
   parkourScorePublicUrl,
   parseExternalEventsFromParkourScore,

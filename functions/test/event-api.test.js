@@ -68,7 +68,7 @@ describe("serializeEventForApi", () => {
     const out = serializeEventForApi("e1", event({
       createdBy: "uid",
       needsModeratorReview: true,
-      suggestedSpotId: "s9",
+      suggestedEventId: "e9",
       duplicateReviewBaseline: {},
       spotListIds: ["list1"],
       eventSourceId: "src",
