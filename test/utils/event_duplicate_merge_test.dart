@@ -20,6 +20,7 @@ ParkourEvent _event({
   String? countryCode,
   List<String> spotIds = const [],
   List<String> spotListIds = const [],
+  List<String> parkourScoreEventIds = const [],
 }) {
   return ParkourEvent(
     title: title,
@@ -38,6 +39,7 @@ ParkourEvent _event({
     countryCode: countryCode,
     spotIds: spotIds,
     spotListIds: spotListIds,
+    parkourScoreEventIds: parkourScoreEventIds,
   );
 }
 
@@ -207,6 +209,111 @@ void main() {
       expect(eventHasOverwriteDescription(full), isTrue);
       expect(eventHasOverwriteLocation(full), isTrue);
       expect(eventHasOverwriteWebsite(full), isTrue);
+    });
+  });
+
+  group('linked spots replace a pin', () {
+    final pinned = _event(
+      latitude: 42.38,
+      longitude: -71.42,
+      address: 'Old street 1',
+      city: 'Sudbury',
+      countryCode: 'US',
+    );
+
+    test('clears the pin when spots are added', () {
+      final updates = buildEventDuplicateMergeUpdates(
+        original: pinned,
+        duplicate: _event(spotIds: ['hub']),
+        transferLinkedSpots: true,
+      );
+      expect(updates['spotIds'], ['hub']);
+      for (final field in [
+        'latitude',
+        'longitude',
+        'address',
+        'city',
+        'countryCode',
+      ]) {
+        expect(updates[field], FieldValue.delete(), reason: field);
+      }
+    });
+
+    test('clears the pin when a list is added', () {
+      final updates = buildEventDuplicateMergeUpdates(
+        original: pinned,
+        duplicate: _event(spotListIds: ['l1']),
+        transferLinkedSpots: true,
+      );
+      expect(updates['latitude'], FieldValue.delete());
+    });
+
+    test('keeps the pin when no spot is new', () {
+      final updates = buildEventDuplicateMergeUpdates(
+        original: pinned.copyWith(spotIds: ['hub']),
+        duplicate: _event(spotIds: ['hub']),
+        transferLinkedSpots: true,
+      );
+      expect(updates, isEmpty);
+    });
+
+    test('keeps the duplicate pin chosen with overwrite location', () {
+      final updates = buildEventDuplicateMergeUpdates(
+        original: pinned,
+        duplicate: _event(spotIds: ['hub'], latitude: 1, longitude: 2),
+        transferLinkedSpots: true,
+        overwriteLocation: true,
+      );
+      expect(updates['latitude'], 1);
+      expect(updates['longitude'], 2);
+    });
+
+    test('leaves an original without a pin alone', () {
+      final updates = buildEventDuplicateMergeUpdates(
+        original: _event(),
+        duplicate: _event(spotIds: ['hub']),
+        transferLinkedSpots: true,
+      );
+      expect(updates.keys, ['spotIds']);
+    });
+  });
+
+  group('ParkourScore ids', () {
+    test('adds the ids the original lacks, keeping its own', () {
+      final updates = buildEventDuplicateMergeUpdates(
+        original: _event(parkourScoreEventIds: ['ps0', 'ps1']),
+        duplicate: _event(parkourScoreEventIds: ['ps1', 'ps2']),
+        transferParkourScoreIds: true,
+      );
+      expect(updates['parkourScoreEventIds'], ['ps0', 'ps1', 'ps2']);
+    });
+
+    test('writes nothing when none are missing or the option is off', () {
+      expect(
+        buildEventDuplicateMergeUpdates(
+          original: _event(parkourScoreEventIds: ['ps1']),
+          duplicate: _event(parkourScoreEventIds: ['ps1']),
+          transferParkourScoreIds: true,
+        ),
+        isEmpty,
+      );
+      expect(
+        buildEventDuplicateMergeUpdates(
+          original: _event(),
+          duplicate: _event(parkourScoreEventIds: ['ps1']),
+        ),
+        isEmpty,
+      );
+    });
+
+    test('lists missing ids once', () {
+      expect(
+        parkourScoreIdsMissingFromOriginal(
+          original: _event(parkourScoreEventIds: ['ps1']),
+          duplicate: _event(parkourScoreEventIds: ['ps2', 'ps1', 'ps2']),
+        ),
+        ['ps2'],
+      );
     });
   });
 }

@@ -853,6 +853,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           builder: (c) => EventDuplicateTransferDialog(
             duplicateEvent: event,
             originalTitle: origEvent.title,
+            originalEvent: origEvent,
           ),
         );
         if (transferResult == null || !context.mounted) return;
@@ -872,6 +873,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           overwriteLocation: transferResult.overwriteLocation,
           overwriteSchedule: transferResult.overwriteSchedule,
           overwriteWebsite: transferResult.overwriteWebsite,
+          transferParkourScoreIds: transferResult.transferParkourScoreIds,
           userId: userId,
           userName: userName,
           reportId: transferResult.reportId,

@@ -15,6 +15,7 @@ class EventDuplicateTransferResult {
     this.overwriteLocation = false,
     this.overwriteSchedule = false,
     this.overwriteWebsite = false,
+    this.transferParkourScoreIds = false,
     this.reportId,
     this.notes,
   });
@@ -26,6 +27,7 @@ class EventDuplicateTransferResult {
   final bool overwriteLocation;
   final bool overwriteSchedule;
   final bool overwriteWebsite;
+  final bool transferParkourScoreIds;
   final String? reportId;
   final String? notes;
 }
@@ -37,6 +39,7 @@ class EventDuplicateTransferDialog extends StatefulWidget {
     super.key,
     required this.duplicateEvent,
     required this.originalTitle,
+    this.originalEvent,
     this.showReportSelector = true,
   });
 
@@ -45,6 +48,9 @@ class EventDuplicateTransferDialog extends StatefulWidget {
 
   /// Title of the chosen native original (for confirm copy).
   final String originalTitle;
+
+  /// The chosen original, used to offer only ParkourScore ids it lacks.
+  final ParkourEvent? originalEvent;
 
   /// When false, hides the linked-report selector (e.g. approving a report).
   final bool showReportSelector;
@@ -63,6 +69,8 @@ class _EventDuplicateTransferDialogState
   bool _overwriteLocation = false;
   bool _overwriteSchedule = false;
   bool _overwriteWebsite = false;
+  // Checked by default: carrying the ids over is the expected outcome.
+  bool _transferParkourScoreIds = true;
   final TextEditingController _notesController = TextEditingController();
   String? _selectedReportId;
 
@@ -75,6 +83,14 @@ class _EventDuplicateTransferDialogState
   bool get _hasLocation => eventHasOverwriteLocation(_event);
   bool get _hasSchedule => eventHasOverwriteSchedule(_event);
   bool get _hasWebsite => eventHasOverwriteWebsite(_event);
+  bool get _hasParkourScoreIds {
+    final original = widget.originalEvent;
+    if (original == null) return _event.parkourScoreEventIds.isNotEmpty;
+    return parkourScoreIdsMissingFromOriginal(
+      original: original,
+      duplicate: _event,
+    ).isNotEmpty;
+  }
 
   @override
   void dispose() {
@@ -85,7 +101,8 @@ class _EventDuplicateTransferDialogState
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final hasTransferOptions = _hasPhotos || _hasLinkedSpots;
+    final hasTransferOptions =
+        _hasPhotos || _hasLinkedSpots || _hasParkourScoreIds;
     final hasOverwriteOptions =
         _hasTitle ||
         _hasDescription ||
@@ -123,6 +140,16 @@ class _EventDuplicateTransferDialogState
                     value: _transferLinkedSpots,
                     onChanged: (value) {
                       setState(() => _transferLinkedSpots = value ?? false);
+                    },
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                  ),
+                if (_hasParkourScoreIds)
+                  CheckboxListTile(
+                    title: Text(l10n.eventDetailMarkDuplicateParkourScoreIds),
+                    value: _transferParkourScoreIds,
+                    onChanged: (value) {
+                      setState(() => _transferParkourScoreIds = value ?? false);
                     },
                     contentPadding: EdgeInsets.zero,
                     controlAffinity: ListTileControlAffinity.leading,
@@ -213,6 +240,8 @@ class _EventDuplicateTransferDialogState
               overwriteLocation: _overwriteLocation,
               overwriteSchedule: _overwriteSchedule,
               overwriteWebsite: _overwriteWebsite,
+              transferParkourScoreIds:
+                  _hasParkourScoreIds && _transferParkourScoreIds,
               reportId: _selectedReportId,
               notes: _notesController.text.trim().isEmpty
                   ? null

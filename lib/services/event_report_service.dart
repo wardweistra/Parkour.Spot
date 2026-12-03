@@ -708,6 +708,7 @@ class EventReportService {
     bool overwriteLocation = false,
     bool overwriteSchedule = false,
     bool overwriteWebsite = false,
+    bool transferParkourScoreIds = false,
   }) async {
     try {
       final reportRef = _firestore.collection('eventReports').doc(reportId);
@@ -743,6 +744,7 @@ class EventReportService {
         overwriteLocation: overwriteLocation,
         overwriteSchedule: overwriteSchedule,
         overwriteWebsite: overwriteWebsite,
+        transferParkourScoreIds: transferParkourScoreIds,
         userId: approverUserId,
         userName: approverName,
         reportId: reportId,

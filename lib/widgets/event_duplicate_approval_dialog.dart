@@ -146,6 +146,7 @@ class _EventDuplicateApprovalDialogState
         builder: (dialogContext) => EventDuplicateTransferDialog(
           duplicateEvent: targetEvent,
           originalTitle: resolved!.title,
+          originalEvent: resolved,
           showReportSelector: false,
         ),
       );
@@ -184,6 +185,7 @@ class _EventDuplicateApprovalDialogState
           overwriteLocation: transferResult.overwriteLocation,
           overwriteSchedule: transferResult.overwriteSchedule,
           overwriteWebsite: transferResult.overwriteWebsite,
+          transferParkourScoreIds: transferResult.transferParkourScoreIds,
         );
 
     if (!mounted) return;

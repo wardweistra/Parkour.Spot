@@ -102,7 +102,15 @@ service cloud.firestore {
       function eventCommonShape(data) {
         return eventFieldsShared(data) &&
           eventSpotIdsOk(data) &&
-          eventSpotListIdsOk(data);
+          eventSpotListIdsOk(data) &&
+          eventParkourScoreIdsOk(data);
+      }
+
+      function eventParkourScoreIdsOk(data) {
+        return !('parkourScoreEventIds' in data) || (
+          data.parkourScoreEventIds is list &&
+          data.parkourScoreEventIds.size() <= 50
+        );
       }
 
       // serverTimestamp() is not "is timestamp" in rules; it equals request.time.
@@ -150,7 +158,7 @@ service cloud.firestore {
             data.duplicateHasPendingChanges is bool) &&
           (!('duplicateChangedFields' in data) ||
             (data.duplicateChangedFields is list &&
-              data.duplicateChangedFields.size() <= 10)) &&
+              data.duplicateChangedFields.size() <= 16)) &&
           (!('duplicateReviewBaseline' in data) ||
             data.duplicateReviewBaseline is map);
       }
