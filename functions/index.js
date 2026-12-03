@@ -243,6 +243,7 @@ const {
   EVENT_SYNC_SOURCE_TYPE_MOMENCE_HOST_SCHEDULE,
   EVENT_SYNC_SOURCE_TYPE_EVENTBRITE_COLLECTION,
   EVENT_SYNC_SOURCE_TYPE_STREEM_PARKOUR,
+  EVENT_SYNC_SOURCE_TYPE_PARKOUR_SCORE,
   hasExternalEventAddressChanged,
   hasExternalEventContentChanges,
   hasExternalEventPlaceFields,
@@ -295,6 +296,12 @@ const {
   parseStreemParkourHtml,
   streemParkourPublicUrl,
 } = require("./lib/streem-parkour");
+const {
+  fetchParkourScoreEvents,
+  normalizeParkourScoreFeedUrl,
+  parkourScorePublicUrl,
+  parseExternalEventsFromParkourScore,
+} = require("./lib/parkour-score");
 const {
   deleteEventMapPins,
   materializeEventLocationAndPins,
@@ -5394,7 +5401,7 @@ function normalizeIcsUrl(value) {
  * @param {*} value
  * @param {"ics"|"boomTechPublishedCalendar"|"wixEventsCalendar"|
  *   "squarespaceCalendar"|"jumpEventsNl"|"momenceHostSchedule"|
- *   "eventbriteCollection"|"streemParkour"} sourceType
+ *   "eventbriteCollection"|"streemParkour"|"parkourScore"} sourceType
  * @return {string}
  */
 function normalizeEventSyncFeedUrl(value, sourceType) {
@@ -5416,6 +5423,9 @@ function normalizeEventSyncFeedUrl(value, sourceType) {
   }
   if (normalizedType === EVENT_SYNC_SOURCE_TYPE_STREEM_PARKOUR) {
     return normalizeStreemParkourFeedUrl(value);
+  }
+  if (normalizedType === EVENT_SYNC_SOURCE_TYPE_PARKOUR_SCORE) {
+    return normalizeParkourScoreFeedUrl(value);
   }
   if (normalizedType !== EVENT_SYNC_SOURCE_TYPE_BOOMTECH_PUBLISHED_CALENDAR) {
     return normalizeIcsUrl(value);
@@ -5693,6 +5703,42 @@ async function geocodeExternalEventAddress(address, options = {}) {
 }
 
 /**
+ * Writes the sync-owned suggestion fields and the import's own ParkourScore
+ * id. Suggestions are never applied: `spotIds` and `duplicateOf` stay with
+ * moderators. The id is added to `parkourScoreEventIds`, never removed.
+ * @param {Object} target Create or update payload.
+ * @param {Object} parsedEvent
+ * @param {Object|null} existingData Null on create.
+ */
+function applyExternalEventSuggestions(target, parsedEvent, existingData) {
+  for (const field of ["suggestedSpotId", "suggestedEventId"]) {
+    const value = typeof parsedEvent[field] === "string" ?
+      parsedEvent[field].trim() :
+      "";
+    if (value) {
+      target[field] = value;
+    } else if (existingData && existingData[field] != null) {
+      target[field] = FieldValue.delete();
+    }
+  }
+  const parkourScoreEventId =
+    typeof parsedEvent.parkourScoreEventId === "string" ?
+      parsedEvent.parkourScoreEventId.trim() :
+      "";
+  if (!parkourScoreEventId) return;
+  if (!existingData) {
+    target.parkourScoreEventIds = [parkourScoreEventId];
+    return;
+  }
+  const existingIds = Array.isArray(existingData.parkourScoreEventIds) ?
+    existingData.parkourScoreEventIds :
+    [];
+  if (!existingIds.includes(parkourScoreEventId)) {
+    target.parkourScoreEventIds = FieldValue.arrayUnion(parkourScoreEventId);
+  }
+}
+
+/**
  * Builds Firestore payload for newly imported external events.
  * @param {Object} parsedEvent
  * @param {Object=} options
@@ -5732,6 +5778,7 @@ async function buildExternalEventCreateData(parsedEvent, options = {}) {
   if (parsedEvent.externalEventRecurrenceId) {
     createData.externalEventRecurrenceId = parsedEvent.externalEventRecurrenceId;
   }
+  applyExternalEventSuggestions(createData, parsedEvent, null);
 
   const resolvedImages = await resolveExternalEventImages(parsedEvent, null);
   if (resolvedImages.externalImageUrl) {
@@ -5818,6 +5865,7 @@ async function buildExternalEventChangedUpdate(
   } else {
     updateData.timeZoneSource = FieldValue.delete();
   }
+  applyExternalEventSuggestions(updateData, parsedEvent, existingData);
 
   const resolvedImages = await resolveExternalEventImages(
       parsedEvent,
@@ -6101,6 +6149,16 @@ async function syncExternalEventSource(sourceDoc, options = {}) {
       const html = await downloadTextFromUrl(feedUrl);
       feedBytes = html.length;
       parsedEvents = parseStreemParkourHtml(html, {
+        sourceId,
+        sourceName,
+        sourceDefaultTimeZone,
+      });
+    } else if (sourceType === EVENT_SYNC_SOURCE_TYPE_PARKOUR_SCORE) {
+      const fetched = await fetchParkourScoreEvents(feedUrl, {
+        downloadText: downloadTextFromUrl,
+      });
+      feedBytes = fetched.items.length;
+      parsedEvents = parseExternalEventsFromParkourScore(fetched.items, {
         sourceId,
         sourceName,
         sourceDefaultTimeZone,
@@ -6498,6 +6556,10 @@ exports.createEventSyncSource = onCall(
           normalizedSourceType === EVENT_SYNC_SOURCE_TYPE_STREEM_PARKOUR
         ) {
           sourceData.publicUrl = streemParkourPublicUrl(normalizedFeedUrl);
+        } else if (
+          normalizedSourceType === EVENT_SYNC_SOURCE_TYPE_PARKOUR_SCORE
+        ) {
+          sourceData.publicUrl = parkourScorePublicUrl(normalizedFeedUrl);
         }
         if (typeof syncSchedule === "string" && syncSchedule.trim().length > 0) {
           sourceData.syncSchedule = syncSchedule.trim();
