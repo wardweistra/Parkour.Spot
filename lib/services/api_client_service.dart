@@ -1,10 +1,33 @@
 import 'package:flutter/foundation.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 
+/// Parts of the API that a key may call. Mirrors `functions/lib/api-grants.js`.
+enum ApiGrant {
+  spots('spots', 'Spots', 'Search spots and read spot details'),
+  spotLists('spot-lists', 'Spot lists', 'Read spots on a spot list'),
+  events('events', 'Events', 'Read events at a spot and event details');
+
+  const ApiGrant(this.value, this.label, this.description);
+
+  final String value;
+  final String label;
+  final String description;
+
+  /// Known grants in [raw], in display order. Unknown values are ignored.
+  static Set<ApiGrant> parse(Object? raw) {
+    if (raw is! List) return const <ApiGrant>{};
+    return {
+      for (final grant in values)
+        if (raw.contains(grant.value)) grant,
+    };
+  }
+}
+
 class ApiClient {
   final String id;
   final String name;
   final bool active;
+  final Set<ApiGrant> grants;
   final DateTime? createdAt;
   final String? createdBy;
   final DateTime? lastUsedAt;
@@ -16,6 +39,7 @@ class ApiClient {
     required this.id,
     required this.name,
     required this.active,
+    this.grants = const <ApiGrant>{},
     this.createdAt,
     this.createdBy,
     this.lastUsedAt,
@@ -29,6 +53,7 @@ class ApiClient {
       id: data['id'] ?? '',
       name: data['name'] ?? '',
       active: data['active'] ?? true,
+      grants: ApiGrant.parse(data['grants']),
       createdAt: data['createdAt'] != null
           ? DateTime.tryParse(data['createdAt'] as String)
           : null,
@@ -84,10 +109,16 @@ class ApiClientService extends ChangeNotifier {
     }
   }
 
-  Future<Map<String, dynamic>?> createClient(String name) async {
+  Future<Map<String, dynamic>?> createClient(
+    String name, {
+    Set<ApiGrant> grants = const {ApiGrant.spots},
+  }) async {
     try {
       final callable = _functions.httpsCallable('createApiClient');
-      final result = await callable.call({'name': name});
+      final result = await callable.call({
+        'name': name,
+        'grants': [for (final grant in grants) grant.value],
+      });
       await fetchClients();
       return Map<String, dynamic>.from(result.data as Map);
     } on FirebaseFunctionsException catch (e) {
@@ -101,12 +132,16 @@ class ApiClientService extends ChangeNotifier {
     required String clientId,
     String? name,
     bool? active,
+    Set<ApiGrant>? grants,
   }) async {
     try {
       final callable = _functions.httpsCallable('updateApiClient');
       final data = <String, dynamic>{'clientId': clientId};
       if (name != null) data['name'] = name;
       if (active != null) data['active'] = active;
+      if (grants != null) {
+        data['grants'] = [for (final grant in grants) grant.value];
+      }
       await callable.call(data);
       await fetchClients();
     } on FirebaseFunctionsException catch (e) {

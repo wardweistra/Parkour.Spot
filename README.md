@@ -355,16 +355,29 @@ The project includes seed data for Firebase emulators to help new developers get
 [Authentication (Firebase Auth)]
 ```
 
-### Spots REST API and MCP
+### REST API and MCP
 
-External machine clients can read spots via:
+External machine clients can read spots, spot lists and events via:
 
 - **REST:** `GET https://parkour.spot/api/v1/spots` (name search `q` or bounds), `GET https://parkour.spot/api/v1/spots/:spotId`, and `GET https://parkour.spot/api/v1/spot-lists/:listId/spots` (every spot on a public or unlisted list, in list order)
+- **REST, events:** `GET https://parkour.spot/api/v1/spots/:spotId/events` (add `includePast=true` for past events), `GET https://parkour.spot/api/v1/events/:eventId`, and `GET https://parkour.spot/api/v1/events?parkourScoreEventId=…`
 - **MCP:** `POST https://parkour.spot/mcp` (Streamable HTTP JSON-RPC) with tools `search_spots`, `get_spot`, and `list_spot_list_spots`
 
 `list_spot_list_spots` takes `listId`. Private lists and unknown ids both return not found. Spots keep list order; a section entry note is returned as `listNote`. Missing spot documents are omitted.
 
 Both require an API key from **Admin → API clients** (`X-API-Key` or `Authorization: Bearer ps_…`). Usage is counted per client; there is no hard rate limit yet.
+
+Each key has grants, set in **Admin → API clients → Edit grants**. A call without the needed grant returns 403; MCP lists only the tools the key may call.
+
+| Grant | REST | MCP tools |
+|-------|------|-----------|
+| `spots` | `/spots`, `/spots/:spotId` | `search_spots`, `get_spot` |
+| `spot-lists` | `/spot-lists/:listId/spots` | `list_spot_list_spots` |
+| `events` | `/spots/:spotId/events`, `/events/:eventId`, `/events?parkourScoreEventId=` | — |
+
+Keys from before grants existed count as `spots` and `spot-lists`. New keys start with `spots`. Grants control the API only: events are also publicly readable in Firestore.
+
+Events at a spot are those linked to it directly, including imports still awaiting moderator review, without hidden events and duplicates. An event without an end time counts as past once it starts, as in the app. An event read by id may be a duplicate; it then has `duplicateOf`. Looking up a ParkourScore id returns the visible, non-duplicate event that carries it, and 404 when none does. Events include their `spotIds` and `spotListIds`; a private list stays unreadable through `/spot-lists/:listId/spots`.
 
 Example remote MCP client config (do not commit real keys):
 

@@ -2,6 +2,7 @@
  * Spot API helpers shared by REST (/api/v1) and MCP.
  */
 
+const {grantsOfApiClient} = require("./api-grants");
 const {hashApiKey, serializeSpotForApi} = require("./api-helpers");
 const {
   effectiveSpotIdsFromList,
@@ -104,6 +105,16 @@ function extractApiKeyFromRequest(req) {
 }
 
 /**
+ * @param {string[]} grants Grants of the calling client
+ * @param {string} grant Needed for the call
+ */
+function requireApiGrant(grants, grant) {
+  if (!Array.isArray(grants) || !grants.includes(grant)) {
+    throw new SpotApiError(403, `This API key lacks the "${grant}" grant`);
+  }
+}
+
+/**
  * @param {unknown} raw
  * @param {number} defaultLimit
  * @return {number}
@@ -136,7 +147,7 @@ function createSpotApi(deps) {
 
   /**
    * @param {Object} req
-   * @return {Promise<{clientId: string}>}
+   * @return {Promise<{clientId: string, grants: string[]}>}
    */
   async function authenticateApiClient(req) {
     const apiKey = extractApiKeyFromRequest(req);
@@ -155,7 +166,11 @@ function createSpotApi(deps) {
     if (clientsSnap.empty) {
       throw new SpotApiError(401, "Invalid or inactive API key");
     }
-    return {clientId: clientsSnap.docs[0].id};
+    const clientDoc = clientsSnap.docs[0];
+    return {
+      clientId: clientDoc.id,
+      grants: grantsOfApiClient(clientDoc.data()),
+    };
   }
 
   /**
@@ -344,5 +359,6 @@ module.exports = {
   SpotApiError,
   extractApiKeyFromRequest,
   parseLimit,
+  requireApiGrant,
   createSpotApi,
 };
