@@ -163,30 +163,42 @@
   "@eventInterestPeopleSubtitle": {
     "description": "Dialog subtitle with Going and Interested counts",
     "placeholders": {
-      "going": {"type": "int"},
-      "interested": {"type": "int"}
+      "going": {
+        "type": "int"
+      },
+      "interested": {
+        "type": "int"
+      }
     }
   },
   "eventInterestPeopleSubtitlePast": "{going} attended · {interested} interested",
   "@eventInterestPeopleSubtitlePast": {
     "description": "Past-event dialog subtitle with Attended and Interested counts",
     "placeholders": {
-      "going": {"type": "int"},
-      "interested": {"type": "int"}
+      "going": {
+        "type": "int"
+      },
+      "interested": {
+        "type": "int"
+      }
     }
   },
   "eventInterestPeopleStripLabel": "{count, plural, one{1 person · see who's coming} other{{count} people · see who's coming}}",
   "@eventInterestPeopleStripLabel": {
     "description": "Event detail presence strip copy for upcoming events",
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "eventInterestPeopleStripLabelPast": "{count, plural, one{1 person · see who was there} other{{count} people · see who was there}}",
   "@eventInterestPeopleStripLabelPast": {
     "description": "Event detail presence strip copy for past events",
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "eventInterestPeopleViewAll": "View all",
@@ -476,8 +488,12 @@
   "@notificationSpotListInviteTitle": {
     "description": "Inbox title when someone invites you to a spot list",
     "placeholders": {
-      "actorName": {"type": "String"},
-      "listName": {"type": "String"}
+      "actorName": {
+        "type": "String"
+      },
+      "listName": {
+        "type": "String"
+      }
     }
   },
   "notificationSpotListInviteBody": "Accept to get access, or decline to dismiss the invite.",
@@ -512,14 +528,18 @@
   "@notificationSpotListInviteAcceptedTitle": {
     "description": "Inbox title when an invitee accepts a spot list invite",
     "placeholders": {
-      "actorName": {"type": "String"}
+      "actorName": {
+        "type": "String"
+      }
     }
   },
   "notificationSpotListInviteAcceptedBody": "They can now access {listName}.",
   "@notificationSpotListInviteAcceptedBody": {
     "description": "Inbox body when an invitee accepts a spot list invite",
     "placeholders": {
-      "listName": {"type": "String"}
+      "listName": {
+        "type": "String"
+      }
     }
   },
   "notificationNearbyNewSpotTitle": "New spot nearby: {spotName}",
@@ -2714,36 +2734,56 @@
   "adminResizedImagesSummaryNone": "No resize: {images} images · {entities} spots/events",
   "@adminResizedImagesSummaryNone": {
     "placeholders": {
-      "images": {"type": "int"},
-      "entities": {"type": "int"}
+      "images": {
+        "type": "int"
+      },
+      "entities": {
+        "type": "int"
+      }
     }
   },
   "adminResizedImagesSummaryOnly630": "Only 1200×630: {images} images · {entities} spots/events",
   "@adminResizedImagesSummaryOnly630": {
     "placeholders": {
-      "images": {"type": "int"},
-      "entities": {"type": "int"}
+      "images": {
+        "type": "int"
+      },
+      "entities": {
+        "type": "int"
+      }
     }
   },
   "adminResizedImagesSummaryHas1200": "Has 1200×1200: {images} images · {entities} spots/events",
   "@adminResizedImagesSummaryHas1200": {
     "placeholders": {
-      "images": {"type": "int"},
-      "entities": {"type": "int"}
+      "images": {
+        "type": "int"
+      },
+      "entities": {
+        "type": "int"
+      }
     }
   },
   "adminResizedImagesBreakdownSpots": "Spots: {images} images · {entities} places",
   "@adminResizedImagesBreakdownSpots": {
     "placeholders": {
-      "images": {"type": "int"},
-      "entities": {"type": "int"}
+      "images": {
+        "type": "int"
+      },
+      "entities": {
+        "type": "int"
+      }
     }
   },
   "adminResizedImagesBreakdownEvents": "Events: {images} images · {entities} events",
   "@adminResizedImagesBreakdownEvents": {
     "placeholders": {
-      "images": {"type": "int"},
-      "entities": {"type": "int"}
+      "images": {
+        "type": "int"
+      },
+      "entities": {
+        "type": "int"
+      }
     }
   },
   "adminResizedImagesEmptyNone": "Every spot and event image has at least one resized version.",
@@ -2755,13 +2795,17 @@
   "adminResizedImagesMissingCount": "{count, plural, one{1 image with no resized version} other{{count} images with no resized version}}",
   "@adminResizedImagesMissingCount": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "adminResizedImagesOnly630Count": "{count, plural, one{1 image with 1200×630 only} other{{count} images with 1200×630 only}}",
   "@adminResizedImagesOnly630Count": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "adminResizedImagesViewSpot": "View spot",
@@ -2770,13 +2814,17 @@
   "adminResizedImagesAndMore": "… and {count} more",
   "@adminResizedImagesAndMore": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "adminResizedImagesCheckFailed": "Failed to check: {error}",
   "@adminResizedImagesCheckFailed": {
     "placeholders": {
-      "error": {"type": "String"}
+      "error": {
+        "type": "String"
+      }
     }
   },
   "spotDetailExternalSourceCannotEdit": "Spots from external sources cannot be edited. Please create a native spot first using “Mark as Duplicate” → “Create Native Spot”.",
@@ -3751,14 +3799,18 @@
   "@spotListsHubSharedPending": {
     "description": "Subtitle for a pending shared list invite",
     "placeholders": {
-      "role": {"type": "String"}
+      "role": {
+        "type": "String"
+      }
     }
   },
   "spotListsHubSharedAccepted": "Shared · {role}",
   "@spotListsHubSharedAccepted": {
     "description": "Subtitle for an accepted shared list",
     "placeholders": {
-      "role": {"type": "String"}
+      "role": {
+        "type": "String"
+      }
     }
   },
   "spotListAccessTitle": "Access",
@@ -3869,7 +3921,9 @@
   "@spotListAccessYourAccess": {
     "description": "Invitee access sheet accepted state",
     "placeholders": {
-      "role": {"type": "String"}
+      "role": {
+        "type": "String"
+      }
     }
   },
   "featuredSpotListsSectionTitle": "Featured spot lists",
@@ -4454,7 +4508,10 @@
   "@yearReviewAboutBody": {
     "description": "Year review, visitor: what the app is and an invitation to contribute, for people arriving from a shared card",
     "placeholders": {
-      "name": {"type": "String", "example": "Noor"}
+      "name": {
+        "type": "String",
+        "example": "Noor"
+      }
     }
   },
   "yearReviewAddSpot": "Add a spot you know",
@@ -4465,7 +4522,10 @@
   "@yearReviewOwnCardHint": {
     "description": "Year review, visitor: shown in December, while the year's numbers still update",
     "placeholders": {
-      "year": {"type": "String", "example": "2026"}
+      "year": {
+        "type": "String",
+        "example": "2026"
+      }
     }
   },
   "yearReviewIsThisYou": "Is this you? Log in",
@@ -6107,7 +6167,9 @@
   "@legalSignInNotice": {
     "description": "Sign-in and sign-up screen: notice under the buttons; {policy} is the tappable legalPrivacyPolicyLink",
     "placeholders": {
-      "policy": {"type": "String"}
+      "policy": {
+        "type": "String"
+      }
     }
   },
   "settingsPrivacyCardTitle": "Privacy and your data",
@@ -6125,5 +6187,30 @@
   "settingsDeleteAccountSubtitle": "How to delete your account and data",
   "@settingsDeleteAccountSubtitle": {
     "description": "Account settings: subtitle of the delete account row"
+  },
+  "parkourScoreCardUpcoming": "Scores will be live on ParkourScore",
+  "@parkourScoreCardUpcoming": {
+    "description": "ParkourScore card on an event, before it starts"
+  },
+  "parkourScoreCardLive": "See live scores on ParkourScore",
+  "@parkourScoreCardLive": {
+    "description": "ParkourScore card on an event while it runs"
+  },
+  "parkourScoreCardFinished": "See results on ParkourScore",
+  "@parkourScoreCardFinished": {
+    "description": "ParkourScore card on an event after it ended"
+  },
+  "parkourScoreLiveLabel": "Live",
+  "@parkourScoreLiveLabel": {
+    "description": "Label on the ParkourScore card while the event runs"
+  },
+  "parkourScoreCompetitionLabel": "Competition {number}",
+  "@parkourScoreCompetitionLabel": {
+    "description": "Link row for one of several ParkourScore competitions linked to an event",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
   }
 }

@@ -5890,4 +5890,21 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get settingsDeleteAccountSubtitle =>
       'Zo verwijder je je account en gegevens';
+
+  @override
+  String get parkourScoreCardUpcoming => 'Scores komen live op ParkourScore';
+
+  @override
+  String get parkourScoreCardLive => 'Bekijk live scores op ParkourScore';
+
+  @override
+  String get parkourScoreCardFinished => 'Bekijk de uitslagen op ParkourScore';
+
+  @override
+  String get parkourScoreLiveLabel => 'Live';
+
+  @override
+  String parkourScoreCompetitionLabel(int number) {
+    return 'Wedstrijd $number';
+  }
 }
