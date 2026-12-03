@@ -3,32 +3,55 @@ const {createEventApi, serializeEventForApi} = require("../lib/event-api");
 const NOW = new Date("2026-12-01T12:00:00Z");
 const ts = (iso) => ({toDate: () => new Date(iso)});
 
-function mockDb({spots = {}, events = {}} = {}) {
-  const stores = {spots, events};
+function mockDb({spots = {}, events = {}, eventSearchTerms = {}} = {}) {
+  const stores = {spots, events, eventSearchTerms};
   const snap = (id, data) => ({
     id,
     exists: data !== undefined,
     data: () => data,
   });
+  const query = (name, filters) => ({
+    where: (field, op, value) => query(name, [...filters, {field, op, value}]),
+    limit: () => query(name, filters),
+    get: async () => ({
+      docs: Object.entries(stores[name])
+          .filter(([, data]) => filters.every(({field, op, value}) => {
+            const v = data[field];
+            if (op === "array-contains") return (v || []).includes(value);
+            if (op === ">=") return v >= value;
+            if (op === "<") return v < value;
+            throw new Error(`unexpected op ${op}`);
+          }))
+          .map(([id, data]) => snap(id, data)),
+    }),
+  });
   return {
+    getAll: async (...refs) => Promise.all(refs.map((ref) => ref.get())),
     collection: (name) => ({
       doc: (id) => ({get: async () => snap(id, stores[name][id])}),
-      where: (field, op, value) => {
-        expect(op).toBe("array-contains");
-        return {
-          get: async () => ({
-            docs: Object.entries(stores[name])
-                .filter(([, data]) => (data[field] || []).includes(value))
-                .map(([id, data]) => snap(id, data)),
-          }),
-        };
-      },
+      where: (field, op, value) => query(name, [{field, op, value}]),
     }),
   };
 }
 
-function api(data) {
-  return createEventApi({db: mockDb(data), bucket: null, now: () => NOW});
+/** Search terms for an event's title words, as the index stores them. */
+function termsFor(events) {
+  const out = {};
+  for (const [id, data] of Object.entries(events)) {
+    for (const word of String(data.title || "").toLowerCase().split(/\s+/)) {
+      if (word) out[`${id}_${word}`] = {term: word, eventId: id};
+    }
+  }
+  return out;
+}
+
+function api(data, pins = []) {
+  return createEventApi({
+    db: mockDb({...data, eventSearchTerms: termsFor(data.events || {})}),
+    bucket: null,
+    now: () => NOW,
+    listPinsInBounds: async () => pins,
+  });
 }
 
 function event(overrides = {}) {
@@ -89,39 +112,91 @@ describe("serializeEventForApi", () => {
   });
 });
 
-describe("listEventsForSpot", () => {
+describe("searchEventsForApi", () => {
   const data = {
     spots: {s1: {name: "Gym"}},
     events: {
-      later: event({startAt: ts("2027-06-01T10:00:00Z")}),
+      later: event({title: "Spring Jam", startAt: ts("2027-06-01T10:00:00Z")}),
       sooner: event({needsModeratorReview: true, eventSourceId: "src"}),
       ongoing: event({
+        title: "Winter Jam",
         startAt: ts("2026-11-30T10:00:00Z"),
         endAt: ts("2026-12-02T10:00:00Z"),
       }),
-      past: event({startAt: ts("2026-01-01T10:00:00Z")}),
-      hidden: event({hidden: true}),
-      duplicate: event({duplicateOf: "later"}),
-      elsewhere: event({spotIds: ["s2"]}),
+      past: event({title: "Old Jam", startAt: ts("2026-01-01T10:00:00Z")}),
+      hidden: event({title: "Hidden Jam", hidden: true}),
+      duplicate: event({title: "Spring Jam", duplicateOf: "later"}),
+      elsewhere: event({title: "Spring Jam Berlin", spotIds: ["s2"]}),
     },
   };
+  const ids = (out) => out.events.map((e) => e.id);
+  const pin = (eventId, startAt) => ({eventId, startAt});
 
-  it("returns in-progress and upcoming events in order", async () => {
-    const out = await api(data).listEventsForSpot("s1");
-    expect(out.events.map((e) => e.id)).toEqual(["ongoing", "sooner", "later"]);
-    expect(out.totalCount).toBe(3);
+  it("lists upcoming and in-progress events at a spot in order", async () => {
+    const out = await api(data).searchEventsForApi({spotId: "s1"});
+    expect(ids(out)).toEqual(["ongoing", "sooner", "later"]);
+    expect(out).toMatchObject({totalCount: 3, shownCount: 3});
   });
 
-  it("adds past events on request", async () => {
-    const out = await api(data).listEventsForSpot("s1", {includePast: "true"});
-    expect(out.events.map((e) => e.id))
-        .toEqual(["past", "ongoing", "sooner", "later"]);
+  it("adds past events at a spot on request", async () => {
+    const out = await api(data)
+        .searchEventsForApi({spotId: "s1", includePast: "true"});
+    expect(ids(out)).toEqual(["past", "ongoing", "sooner", "later"]);
   });
 
-  it("rejects bad input and unknown spots", async () => {
-    await expect(api(data).listEventsForSpot("s1", {includePast: "1"}))
-        .rejects.toMatchObject({status: 400});
-    await expect(api(data).listEventsForSpot("nope"))
+  it("finds events by every word, without hidden or duplicates", async () => {
+    expect(ids(await api(data).searchEventsForApi({q: "spring jam"})))
+        .toEqual(["elsewhere", "later"]);
+    expect(ids(await api(data).searchEventsForApi({q: "jam"})))
+        .toEqual(["ongoing", "elsewhere", "later"]);
+  });
+
+  it("combines parameters: all of them must match", async () => {
+    expect(ids(await api(data).searchEventsForApi({q: "spring", spotId: "s1"})))
+        .toEqual(["later"]);
+    const area = {minLat: "0", maxLat: "1", minLng: "0", maxLng: "1"};
+    const pins = [pin("elsewhere", "2027-06-01T10:00:00Z")];
+    expect(ids(await api(data, pins)
+        .searchEventsForApi({...area, q: "spring"}))).toEqual(["elsewhere"]);
+  });
+
+  it("searches an area through map pins and loads only the page", async () => {
+    const pins = [
+      pin("later", "2027-06-01T10:00:00Z"),
+      pin("ongoing", "2026-11-30T10:00:00Z"),
+      pin("later", "2027-06-01T10:00:00Z"),
+      pin("sooner", "2027-04-11T16:00:00Z"),
+    ];
+    const out = await api(data, pins).searchEventsForApi({
+      minLat: "-1", maxLat: "1", minLng: "-1", maxLng: "1", limit: "2",
+    });
+    expect(ids(out)).toEqual(["ongoing", "sooner"]);
+    expect(out).toMatchObject({totalCount: 3, shownCount: 2});
+  });
+
+  it("caps the limit", async () => {
+    const out = await api(data).searchEventsForApi({spotId: "s1", limit: "500"});
+    expect(out.shownCount).toBe(3);
+  });
+
+  it.each([
+    [{}, /at least one/],
+    [{q: "a"}, /q must be/],
+    [{q: ["ab", "cd"]}, /q must be/],
+    [{spotId: " "}, /spotId/],
+    [{minLat: "0", maxLat: "1"}, /given together/],
+    [{minLat: "x", maxLat: "1", minLng: "0", maxLng: "1"}, /given together/],
+    [{minLat: "2", maxLat: "1", minLng: "0", maxLng: "1"}, /Latitude/],
+    [{q: "jam", includePast: "true"}, /requires spotId/],
+    [{spotId: "s1", includePast: "1"}, /includePast/],
+    [{spotId: "s1", limit: "0"}, /limit/],
+  ])("rejects %j", async (input, message) => {
+    await expect(api(data).searchEventsForApi(input))
+        .rejects.toMatchObject({status: 400, message: expect.stringMatching(message)});
+  });
+
+  it("returns 404 for an unknown spot", async () => {
+    await expect(api(data).searchEventsForApi({spotId: "nope"}))
         .rejects.toMatchObject({status: 404});
   });
 });
@@ -139,50 +214,5 @@ describe("getEventForApi", () => {
         .rejects.toMatchObject({status: 404});
     await expect(target.getEventForApi("e2"))
         .rejects.toMatchObject({status: 404});
-  });
-});
-
-describe("findEventByParkourScoreId", () => {
-  const imported = (overrides) => event({
-    eventSourceId: "src",
-    parkourScoreEventIds: ["ps1"],
-    ...overrides,
-  });
-
-  it("returns the native event that carries the id", async () => {
-    const out = await api({events: {
-      imp: imported({duplicateOf: "native"}),
-      native: event({parkourScoreEventIds: ["ps0", "ps1"]}),
-    }}).findEventByParkourScoreId("ps1");
-    expect(out.id).toBe("native");
-  });
-
-  it("returns an import that is not linked yet", async () => {
-    const out = await api({events: {imp: imported()}})
-        .findEventByParkourScoreId("ps1");
-    expect(out.id).toBe("imp");
-  });
-
-  it("returns 404 when the linked event does not carry the id", async () => {
-    await expect(api({events: {
-      imp: imported({duplicateOf: "native"}),
-      native: event(),
-    }}).findEventByParkourScoreId("ps1")).rejects.toMatchObject({status: 404});
-  });
-
-  it("skips hidden carriers and prefers native ones", async () => {
-    const out = await api({events: {
-      a: imported(),
-      b: event({parkourScoreEventIds: ["ps1"], hidden: true}),
-      c: event({parkourScoreEventIds: ["ps1"]}),
-    }}).findEventByParkourScoreId("ps1");
-    expect(out.id).toBe("c");
-  });
-
-  it("rejects a missing, repeated or overlong id", async () => {
-    for (const bad of [undefined, " ", ["ps1", "ps2"], "x".repeat(129)]) {
-      await expect(api({events: {}}).findEventByParkourScoreId(bad))
-          .rejects.toMatchObject({status: 400});
-    }
   });
 });

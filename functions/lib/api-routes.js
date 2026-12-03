@@ -15,11 +15,6 @@ const ROUTES = [
     grant: API_GRANT_SPOT_LISTS,
   },
   {
-    name: "listSpotEvents",
-    pattern: /^\/api\/v1\/spots\/([^/]+)\/events$/,
-    grant: API_GRANT_EVENTS,
-  },
-  {
     name: "getSpot",
     pattern: /^\/api\/v1\/spots\/([^/]+)$/,
     grant: API_GRANT_SPOTS,
@@ -35,7 +30,7 @@ const ROUTES = [
     grant: API_GRANT_EVENTS,
   },
   {
-    name: "findEvent",
+    name: "searchEvents",
     pattern: /^\/api\/v1\/events\/?$/,
     grant: API_GRANT_EVENTS,
   },

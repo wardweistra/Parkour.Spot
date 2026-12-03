@@ -360,7 +360,7 @@ The project includes seed data for Firebase emulators to help new developers get
 External machine clients can read spots, spot lists and events via:
 
 - **REST:** `GET https://parkour.spot/api/v1/spots` (name search `q` or bounds), `GET https://parkour.spot/api/v1/spots/:spotId`, and `GET https://parkour.spot/api/v1/spot-lists/:listId/spots` (every spot on a public or unlisted list, in list order)
-- **REST, events:** `GET https://parkour.spot/api/v1/spots/:spotId/events` (add `includePast=true` for past events), `GET https://parkour.spot/api/v1/events/:eventId`, and `GET https://parkour.spot/api/v1/events?parkourScoreEventId=…`
+- **REST, events:** `GET https://parkour.spot/api/v1/events` (search by `q`, `spotId` and/or bounds) and `GET https://parkour.spot/api/v1/events/:eventId`
 - **MCP:** `POST https://parkour.spot/mcp` (Streamable HTTP JSON-RPC) with tools `search_spots`, `get_spot`, and `list_spot_list_spots`
 
 `list_spot_list_spots` takes `listId`. Private lists and unknown ids both return not found. Spots keep list order; a section entry note is returned as `listNote`. Missing spot documents are omitted.
@@ -373,11 +373,15 @@ Each key has grants, set in **Admin → API clients → Edit grants**. A call wi
 |-------|------|-----------|
 | `spots` | `/spots`, `/spots/:spotId` | `search_spots`, `get_spot` |
 | `spot-lists` | `/spot-lists/:listId/spots` | `list_spot_list_spots` |
-| `events` | `/spots/:spotId/events`, `/events/:eventId`, `/events?parkourScoreEventId=` | — |
+| `events` | `/events`, `/events/:eventId` | — |
 
 Keys from before grants existed count as `spots` and `spot-lists`. New keys start with `spots`. Grants control the API only: events are also publicly readable in Firestore.
 
-Events at a spot are those linked to it directly, including imports still awaiting moderator review, without hidden events and duplicates. An event without an end time counts as past once it starts, as in the app. An event read by id may be a duplicate; it then has `duplicateOf`. Looking up a ParkourScore id returns the visible, non-duplicate event that carries it, and 404 when none does. Events include their `spotIds` and `spotListIds`; a private list stays unreadable through `/spot-lists/:listId/spots`.
+`/events` needs at least one of `q` (2+ characters; every word must match the start of a word in the title or city), `spotId` (events linked to that spot; unknown spot is 404), or `minLat`, `maxLat`, `minLng`, `maxLng` (events on the map in that area). Every parameter given must match. Results are sorted by start time and include imports still awaiting moderator review, but never hidden events or duplicates. `limit` defaults to 50 (at most 100); `totalCount` counts all matches.
+
+Searches return upcoming and ongoing events. `includePast=true` adds past events, and only works with `spotId`: name and area search cover upcoming events only. An event without an end time counts as past once it starts, as in the app.
+
+An event read by id may be a duplicate; it then has `duplicateOf`. Events include their `spotIds`, `spotListIds` and `parkourScoreEventIds`; a private list stays unreadable through `/spot-lists/:listId/spots`.
 
 Example remote MCP client config (do not commit real keys):
 

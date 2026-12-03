@@ -128,12 +128,12 @@
       "response": []
     },
     {
-      "name": "List events at a spot",
+      "name": "Search events at a spot",
       "request": {
         "method": "GET",
         "header": [],
         "url": {
-          "raw": "https://parkour.spot/api/v1/spots/:spotId/events",
+          "raw": "https://parkour.spot/api/v1/events?spotId=",
           "protocol": "https",
           "host": [
             "parkour",
@@ -142,25 +142,104 @@
           "path": [
             "api",
             "v1",
-            "spots",
-            ":spotId",
             "events"
           ],
           "query": [
             {
+              "key": "spotId",
+              "value": ""
+            },
+            {
               "key": "includePast",
               "value": "true",
               "disabled": true
-            }
-          ],
-          "variable": [
+            },
             {
-              "key": "spotId",
-              "value": ""
+              "key": "limit",
+              "value": "50",
+              "disabled": true
             }
           ]
         },
-        "description": "Needs the `events` grant. Events linked directly to the spot, by start time. Returns `events` and `totalCount`. Leaves out hidden events and duplicates. Set `includePast=true` to include past events."
+        "description": "Needs the `events` grant. Returns `events`, `totalCount` and `shownCount`, by start time. Give at least one of `q`, `spotId` or the four bounds; every parameter given must match. Leaves out hidden events and duplicates. `limit` defaults to 50, at most 100.\n\nEvents linked to the spot. `includePast=true` adds past events; it only works with `spotId`. Unknown spot returns 404."
+      },
+      "response": []
+    },
+    {
+      "name": "Search events by name",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://parkour.spot/api/v1/events?q=jam",
+          "protocol": "https",
+          "host": [
+            "parkour",
+            "spot"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "events"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "jam"
+            },
+            {
+              "key": "limit",
+              "value": "50",
+              "disabled": true
+            }
+          ]
+        },
+        "description": "Needs the `events` grant. Returns `events`, `totalCount` and `shownCount`, by start time. Give at least one of `q`, `spotId` or the four bounds; every parameter given must match. Leaves out hidden events and duplicates. `limit` defaults to 50, at most 100.\n\nEvery word must match the start of a word in the title or city. Upcoming events only."
+      },
+      "response": []
+    },
+    {
+      "name": "Search events by geographic range",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://parkour.spot/api/v1/events?minLat=49&maxLat=52&minLng=4&maxLng=6",
+          "protocol": "https",
+          "host": [
+            "parkour",
+            "spot"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "events"
+          ],
+          "query": [
+            {
+              "key": "minLat",
+              "value": "49"
+            },
+            {
+              "key": "maxLat",
+              "value": "52"
+            },
+            {
+              "key": "minLng",
+              "value": "4"
+            },
+            {
+              "key": "maxLng",
+              "value": "6"
+            },
+            {
+              "key": "limit",
+              "value": "50",
+              "disabled": true
+            }
+          ]
+        },
+        "description": "Needs the `events` grant. Returns `events`, `totalCount` and `shownCount`, by start time. Give at least one of `q`, `spotId` or the four bounds; every parameter given must match. Leaves out hidden events and duplicates. `limit` defaults to 50, at most 100.\n\nEvents shown on the map in this area. Upcoming events only."
       },
       "response": []
     },
@@ -190,34 +269,6 @@
           ]
         },
         "description": "Needs the `events` grant. A duplicate has `duplicateOf` set. Hidden and unknown events return 404."
-      },
-      "response": []
-    },
-    {
-      "name": "Find event by ParkourScore ID",
-      "request": {
-        "method": "GET",
-        "header": [],
-        "url": {
-          "raw": "https://parkour.spot/api/v1/events?parkourScoreEventId=",
-          "protocol": "https",
-          "host": [
-            "parkour",
-            "spot"
-          ],
-          "path": [
-            "api",
-            "v1",
-            "events"
-          ],
-          "query": [
-            {
-              "key": "parkourScoreEventId",
-              "value": ""
-            }
-          ]
-        },
-        "description": "Needs the `events` grant. The visible, non-duplicate event that carries this ParkourScore ID in `parkourScoreEventIds`. Returns 404 when none does."
       },
       "response": []
     }

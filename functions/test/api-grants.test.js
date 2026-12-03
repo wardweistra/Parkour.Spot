@@ -46,15 +46,15 @@ describe("matchApiRoute", () => {
     ["/api/v1/spots", "searchSpots", "spots", null],
     ["/api/v1/spots/", "searchSpots", "spots", null],
     ["/api/v1/spots/s1", "getSpot", "spots", "s1"],
-    ["/api/v1/spots/s1/events", "listSpotEvents", "events", "s1"],
     ["/api/v1/spot-lists/l1/spots", "listSpotListSpots", "spot-lists", "l1"],
-    ["/api/v1/events", "findEvent", "events", null],
+    ["/api/v1/events", "searchEvents", "events", null],
     ["/api/v1/events/e1", "getEvent", "events", "e1"],
   ])("%s", (path, name, grant, id) => {
     expect(matchApiRoute(path)).toEqual({name, grant, id});
   });
   it("returns null for anything else", () => {
     expect(matchApiRoute("/api/v1/spots/s1/ratings")).toBeNull();
+    expect(matchApiRoute("/api/v1/spots/s1/events")).toBeNull();
     expect(matchApiRoute("/api/v1/spot-lists/l1")).toBeNull();
     expect(matchApiRoute("/api/v2/events")).toBeNull();
   });
