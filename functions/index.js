@@ -299,6 +299,7 @@ const {
 const {
   fetchParkourScoreEvents,
   normalizeParkourScoreFeedUrl,
+  linkParkourScoreSpots,
   parkourScorePublicUrl,
   parseExternalEventsFromParkourScore,
 } = require("./lib/parkour-score");
@@ -5703,15 +5704,19 @@ async function geocodeExternalEventAddress(address, options = {}) {
 }
 
 /**
- * Writes the sync-owned suggestion fields and the import's own ParkourScore
- * id. Suggestions are never applied: `spotIds` and `duplicateOf` stay with
- * moderators. The id is added to `parkourScoreEventIds`, never removed.
+ * Writes sync-owned linked spots (when the source sets `spotIds`), the
+ * suggested event and the import's own ParkourScore id. A suggested event is
+ * never applied: `duplicateOf` stays with moderators. The id is added to
+ * `parkourScoreEventIds`, never removed.
  * @param {Object} target Create or update payload.
  * @param {Object} parsedEvent
  * @param {Object|null} existingData Null on create.
  */
 function applyExternalEventSuggestions(target, parsedEvent, existingData) {
-  for (const field of ["suggestedSpotId", "suggestedEventId"]) {
+  if (Array.isArray(parsedEvent.spotIds)) {
+    target.spotIds = [...parsedEvent.spotIds];
+  }
+  for (const field of ["suggestedEventId"]) {
     const value = typeof parsedEvent[field] === "string" ?
       parsedEvent[field].trim() :
       "";
@@ -6163,6 +6168,18 @@ async function syncExternalEventSource(sourceDoc, options = {}) {
         sourceName,
         sourceDefaultTimeZone,
       });
+      const spotLinks = await linkParkourScoreSpots(parsedEvents, {
+        getSpot: async (spotId) => {
+          const snap = await db.collection("spots").doc(spotId).get();
+          return snap.exists ? (snap.data() || {}) : null;
+        },
+      });
+      if (spotLinks.skipped.length > 0) {
+        logger.warn("externalEventSync.parkourScoreSpotsSkipped", {
+          sourceId,
+          skipped: spotLinks.skipped,
+        });
+      }
     } else {
       const isBoomTech =
         sourceType === EVENT_SYNC_SOURCE_TYPE_BOOMTECH_PUBLISHED_CALENDAR;

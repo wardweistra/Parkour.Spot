@@ -1,6 +1,7 @@
 const {
   PARKOUR_SCORE_API_URL,
   fetchParkourScoreEvents,
+  linkParkourScoreSpots,
   normalizeParkourScoreFeedUrl,
   parkourScorePublicUrl,
   parseExternalEventsFromParkourScore,
@@ -94,7 +95,8 @@ describe("parseExternalEventsFromParkourScore", () => {
       eventSourceName: "ParkourScore",
       externalEventUid: SPL5.id,
       parkourScoreEventId: SPL5.id,
-      suggestedSpotId: "umoCdE76MY4htTsqVhy2",
+      feedSpotId: "umoCdE76MY4htTsqVhy2",
+      spotIds: [],
       suggestedEventId: null,
     });
     // PDT is UTC-7.
@@ -109,9 +111,9 @@ describe("parseExternalEventsFromParkourScore", () => {
     expect(event.endAt).toBeNull();
   });
 
-  it("has no spot suggestion and no coordinates without a spotId", () => {
+  it("has no spot and no coordinates without a spotId", () => {
     const event = parseOne(NYX);
-    expect(event.suggestedSpotId).toBeNull();
+    expect(event.feedSpotId).toBeNull();
     expect(event.latitude).toBeUndefined();
     expect(event.endAt).toBeNull();
   });
@@ -213,25 +215,68 @@ describe("fetchParkourScoreEvents", () => {
   });
 });
 
-describe("suggestion change detection", () => {
-  const incoming = parseOne(SPL5);
+describe("linkParkourScoreSpots", () => {
+  const spots = {
+    live: {name: "HUB"},
+    hidden: {name: "Gone", hidden: true},
+    dup: {name: "Copy", duplicateOf: "live"},
+    loopA: {duplicateOf: "loopB"},
+    loopB: {duplicateOf: "loopA"},
+  };
+  const lookups = [];
+  const getSpot = async (id) => {
+    lookups.push(id);
+    return spots[id] || null;
+  };
+  const withSpot = (feedSpotId) => ({...parseOne(NYX), feedSpotId});
+
+  it("links visible spots and the original of a duplicate", async () => {
+    lookups.length = 0;
+    const events = [
+      withSpot("live"),
+      withSpot("dup"),
+      withSpot("live"),
+      withSpot(null),
+    ];
+    const out = await linkParkourScoreSpots(events, {getSpot});
+    expect(events.map((e) => e.spotIds))
+        .toEqual([["live"], ["live"], ["live"], []]);
+    expect(out).toEqual({linked: 3, skipped: []});
+    // Each feed spot is looked up once.
+    expect(lookups.filter((id) => id === "live")).toHaveLength(2);
+  });
+
+  it("links nothing for missing, hidden or looping spots", async () => {
+    const events = [withSpot("nope"), withSpot("hidden"), withSpot("loopA")];
+    const out = await linkParkourScoreSpots(events, {getSpot});
+    expect(events.map((e) => e.spotIds)).toEqual([[], [], []]);
+    expect(out.skipped).toEqual([
+      {spotId: "nope", reason: "missing"},
+      {spotId: "hidden", reason: "hidden"},
+      {spotId: "loopA", reason: "duplicateLoop"},
+    ]);
+  });
+});
+
+describe("sync-owned change detection", () => {
+  const incoming = {...parseOne(SPL5), spotIds: ["umoCdE76MY4htTsqVhy2"]};
   const stored = {
     ...incoming,
     parkourScoreEventIds: [SPL5.id],
   };
 
-  it("sees no change when suggestions and the id match", () => {
+  it("sees no change when spots, suggestion and the id match", () => {
     expect(hasExternalEventSuggestionChanges(stored, incoming)).toBe(false);
     expect(hasExternalEventContentChanges(stored, incoming)).toBe(false);
   });
 
-  it("sees a new, changed or withdrawn spot suggestion", () => {
+  it("sees a new, changed or removed linked spot", () => {
     expect(hasExternalEventContentChanges(
-        {...stored, suggestedSpotId: null}, incoming)).toBe(true);
+        {...stored, spotIds: []}, incoming)).toBe(true);
     expect(hasExternalEventContentChanges(
-        {...stored, suggestedSpotId: "other"}, incoming)).toBe(true);
+        {...stored, spotIds: ["other"]}, incoming)).toBe(true);
     expect(hasExternalEventContentChanges(
-        stored, {...incoming, suggestedSpotId: null})).toBe(true);
+        stored, {...incoming, spotIds: []})).toBe(true);
   });
 
   it("sees a new event suggestion", () => {
@@ -247,8 +292,8 @@ describe("suggestion change detection", () => {
         .toBe(false);
   });
 
-  it("never fires for sources without suggestions", () => {
-    expect(hasExternalEventSuggestionChanges({title: "a"}, {title: "a"}))
-        .toBe(false);
+  it("never compares spots for sources that do not set them", () => {
+    expect(hasExternalEventSuggestionChanges(
+        {title: "a", spotIds: ["s1"]}, {title: "a"})).toBe(false);
   });
 });

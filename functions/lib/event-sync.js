@@ -951,20 +951,25 @@ function hasExternalEventContentChanges(existingData, incomingData) {
 }
 
 /**
- * Sync-owned suggestions and the import's own ParkourScore id. Sources that
- * set none of them never report a change here.
+ * Sync-owned linked spots (only for sources that set `spotIds`), suggestions,
+ * and the import's own ParkourScore id. Sources that set none of them never
+ * report a change here.
  * @param {Object} existingData
  * @param {Object} incomingData
  * @return {boolean}
  */
 function hasExternalEventSuggestionChanges(existingData, incomingData) {
-  if (
-    !nullableStringEqual(
-        existingData.suggestedSpotId,
-        incomingData.suggestedSpotId,
-    )
-  ) {
-    return true;
+  if (Array.isArray(incomingData.spotIds)) {
+    const existing = Array.isArray(existingData.spotIds) ?
+      [...existingData.spotIds].sort() :
+      [];
+    const incoming = [...incomingData.spotIds].sort();
+    if (
+      existing.length !== incoming.length ||
+      existing.some((id, index) => id !== incoming[index])
+    ) {
+      return true;
+    }
   }
   if (
     !nullableStringEqual(
