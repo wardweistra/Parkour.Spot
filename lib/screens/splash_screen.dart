@@ -167,17 +167,6 @@ class _SplashScreenState extends State<SplashScreen>
 
                     const SizedBox(height: 30),
 
-                    // App Name
-                    Text(
-                      'Parkour·Spot',
-                      style: Theme.of(context).textTheme.headlineLarge
-                          ?.copyWith(
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                    ),
-
-                    const SizedBox(height: 20),
-
                     // Header
                     Text(
                       'Parkour·Spot',
@@ -188,14 +177,17 @@ class _SplashScreenState extends State<SplashScreen>
                     const SizedBox(height: 10),
 
                     // Random inspirational message
-                    Text(
-                      selectedMessage,
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: Colors.white.withValues(alpha: 0.9),
-                        letterSpacing: 0.5,
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 40),
+                      child: Text(
+                        selectedMessage,
+                        style: TextStyle(
+                          fontSize: 16,
+                          color: Colors.white.withValues(alpha: 0.9),
+                          letterSpacing: 0.5,
+                        ),
+                        textAlign: TextAlign.center,
                       ),
-                      textAlign: TextAlign.center,
                     ),
 
                     const SizedBox(height: 50),
