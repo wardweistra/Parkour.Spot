@@ -170,7 +170,8 @@ describe("brevo client", () => {
     expect(url).toBe(BREVO_SEND_URL);
     expect(init.headers["api-key"]).toBe("k");
     const body = JSON.parse(init.body);
-    expect(body).toMatchObject({to: [{email: "a@b.c", name: "A"}], subject: "S", htmlContent: "<p>h</p>", textContent: "h", headers: {"List-Unsubscribe": "<u>"}, tags: ["t"]});
+    expect(body.to).toEqual([{email: "a@b.c", name: "A", contactPixelTrackingConsent: false}]);
+    expect(body).toMatchObject({subject: "S", htmlContent: "<p>h</p>", textContent: "h", headers: {"List-Unsubscribe": "<u>"}, tags: ["t"]});
     expect(body.sender).toEqual({name: "Parkour·Spot", email: "noreply@parkour.spot"});
     expect(body.replyTo).toEqual({name: "Parkour·Spot", email: "parkour.spot@wardweistra.nl"});
   });
