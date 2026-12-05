@@ -28,7 +28,7 @@ dependencies:
   provider: ^6.1.2
   
   # UI Components
-  cupertino_icons: ^1.0.8
+  cupertino_icons: ^2.0.0
   font_awesome_flutter: ^11.0.0
   google_fonts: ^9.0.0
   google_maps_flutter: ^2.12.0
