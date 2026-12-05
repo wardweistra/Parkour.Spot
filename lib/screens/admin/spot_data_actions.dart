@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/community_activity_service.dart';
@@ -6,6 +6,7 @@ import '../../services/spot_training_stats_service.dart';
 import '../../services/sync_source_service.dart';
 import '../../utils/search_index_backfill_message.dart';
 import 'missing_images_screen.dart';
+import 'unavailable_youtube_videos_screen.dart';
 
 /// JSON/callable counts often decode as [double] on web — avoid showing `13893.0`.
 String _formatStatInt(dynamic v) {
@@ -337,9 +338,7 @@ class SpotDataActions {
             children: [
               CircularProgressIndicator(),
               SizedBox(width: 16),
-              Expanded(
-                child: Text('Recomputing spot training stats...'),
-              ),
+              Expanded(child: Text('Recomputing spot training stats...')),
             ],
           ),
         );
@@ -559,6 +558,232 @@ class SpotDataActions {
       scaffoldMessenger.showSnackBar(
         SnackBar(
           content: Text('Backfill failed: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  static Future<void> backfillYoutubeVideoMeta(BuildContext context) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Backfill YouTube video titles'),
+        content: const Text(
+          'Fetches title and channel for spot YouTube links that are missing '
+          'cached metadata (via YouTube oEmbed). Safe to run again; existing '
+          'titles are kept. Large databases can take several minutes.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Run'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !context.mounted) return;
+
+    final syncService = context.read<SyncSourceService>();
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+    late NavigatorState progressNavigator;
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (c) {
+        progressNavigator = Navigator.of(c);
+        return const AlertDialog(
+          content: Row(
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(width: 16),
+              Expanded(
+                child: Text(
+                  'Resolving YouTube titles in batches (this may take several '
+                  'minutes)...',
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    try {
+      final result = await syncService.backfillYoutubeVideoMeta();
+      progressNavigator.pop();
+      if (!context.mounted) return;
+
+      if (result != null && result['success'] == true) {
+        final message =
+            'Backfill completed. Spots scanned: '
+            '${_formatStatInt(result['spotsScanned'])}, updated: '
+            '${_formatStatInt(result['spotsUpdated'])}, videos resolved: '
+            '${_formatStatInt(result['videosResolved'])}.';
+        scaffoldMessenger.showSnackBar(
+          SnackBar(content: Text(message), backgroundColor: Colors.green),
+        );
+      } else {
+        scaffoldMessenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              result?['message']?.toString() ??
+                  syncService.error ??
+                  'Backfill failed',
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      progressNavigator.pop();
+      if (!context.mounted) return;
+      scaffoldMessenger.showSnackBar(
+        SnackBar(
+          content: Text('Backfill failed: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  static Future<void> findUnavailableYoutubeVideos(BuildContext context) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Find unavailable YouTube videos'),
+        content: const Text(
+          'Checks every spot YouTube link using YouTube’s oEmbed API '
+          '(not thumbnail URLs, which can lie for deleted videos). '
+          'The scan runs in small batches with pauses so we stay polite to '
+          'YouTube. Large databases can take several minutes.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Start scan'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !context.mounted) return;
+
+    final syncService = context.read<SyncSourceService>();
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+    late NavigatorState progressNavigator;
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (c) {
+        progressNavigator = Navigator.of(c);
+        return const AlertDialog(
+          content: Row(
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(width: 16),
+              Expanded(
+                child: Text(
+                  'Scanning YouTube links in batches (this may take several '
+                  'minutes)...',
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    try {
+      final result = await syncService.findUnavailableYoutubeVideos();
+      progressNavigator.pop();
+      if (!context.mounted) return;
+
+      if (result == null) {
+        scaffoldMessenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              syncService.error ?? 'YouTube availability scan failed',
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      final findingsRaw = result['findings'];
+      final findings = findingsRaw is List
+          ? findingsRaw
+                .whereType<Map>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList()
+          : <Map<String, dynamic>>[];
+
+      final rateLimited = result['rateLimited'] == true;
+      if (rateLimited && findings.isEmpty) {
+        scaffoldMessenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              result['message']?.toString() ??
+                  syncService.error ??
+                  'YouTube rate limited the scan',
+            ),
+            backgroundColor: Colors.orange,
+          ),
+        );
+        return;
+      }
+
+      if (findings.isEmpty && result['success'] == true) {
+        scaffoldMessenger.showSnackBar(
+          const SnackBar(
+            content: Text(
+              'All YouTube videos on spots appear to be available.',
+            ),
+            backgroundColor: Colors.green,
+          ),
+        );
+        return;
+      }
+
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (context) => UnavailableYoutubeVideosScreen(
+            findings: findings,
+            totalOembedChecks:
+                (result['totalOembedChecks'] as num?)?.toInt() ?? 0,
+            uniqueVideosInCache:
+                (result['uniqueVideosInCache'] as num?)?.toInt() ?? 0,
+          ),
+        ),
+      );
+
+      if (rateLimited && context.mounted) {
+        scaffoldMessenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              result['message']?.toString() ??
+                  'Partial results: YouTube rate limited the scan. '
+                      'Wait and run again to continue.',
+            ),
+            backgroundColor: Colors.orange,
+            duration: const Duration(seconds: 6),
+          ),
+        );
+      }
+    } catch (e) {
+      progressNavigator.pop();
+      if (!context.mounted) return;
+      scaffoldMessenger.showSnackBar(
+        SnackBar(
+          content: Text('YouTube availability scan failed: $e'),
           backgroundColor: Colors.red,
         ),
       );

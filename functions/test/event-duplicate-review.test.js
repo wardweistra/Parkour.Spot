@@ -73,6 +73,42 @@ describe("event-duplicate-review", () => {
       }))).toEqual(["schedule"]);
     });
 
+    it("detects changed ParkourScore ids, in any order", () => {
+      const baseline = buildDuplicateReviewSnapshot(eventData({
+        parkourScoreEventIds: ["ps1", "ps2"],
+      }));
+      expect(diffDuplicateFieldGroups(baseline, eventData({
+        parkourScoreEventIds: ["ps2", "ps1"],
+      }))).toEqual([]);
+      expect(diffDuplicateFieldGroups(baseline, eventData({
+        parkourScoreEventIds: ["ps1"],
+      }))).toEqual(["parkourScoreIds"]);
+    });
+
+    it("does not flag ids against a baseline from before they existed", () => {
+      const legacy = buildDuplicateReviewSnapshot(eventData());
+      delete legacy.parkourScoreEventIds;
+      expect(diffDuplicateFieldGroups(legacy, eventData({
+        parkourScoreEventIds: ["ps1"],
+      }))).toEqual([]);
+    });
+
+    it("keeps parkourScoreIds in stored changed fields", () => {
+      const baseline = buildDuplicateReviewSnapshot(eventData());
+      const update = buildDuplicateReviewUpdate(
+          eventData({duplicateReviewBaseline: baseline}),
+          eventData({
+            duplicateReviewBaseline: baseline,
+            parkourScoreEventIds: ["ps1"],
+          }),
+          DELETE,
+      );
+      expect(update).toEqual({
+        duplicateChangedFields: ["parkourScoreIds"],
+        duplicateHasPendingChanges: true,
+      });
+    });
+
     it("ignores sync metadata", () => {
       const baseline = buildDuplicateReviewSnapshot(eventData());
       expect(diffDuplicateFieldGroups(baseline, eventData({

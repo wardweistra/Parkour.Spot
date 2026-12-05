@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:web/web.dart' as web;
 
 /// Web: let the browser paint emoji (CanvasKit mishandles keycap VS16 sequences).
@@ -31,8 +31,7 @@ Widget buildBrowserEmojiSpan({
           ..height = '100%'
           // Let ListTile / InkWell receive taps.
           ..pointerEvents = 'none'
-          ..fontFamily =
-              '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+          ..fontFamily = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
         if (color != null) {
           el.style.color = _cssColor(color);
         }

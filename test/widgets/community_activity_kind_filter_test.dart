@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:parkour_spot/l10n/app_localizations.dart';
 import 'package:parkour_spot/models/community_activity.dart';
@@ -143,11 +143,7 @@ void main() {
   ) async {
     var lens = CommunityActivityLens.all;
 
-    await _pumpHarness(
-      tester,
-      lens: lens,
-      onChanged: (next) => lens = next,
-    );
+    await _pumpHarness(tester, lens: lens, onChanged: (next) => lens = next);
 
     await _openLensMenu(tester);
     await tester.tap(find.byKey(CommunityActivityKindFilter.chipKeyEvents));

@@ -2,7 +2,7 @@
  * Sync scheduling helpers for ParkourSpot Cloud Functions
  */
 
-const cronParser = require("cron-parser");
+const {CronExpressionParser} = require("cron-parser");
 
 /**
  * Determines if a sync should run based on cron schedule
@@ -13,7 +13,7 @@ const cronParser = require("cron-parser");
  */
 function shouldRunSync(cronExpression, lastRun, now) {
   try {
-    const interval = cronParser.parseExpression(cronExpression, {tz: "UTC"});
+    const interval = CronExpressionParser.parse(cronExpression, {tz: "UTC"});
 
     // Get the next scheduled time after lastRun
     interval.reset(lastRun);

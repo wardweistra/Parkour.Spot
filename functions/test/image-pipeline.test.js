@@ -86,6 +86,7 @@ function buildPipeline(options = {}) {
     FieldValue: mockFieldValue(),
     downloadBinaryWithRedirectsFn: downloadFn,
     optimizeImageFn: optimizeFn,
+    clock: options.clock,
   });
 
   return {
@@ -289,5 +290,95 @@ describe("ensureSpotImages", () => {
     };
     walk(result);
     expect(MAX_IMAGE_DOWNLOAD_BYTES).toBeGreaterThan(1024 * 1024);
+  });
+});
+
+describe("finding images by content hash", () => {
+  const {generateImageHash} = require("../lib/import-helpers");
+  const bytes = (n) => Buffer.from([0xff, 0xd8, n]);
+  const nameFor = (n) => `spots/Spot_${generateImageHash(bytes(n))}_0.jpg`;
+  const urlFor = (n) => `https://lh3.googleusercontent.com/image${n}`;
+
+  const build = (options = {}) => buildPipeline({
+    downloadFn: jest.fn(async (url) => ({
+      buffer: bytes(Number(url.match(/(\d+)$/)[1])),
+      contentType: "image/jpeg",
+      finalUrl: url,
+    })),
+    ...options,
+  });
+
+  it("lists the folder once for many images", async () => {
+    const {pipeline, getFiles, fileSave} = build();
+    getFiles.mockResolvedValue([[{name: nameFor(1)}, {name: nameFor(2)}]]);
+    for (const n of [1, 2, 1]) {
+      const result = await pipeline.downloadAndUploadImage(urlFor(n), "A", 0);
+      expect(result.url).toContain(nameFor(n));
+    }
+    expect(getFiles).toHaveBeenCalledTimes(1);
+    expect(fileSave).not.toHaveBeenCalled();
+  });
+
+  it("shares one listing between simultaneous images", async () => {
+    const {pipeline, getFiles} = build();
+    getFiles.mockResolvedValue([[{name: nameFor(1)}, {name: nameFor(2)}]]);
+    await Promise.all([1, 2].map((n) =>
+      pipeline.downloadAndUploadImage(urlFor(n), "A", 0)));
+    expect(getFiles).toHaveBeenCalledTimes(1);
+  });
+
+  it("finds an image it uploaded itself", async () => {
+    const {pipeline, getFiles, fileSave} = build();
+    const first = await pipeline.downloadAndUploadImage(urlFor(1), "A", 0);
+    const second = await pipeline.downloadAndUploadImage(urlFor(1), "B", 3);
+    expect(second.url).toBe(first.url);
+    expect(fileSave).toHaveBeenCalledTimes(1);
+    expect(getFiles).toHaveBeenCalledTimes(1);
+  });
+
+  it("uploads again when the file was deleted since the listing", async () => {
+    const {pipeline, getFiles, fileExists, fileSave} = build();
+    getFiles.mockResolvedValue([[{name: nameFor(1)}]]);
+    fileExists.mockResolvedValue([false]);
+    await pipeline.downloadAndUploadImage(urlFor(1), "A", 0);
+    expect(fileSave).toHaveBeenCalledTimes(1);
+  });
+
+  it("lists again after 15 minutes", async () => {
+    let time = 0;
+    const {pipeline, getFiles} = build({clock: () => time});
+    await pipeline.downloadAndUploadImage(urlFor(1), "A", 0);
+    time = 15 * 60 * 1000 - 1;
+    await pipeline.downloadAndUploadImage(urlFor(2), "A", 0);
+    expect(getFiles).toHaveBeenCalledTimes(1);
+    time += 1;
+    await pipeline.downloadAndUploadImage(urlFor(3), "A", 0);
+    expect(getFiles).toHaveBeenCalledTimes(2);
+  });
+
+  it("lists again after a failed listing", async () => {
+    const errorSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+    const {pipeline, getFiles} = build();
+    getFiles.mockRejectedValueOnce(new Error("unavailable"));
+    getFiles.mockResolvedValue([[{name: nameFor(2)}]]);
+    await pipeline.downloadAndUploadImage(urlFor(1), "A", 0);
+    const result = await pipeline.downloadAndUploadImage(urlFor(2), "A", 0);
+    errorSpy.mockRestore();
+    expect(result.url).toContain(nameFor(2));
+    expect(getFiles).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps folders apart and ignores names without a hash", async () => {
+    const {pipeline, getFiles, fileSave} = build();
+    getFiles.mockImplementation(async ({prefix}) => [
+      prefix === "spots/" ?
+        [{name: "spots/1755710519851_web_image.jpg"}, {name: nameFor(1)}] :
+        [],
+    ]);
+    await pipeline.downloadAndUploadImage(urlFor(1), "A", 0, null, "events");
+    expect(fileSave).toHaveBeenCalledTimes(1);
+    await pipeline.downloadAndUploadImage(urlFor(1), "A", 0);
+    expect(fileSave).toHaveBeenCalledTimes(1);
+    expect(getFiles).toHaveBeenCalledTimes(2);
   });
 });

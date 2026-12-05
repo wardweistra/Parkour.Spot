@@ -266,7 +266,6 @@ function extractValueDatesFromIcsBlock(icsBlock) {
  * @return {Object}
  */
 function getZonedWallClock(utcMs, timeZone) {
-  // eslint-disable-next-line new-cap
   const formatter = new Intl.DateTimeFormat("en-US", {
     timeZone,
     year: "numeric",
@@ -948,7 +947,46 @@ function hasExternalEventContentChanges(existingData, incomingData) {
   ) {
     return true;
   }
-  return false;
+  return hasExternalEventSuggestionChanges(existingData, incomingData);
+}
+
+/**
+ * Sync-owned linked spots (only for sources that set `spotIds`), suggestions,
+ * and the import's own ParkourScore id. Sources that set none of them never
+ * report a change here.
+ * @param {Object} existingData
+ * @param {Object} incomingData
+ * @return {boolean}
+ */
+function hasExternalEventSuggestionChanges(existingData, incomingData) {
+  if (Array.isArray(incomingData.spotIds)) {
+    const existing = Array.isArray(existingData.spotIds) ?
+      [...existingData.spotIds].sort() :
+      [];
+    const incoming = [...incomingData.spotIds].sort();
+    if (
+      existing.length !== incoming.length ||
+      existing.some((id, index) => id !== incoming[index])
+    ) {
+      return true;
+    }
+  }
+  if (
+    !nullableStringEqual(
+        existingData.suggestedEventId,
+        incomingData.suggestedEventId,
+    )
+  ) {
+    return true;
+  }
+  const parkourScoreEventId = toNonEmptyString(
+      incomingData.parkourScoreEventId,
+  );
+  if (!parkourScoreEventId) return false;
+  const existingIds = Array.isArray(existingData.parkourScoreEventIds) ?
+    existingData.parkourScoreEventIds :
+    [];
+  return !existingIds.includes(parkourScoreEventId);
 }
 
 /**
@@ -1613,12 +1651,15 @@ const EVENT_SYNC_SOURCE_TYPE_MOMENCE_HOST_SCHEDULE = "momenceHostSchedule";
 const EVENT_SYNC_SOURCE_TYPE_EVENTBRITE_COLLECTION = "eventbriteCollection";
 /** @type {"streemParkour"} */
 const EVENT_SYNC_SOURCE_TYPE_STREEM_PARKOUR = "streemParkour";
+/** @type {"parkourScore"} */
+const EVENT_SYNC_SOURCE_TYPE_PARKOUR_SCORE = "parkourScore";
 
 /**
  * @param {*} value
  * @return {"ics"|"boomTechPublishedCalendar"|
  *   "wixEventsCalendar"|"squarespaceCalendar"|"jumpEventsNl"|
- *   "momenceHostSchedule"|"eventbriteCollection"|"streemParkour"}
+ *   "momenceHostSchedule"|"eventbriteCollection"|"streemParkour"|
+ *   "parkourScore"}
  */
 function normalizeEventSyncSourceType(value) {
   if (
@@ -1644,6 +1685,9 @@ function normalizeEventSyncSourceType(value) {
   }
   if (value === EVENT_SYNC_SOURCE_TYPE_STREEM_PARKOUR) {
     return EVENT_SYNC_SOURCE_TYPE_STREEM_PARKOUR;
+  }
+  if (value === EVENT_SYNC_SOURCE_TYPE_PARKOUR_SCORE) {
+    return EVENT_SYNC_SOURCE_TYPE_PARKOUR_SCORE;
   }
   return EVENT_SYNC_SOURCE_TYPE_ICS;
 }
@@ -2824,10 +2868,12 @@ module.exports = {
   EVENT_SYNC_SOURCE_TYPE_MOMENCE_HOST_SCHEDULE,
   EVENT_SYNC_SOURCE_TYPE_EVENTBRITE_COLLECTION,
   EVENT_SYNC_SOURCE_TYPE_STREEM_PARKOUR,
+  EVENT_SYNC_SOURCE_TYPE_PARKOUR_SCORE,
   normalizeExternalImageUrl,
   EVENT_TIME_ZONE_SOURCE_FEED,
   EVENT_TIME_ZONE_SOURCE_SOURCE_DEFAULT,
   buildExternalEventKey,
+  buildJumpEventsLocalDateTime,
   buildUidToIcsBlockMap,
   dateEndToUtc,
   dateStartToUtc,
@@ -2836,6 +2882,7 @@ module.exports = {
   hasExternalEventAddressChanged,
   hasExternalEventContentChanges,
   hasExternalEventPlaceFields,
+  hasExternalEventSuggestionChanges,
   hasStoredEventCoordinates,
   normalizeAllDaySchedule,
   normalizeAllDayScheduleUtc,
@@ -2853,6 +2900,7 @@ module.exports = {
   partitionExternalEventsByKey,
   removeExtractedWebsiteUrlFromDescription,
   resolveAllDaySchedule,
+  resolveBoomTechEventSchedule,
   resolveFloatingTimedSchedule,
   resolveTimezoneForMidnightPromotion,
   isLocalMidnightToMidnight,

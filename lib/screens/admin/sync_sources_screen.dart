@@ -1,8 +1,10 @@
 import 'dart:async';
-import 'package:flutter/material.dart';
+
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import '../../constants/spot_attributes.dart';
 import '../../services/auth_service.dart';
 import '../../services/sync_source_service.dart';
@@ -649,9 +651,8 @@ class _SyncSourcesScreenState extends State<SyncSourcesScreen> {
                               children: [
                                 if (s.currentSyncRunId != null)
                                   TextButton.icon(
-                                    onPressed: () => _openSyncRunReport(
-                                      s.currentSyncRunId!,
-                                    ),
+                                    onPressed: () =>
+                                        _openSyncRunReport(s.currentSyncRunId!),
                                     icon: const Icon(
                                       Icons.pending_actions,
                                       size: 18,
@@ -672,9 +673,8 @@ class _SyncSourcesScreenState extends State<SyncSourcesScreen> {
                                 if (s.lastFailedRunId != null &&
                                     s.lastFailedRunId != s.lastCompletedRunId)
                                   TextButton.icon(
-                                    onPressed: () => _openSyncRunReport(
-                                      s.lastFailedRunId!,
-                                    ),
+                                    onPressed: () =>
+                                        _openSyncRunReport(s.lastFailedRunId!),
                                     icon: const Icon(
                                       Icons.error_outline,
                                       size: 18,
@@ -1064,9 +1064,9 @@ class _SyncSourcesScreenState extends State<SyncSourcesScreen> {
     );
 
     if (saved == true) {
-      if (!mounted) return;
+      if (!context.mounted) return;
       final syncService = context.read<SyncSourceService>();
-      if (!mounted) return;
+      if (!context.mounted) return;
       await syncService.fetchSyncSources(includeInactive: true);
     }
   }
@@ -1089,15 +1089,15 @@ class _SyncSourcesScreenState extends State<SyncSourcesScreen> {
     );
 
     try {
-      if (!mounted) return;
+      if (!context.mounted) return;
       final syncService = context.read<SyncSourceService>();
-      if (!mounted) return;
+      if (!context.mounted) return;
       final scaffoldMessenger = ScaffoldMessenger.of(context);
-      if (!mounted) return;
+      if (!context.mounted) return;
       final navigator = Navigator.of(context);
       final result = await syncService.findOrphanedSpots();
 
-      if (!mounted) return;
+      if (!context.mounted) return;
       navigator.pop(); // Close loading dialog
 
       if (result != null && result['success'] == true) {
@@ -1116,7 +1116,7 @@ class _SyncSourcesScreenState extends State<SyncSourcesScreen> {
           );
         } else {
           // Show detailed dialog with orphaned spots
-          if (!mounted) return;
+          if (!context.mounted) return;
           showDialog(
             context: context,
             builder: (context) => AlertDialog(
@@ -1219,9 +1219,9 @@ class _SyncSourcesScreenState extends State<SyncSourcesScreen> {
         );
       }
     } catch (e) {
-      if (!mounted) return;
+      if (!context.mounted) return;
       final navigator = Navigator.of(context);
-      if (!mounted) return;
+      if (!context.mounted) return;
       final scaffoldMessenger = ScaffoldMessenger.of(context);
       navigator.pop(); // Close loading dialog
       scaffoldMessenger.showSnackBar(
@@ -1262,14 +1262,14 @@ class _SyncSourcesScreenState extends State<SyncSourcesScreen> {
     );
 
     if (confirmed == true) {
-      if (!mounted) return;
+      if (!context.mounted) return;
       await _deleteSpot(context, spotId);
     }
   }
 
   Future<void> _deleteSpot(BuildContext context, String spotId) async {
     try {
-      if (!mounted) return;
+      if (!context.mounted) return;
       // Show loading indicator
       showDialog(
         context: context,
@@ -1287,20 +1287,20 @@ class _SyncSourcesScreenState extends State<SyncSourcesScreen> {
       );
 
       // Delete the spot using cloud function
-      if (!mounted) return;
+      if (!context.mounted) return;
       final syncService = context.read<SyncSourceService>();
-      if (!mounted) return;
+      if (!context.mounted) return;
       final result = await syncService.deleteSpot(spotId);
 
-      if (!mounted) return;
+      if (!context.mounted) return;
       final navigator = Navigator.of(context);
-      if (!mounted) return;
+      if (!context.mounted) return;
       navigator.pop(); // Close loading dialog
 
       if (result != null && result['success'] == true) {
-        if (!mounted) return;
+        if (!context.mounted) return;
         final scaffoldMessenger = ScaffoldMessenger.of(context);
-        if (!mounted) return;
+        if (!context.mounted) return;
         scaffoldMessenger.showSnackBar(
           SnackBar(
             content: Text(result['message'] ?? 'Spot deleted successfully'),
@@ -1309,15 +1309,17 @@ class _SyncSourcesScreenState extends State<SyncSourcesScreen> {
         );
 
         // Refresh the orphaned spots dialog
-        if (!mounted) return;
+        if (!context.mounted) return;
         final navigator2 = Navigator.of(context);
-        if (!mounted) return;
+        if (!context.mounted) return;
         navigator2.pop(); // Close the orphaned spots dialog
-        _showOrphanedSpotsDialog(context); // Reopen to show updated list
+        // Reopen from the screen: this dialog's context is now disposed.
+        if (!mounted) return;
+        _showOrphanedSpotsDialog(this.context); // Reopen to show updated list
       } else {
-        if (!mounted) return;
+        if (!context.mounted) return;
         final scaffoldMessenger = ScaffoldMessenger.of(context);
-        if (!mounted) return;
+        if (!context.mounted) return;
         scaffoldMessenger.showSnackBar(
           SnackBar(
             content: Text(
@@ -1328,9 +1330,9 @@ class _SyncSourcesScreenState extends State<SyncSourcesScreen> {
         );
       }
     } catch (e) {
-      if (!mounted) return;
+      if (!context.mounted) return;
       final navigator = Navigator.of(context);
-      if (!mounted) return;
+      if (!context.mounted) return;
       final scaffoldMessenger = ScaffoldMessenger.of(context);
       navigator.pop(); // Close loading dialog
       scaffoldMessenger.showSnackBar(
@@ -1370,7 +1372,7 @@ class _SyncSourcesScreenState extends State<SyncSourcesScreen> {
     );
 
     if (confirmed == true) {
-      if (!mounted) return;
+      if (!context.mounted) return;
       await _deleteAllSpots(context, orphanedSpots);
     }
   }
@@ -1380,7 +1382,7 @@ class _SyncSourcesScreenState extends State<SyncSourcesScreen> {
     List<dynamic> orphanedSpots,
   ) async {
     try {
-      if (!mounted) return;
+      if (!context.mounted) return;
       // Show loading indicator
       showDialog(
         context: context,
@@ -1403,20 +1405,20 @@ class _SyncSourcesScreenState extends State<SyncSourcesScreen> {
           .toList();
 
       // Delete all spots using cloud function
-      if (!mounted) return;
+      if (!context.mounted) return;
       final syncService = context.read<SyncSourceService>();
-      if (!mounted) return;
+      if (!context.mounted) return;
       final result = await syncService.deleteSpots(spotIds);
 
-      if (!mounted) return;
+      if (!context.mounted) return;
       final navigator = Navigator.of(context);
-      if (!mounted) return;
+      if (!context.mounted) return;
       navigator.pop(); // Close loading dialog
 
       if (result != null && result['success'] == true) {
-        if (!mounted) return;
+        if (!context.mounted) return;
         final scaffoldMessenger = ScaffoldMessenger.of(context);
-        if (!mounted) return;
+        if (!context.mounted) return;
         scaffoldMessenger.showSnackBar(
           SnackBar(
             content: Text(
@@ -1428,14 +1430,14 @@ class _SyncSourcesScreenState extends State<SyncSourcesScreen> {
         );
 
         // Close the orphaned spots dialog
-        if (!mounted) return;
+        if (!context.mounted) return;
         final navigator2 = Navigator.of(context);
-        if (!mounted) return;
+        if (!context.mounted) return;
         navigator2.pop();
       } else {
-        if (!mounted) return;
+        if (!context.mounted) return;
         final scaffoldMessenger = ScaffoldMessenger.of(context);
-        if (!mounted) return;
+        if (!context.mounted) return;
         scaffoldMessenger.showSnackBar(
           SnackBar(
             content: Text(
@@ -1446,9 +1448,9 @@ class _SyncSourcesScreenState extends State<SyncSourcesScreen> {
         );
       }
     } catch (e) {
-      if (!mounted) return;
+      if (!context.mounted) return;
       final navigator = Navigator.of(context);
-      if (!mounted) return;
+      if (!context.mounted) return;
       final scaffoldMessenger = ScaffoldMessenger.of(context);
       navigator.pop(); // Close loading dialog
       scaffoldMessenger.showSnackBar(
@@ -1974,8 +1976,7 @@ class _SyncSourceEditDialogState extends State<SyncSourceEditDialog> {
                   controller: urlCtrl,
                   decoration: const InputDecoration(
                     labelText: 'Source URL (KMZ/KML/GeoJSON)',
-                    helperText:
-                        'Paste Google My Maps KMZ/KML or OpenStreetMap uMap GeoJSON URL',
+                    helperText: 'Paste Google My Maps KMZ/KML or OpenStreetMap uMap GeoJSON URL',
                   ),
                   validator: (v) =>
                       (v == null || v.trim().isEmpty) ? 'Required' : null,
@@ -2080,27 +2081,28 @@ class _SyncSourceEditDialogState extends State<SyncSourceEditDialog> {
                 controller: instagramHandleCtrl,
                 decoration: const InputDecoration(
                   labelText: 'Instagram Handle (optional)',
-                  helperText:
-                      'Instagram username without @ symbol (e.g., parkour_spots)',
+                  helperText: 'Instagram username without @ symbol (e.g., parkour_spots)',
                 ),
               ),
               const SizedBox(height: 12),
               SourceLogoEditor(
                 sourceId: widget.source?.id,
                 logoUrl: widget.source?.logoUrl,
-                onUpload: ({
-                  required sourceId,
-                  required imageBytes,
-                  required contentType,
-                }) {
-                  return context.read<SyncSourceService>().uploadSourceLogo(
-                    sourceId: sourceId,
-                    imageBytes: imageBytes,
-                    contentType: contentType,
-                  );
-                },
-                onRemove: (sourceId) =>
-                    context.read<SyncSourceService>().removeSourceLogo(sourceId),
+                onUpload:
+                    ({
+                      required sourceId,
+                      required imageBytes,
+                      required contentType,
+                    }) {
+                      return context.read<SyncSourceService>().uploadSourceLogo(
+                        sourceId: sourceId,
+                        imageBytes: imageBytes,
+                        contentType: contentType,
+                      );
+                    },
+                onRemove: (sourceId) => context
+                    .read<SyncSourceService>()
+                    .removeSourceLogo(sourceId),
               ),
               const SizedBox(height: 8),
               Align(
@@ -2141,8 +2143,7 @@ class _SyncSourceEditDialogState extends State<SyncSourceEditDialog> {
                   controller: excludeFoldersCtrl,
                   decoration: const InputDecoration(
                     labelText: 'Exclude Folders (optional)',
-                    helperText:
-                        'One top-level folder name per line. These folders and their subfolders are skipped.',
+                    helperText: 'One top-level folder name per line. These folders and their subfolders are skipped.',
                   ),
                   maxLines: 5,
                   minLines: 3,
@@ -2376,16 +2377,14 @@ class _SyncSourceEditDialogState extends State<SyncSourceEditDialog> {
                 controller: lightSyncScheduleCtrl,
                 decoration: const InputDecoration(
                   labelText: 'Light Sync Schedule (Cron)',
-                  helperText:
-                      'Cron expression for light sync (e.g., "0 2 */3 * *" for every 3 days at 2 AM UTC). Leave empty to disable.',
+                  helperText: 'Cron expression for light sync (e.g., "0 2 */3 * *" for every 3 days at 2 AM UTC). Leave empty to disable.',
                 ),
               ),
               TextFormField(
                 controller: fullSyncScheduleCtrl,
                 decoration: const InputDecoration(
                   labelText: 'Full Sync Schedule (Cron)',
-                  helperText:
-                      'Cron expression for full sync (e.g., "0 3 * * 0" for weekly on Sunday at 3 AM UTC). Leave empty to disable.',
+                  helperText: 'Cron expression for full sync (e.g., "0 3 * * 0" for weekly on Sunday at 3 AM UTC). Leave empty to disable.',
                 ),
               ),
               if (widget.source != null) ...[

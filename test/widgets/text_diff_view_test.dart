@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:parkour_spot/widgets/text_diff_view.dart';
 
@@ -9,10 +9,7 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
-          body: TextDiffView(
-            before: 'Old title',
-            after: 'New title',
-          ),
+          body: TextDiffView(before: 'Old title', after: 'New title'),
         ),
       ),
     );
@@ -27,10 +24,7 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
-          body: TextDiffView(
-            before: 'Same value',
-            after: 'Same value',
-          ),
+          body: TextDiffView(before: 'Same value', after: 'Same value'),
         ),
       ),
     );

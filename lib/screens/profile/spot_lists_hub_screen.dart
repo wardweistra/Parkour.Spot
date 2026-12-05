@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -133,7 +133,7 @@ class _SpotListsHubScreenState extends State<SpotListsHubScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _HubTrackingRow(
-                icon: Icons.bookmark_outlined,
+                icon: Icons.bookmark_border,
                 title: _l10n.spotDetailWantToVisit,
                 count: wantCount,
                 onTap: () => context.push('/profile/want-to-visit'),
@@ -234,9 +234,8 @@ class _SpotListsHubScreenState extends State<SpotListsHubScreen> {
                           Text(
                             _l10n.spotDetailNoListsYet,
                             textAlign: TextAlign.center,
-                            style: Theme.of(
-                              context,
-                            ).textTheme.bodyMedium?.copyWith(color: muted),
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(color: muted),
                           ),
                           const SizedBox(height: 16),
                           CustomButton(
@@ -317,9 +316,8 @@ class _HubTrackingRow extends StatelessWidget {
       title: Text(title, style: Theme.of(context).textTheme.titleMedium),
       subtitle: Text(
         l10n.exploreSpotCountShort(count),
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: scheme.onSurface.withValues(alpha: 0.6),
-        ),
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: scheme.onSurface.withValues(alpha: 0.6)),
       ),
       trailing: Icon(
         Icons.arrow_forward_ios,
@@ -346,9 +344,8 @@ class _HubInlineError extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.error,
-            ),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: Theme.of(context).colorScheme.error),
           ),
           const SizedBox(height: 12),
           FilledButton(
@@ -416,8 +413,7 @@ class _SharedWithMeSection extends StatelessWidget {
               final roleLabel = invite.role == SpotListInviteRole.edit
                   ? l10n.spotListAccessRoleEdit
                   : l10n.spotListAccessRoleView;
-              final isPending =
-                  invite.status == SpotListInviteStatus.pending;
+              final isPending = invite.status == SpotListInviteStatus.pending;
               return Material(
                 color: scheme.surfaceContainerLow,
                 borderRadius: BorderRadius.circular(12),
@@ -506,9 +502,8 @@ class _SavedListsSection extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final savedSpotListService = context.watch<SavedSpotListService>();
     final spotListService = context.read<SpotListService>();
-    final muted = Theme.of(
-      context,
-    ).colorScheme.onSurface.withValues(alpha: 0.6);
+    final muted = Theme.of(context).colorScheme.onSurface
+        .withValues(alpha: 0.6);
 
     return StreamBuilder<List<String>>(
       stream: savedSpotListService.watchSavedListIdsOrdered(),
@@ -547,9 +542,8 @@ class _SavedListsSection extends StatelessWidget {
                     ),
                     child: Text(
                       l10n.publicProfileSavedListsUnavailable,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodyMedium?.copyWith(color: muted),
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: muted),
                     ),
                   );
                 }
@@ -609,10 +603,7 @@ class _FeaturedListsSection extends StatelessWidget {
                     (list) => SpotListSummaryTile(
                       list: list,
                       showCreator: true,
-                      leading: Icon(
-                        Icons.star,
-                        color: scheme.primary,
-                      ),
+                      leading: Icon(Icons.star, color: scheme.primary),
                       onTap: () => onOpenList(list),
                     ),
                   )

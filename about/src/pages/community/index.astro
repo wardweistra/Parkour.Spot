@@ -2,6 +2,7 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import OpenInApp from "../../components/OpenInApp.astro";
 import SourceList from "../../components/SourceList.astro";
+import StackListThumb from "../../components/StackListThumb.astro";
 import StatGrid from "../../components/StatGrid.astro";
 import {
   COMMUNITY_PEOPLE,
@@ -17,6 +18,7 @@ import {loadCommunitySources, loadStats} from "../../lib/snapshots";
 import {
   JUMPFLIX_URL,
   OPEN_SOURCE_URL,
+  PARKOUR_SCORE_URL,
   aboutEventSourcesPath,
   aboutSpotSourcesPath,
   appHomeUrl,
@@ -35,7 +37,7 @@ const eventHighlights = highlightSources(community.eventSources, 3, "eventCount"
 
 const pageTitle = "Community";
 const description = metaDescription(
-  `Who builds ${SITE_NAME}: people who train and contribute, community spot and event sources, open-source code, and peer tools like Jumpflix.`,
+  `Who builds ${SITE_NAME}: people who train and contribute, community spot and event sources, open-source code, and peer tools like Jumpflix and ParkourScore.`,
 );
 
 const sections = [
@@ -194,6 +196,13 @@ const sections = [
     </div>
     <ul class="stack-list source-list">
       <li class="stack-list__card source-list__row source-list__row--linked">
+        <StackListThumb
+          src="/partners/jumpflix.webp"
+          size={64}
+          fit="contain"
+          variant="source"
+          alt={"Jumpflix logo"}
+        />
         <div class="source-list__body">
           <h3 class="stack-list__title">
             <a
@@ -208,6 +217,32 @@ const sections = [
           <p class="stack-list__place">
             Parkour video library. When a spot has been featured there, its page
             can show those clips under “As seen in Jumpflix.”
+          </p>
+        </div>
+      </li>
+      <li class="stack-list__card source-list__row source-list__row--linked">
+        <StackListThumb
+          src="/partners/parkourscore.png"
+          size={64}
+          fit="contain"
+          variant="source"
+          alt={"ParkourScore logo"}
+        />
+        <div class="source-list__body">
+          <h3 class="stack-list__title">
+            <a
+              class="stack-list__link"
+              href={PARKOUR_SCORE_URL}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              ParkourScore
+            </a>
+          </h3>
+          <p class="stack-list__place">
+            Live scoring for parkour competitions. Its competitions appear as
+            events on {SITE_NAME}, and their event pages link to the live scores
+            and results.
           </p>
         </div>
       </li>

@@ -287,8 +287,13 @@ async function fetchWixEventsCalendarEvents(pageUrl, {downloadText}) {
     items.push(event);
   }
 
+  // The viewer API answers for the whole site (whatever the compId), so a
+  // successful empty list means there really are no events.
+  let apiConfirmedEmpty = false;
+
   if (instance && compIds.length > 0) {
     let apiFailed = false;
+    apiConfirmedEmpty = true;
     for (const compId of compIds) {
       if (items.length >= MAX_EVENTS || apiFailed) break;
       let offset = 0;
@@ -319,6 +324,7 @@ async function fetchWixEventsCalendarEvents(pageUrl, {downloadText}) {
           });
         } catch (_) {
           apiFailed = true;
+          apiConfirmedEmpty = false;
           hasMore = false;
           break;
         }
@@ -338,6 +344,9 @@ async function fetchWixEventsCalendarEvents(pageUrl, {downloadText}) {
         }
 
         const pageEvents = Array.isArray(payload.events) ? payload.events : [];
+        if (!Array.isArray(payload.events) || pageEvents.length > 0) {
+          apiConfirmedEmpty = false;
+        }
         for (const event of pageEvents) {
           pushEvent(event);
           if (items.length >= MAX_EVENTS) break;
@@ -358,7 +367,7 @@ async function fetchWixEventsCalendarEvents(pageUrl, {downloadText}) {
     }
   }
 
-  if (items.length === 0) {
+  if (items.length === 0 && !apiConfirmedEmpty) {
     throw new Error(
         "Could not find Wix Events data on the page " +
         "(missing Events widget instance or event list)",

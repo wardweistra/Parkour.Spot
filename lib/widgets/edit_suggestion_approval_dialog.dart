@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+
 import 'location_suggestion_review.dart';
 import 'text_diff_view.dart';
 import 'value_before_after_view.dart';
+import 'youtube_suggestion_review.dart';
 import '../l10n/app_localizations.dart';
 import '../models/spot.dart';
 import '../models/spot_report.dart';
@@ -131,6 +133,10 @@ class _EditSuggestionApprovalDialogState
         widget.report.suggestedSpotFacilities!.isNotEmpty) {
       _accepted['spotFacilities'] = true;
     }
+    if (widget.report.suggestedYoutubeVideoIds != null &&
+        widget.report.suggestedYoutubeVideoIds!.isNotEmpty) {
+      _accepted['youtubeVideoIds'] = true;
+    }
   }
 
   bool _canApply() {
@@ -256,6 +262,18 @@ class _EditSuggestionApprovalDialogState
           _isApplying = false;
         });
         return;
+      }
+
+      if (acceptedFields.contains('youtubeVideoIds') &&
+          widget.report.suggestedYoutubeVideoIds != null) {
+        final existing = targetSpot.youtubeVideoIds ?? const <String>[];
+        final merged = <String>[...existing];
+        for (final id in widget.report.suggestedYoutubeVideoIds!) {
+          if (!merged.contains(id)) {
+            merged.add(id);
+          }
+        }
+        updates['youtubeVideoIds'] = merged;
       }
 
       final success = await spotService.applyEditSuggestions(
@@ -748,6 +766,27 @@ class _EditSuggestionApprovalDialogState
                     ),
                     useTextDiff: false,
                   ),
+                if (report.suggestedYoutubeVideoIds != null &&
+                    report.suggestedYoutubeVideoIds!.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildFieldHeader(
+                          context,
+                          fieldLabel: l10n.editSpotYoutubeSectionTitle,
+                          fieldKey: 'youtubeVideoIds',
+                        ),
+                        const SizedBox(height: 8),
+                        YoutubeSuggestionReview(
+                          existingVideoIds: spot.youtubeVideoIds,
+                          existingVideoMeta: spot.youtubeVideoMeta,
+                          suggestedVideoIds: report.suggestedYoutubeVideoIds!,
+                        ),
+                      ],
+                    ),
+                  ),
                 Text(
                   'Comment (Optional)',
                   style: theme.textTheme.titleSmall?.copyWith(
@@ -759,8 +798,7 @@ class _EditSuggestionApprovalDialogState
                   controller: _notesController,
                   maxLines: 3,
                   decoration: InputDecoration(
-                    hintText:
-                        'Document why you accepted or rejected these suggestions...',
+                    hintText: 'Document why you accepted or rejected these suggestions...',
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../constants/spot_detail_ui.dart';
@@ -42,7 +42,8 @@ class DetailImageCarouselState extends State<DetailImageCarousel> {
   void previousImage() {
     if (widget.imageUrls.isEmpty) return;
     setState(() {
-      _currentIndex = (_currentIndex - 1 + widget.imageUrls.length) %
+      _currentIndex =
+          (_currentIndex - 1 + widget.imageUrls.length) %
           widget.imageUrls.length;
     });
   }
@@ -201,19 +202,19 @@ class DetailImageCarouselState extends State<DetailImageCarousel> {
     if (builder != null) {
       return SizedBox(
         width: double.infinity,
-        height: widget.height,
+        height: double.infinity,
         child: builder(context, url),
       );
     }
     return ResizedSpotImage(
       imageUrl: url,
       width: double.infinity,
-      height: widget.height,
+      height: double.infinity,
       fit: BoxFit.cover,
       errorWidget: (_, _, _) => _errorPlaceholder(context),
       placeholder: (_, _) => Container(
         width: double.infinity,
-        height: widget.height,
+        height: double.infinity,
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
         child: const Center(child: CircularProgressIndicator()),
       ),
@@ -223,7 +224,7 @@ class DetailImageCarouselState extends State<DetailImageCarousel> {
   Widget _errorPlaceholder(BuildContext context) {
     return Container(
       width: double.infinity,
-      height: widget.height,
+      height: double.infinity,
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -236,9 +237,8 @@ class DetailImageCarouselState extends State<DetailImageCarousel> {
           const SizedBox(height: 8),
           Text(
             widget.failedLabel,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: Theme.of(context).colorScheme.onSurface),
           ),
         ],
       ),
@@ -265,9 +265,7 @@ class _CarouselNavButton extends StatelessWidget {
           height: 48,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.3),
-            ),
+            border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
           ),
           child: Icon(icon, color: Colors.white, size: 32),
         ),

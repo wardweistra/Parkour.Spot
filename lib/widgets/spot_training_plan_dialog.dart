@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:parkour_spot/l10n/app_localizations.dart';
 import 'package:parkour_spot/models/spot_check_in.dart';
@@ -359,7 +359,9 @@ class _SpotTrainingPlanDialogState extends State<SpotTrainingPlanDialog> {
                             ),
                           ),
                           icon: const Icon(Icons.place_outlined),
-                          label: Text(l10n.spotTrainingPlanDialogCheckInCtaButton),
+                          label: Text(
+                            l10n.spotTrainingPlanDialogCheckInCtaButton,
+                          ),
                         ),
                       ),
                     ],

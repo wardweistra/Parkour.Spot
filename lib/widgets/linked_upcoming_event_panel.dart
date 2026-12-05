@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../constants/spot_detail_ui.dart';
@@ -120,11 +120,10 @@ class LinkedUpcomingEventPanel extends StatelessWidget {
                                 Text(
                                   featured.title,
                                   style: compact
-                                      ? Theme.of(
-                                          context,
-                                        ).textTheme.bodyMedium?.copyWith(
-                                          fontWeight: FontWeight.w600,
-                                        )
+                                      ? Theme.of(context).textTheme.bodyMedium
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w600,
+                                            )
                                       : Theme.of(context).textTheme.titleSmall,
                                   maxLines: compact ? 2 : null,
                                   overflow: compact

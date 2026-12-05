@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/community_activity.dart';
@@ -1073,9 +1073,8 @@ class _PastHistoryLimitCaption extends StatelessWidget {
       child: Text(
         l10n.communityStreamPastHistoryLimit(retentionDays),
         textAlign: TextAlign.center,
-        style: Theme.of(
-          context,
-        ).textTheme.bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: colorScheme.onSurfaceVariant),
       ),
     );
   }
@@ -1236,9 +1235,13 @@ class CommunityActivityCard extends StatelessWidget {
     CommunityActivityKind.eventEnded => actor,
   };
 
-  /// Trailing relative time (when the activity was posted / happened).
+  /// Trailing relative time: past kinds from [CommunityActivityItem.occurredAt],
+  /// planned sessions from [CommunityActivityItem.startAt] (same as events).
   String _trailingTime(AppLocalizations l10n) {
-    return communityStreamRelativeTime(item.occurredAt, l10n, now: now);
+    final when = item.kind == CommunityActivityKind.spotTrainingPlan
+        ? (item.startAt ?? item.occurredAt)
+        : item.occurredAt;
+    return communityStreamRelativeTime(when, l10n, now: now);
   }
 
   String? _scheduleLine(AppLocalizations l10n) {

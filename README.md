@@ -17,8 +17,8 @@ A cross-platform Flutter application for discovering, reporting, and rating park
 ## 🚀 Development
 
 ### **Prerequisites**
-- **Flutter SDK**: 3.38.1 or higher (current stable recommended)
-- **Dart SDK**: 3.10.0 or higher
+- **Flutter SDK**: 3.47.0 or higher (current stable recommended)
+- **Dart SDK**: 3.13.0 or higher
 - **Firebase CLI**: Latest version
 - **Node.js**: 18.0.0 or higher
 
@@ -128,6 +128,22 @@ This key should have at least the following APIs enabled:
 
 The Flutter client calls callable functions `placesAutocomplete`, `placeDetails`, `geocodeCoordinates`, and `reverseGeocodeAddress`, which proxy Google APIs securely using the backend key.
 
+### **Email (Brevo)**
+
+Personalized email (first: the yearly review, "Wrapped") goes out through Brevo's transactional API from Cloud Functions. Set two secrets:
+
+```bash
+firebase functions:secrets:set BREVO_API_KEY            # Brevo → SMTP & API → API keys
+firebase functions:secrets:set EMAIL_UNSUBSCRIBE_SECRET # e.g. `openssl rand -base64 32`; never rotate casually, it signs every unsubscribe link already sent
+```
+
+Mail is sent from `noreply@parkour.spot` (on the domain authenticated in Brevo) with replies going to `parkour.spot@wardweistra.nl`; both are set in `functions/lib/brevo.js`.
+
+- **Queue:** Admin → Email campaigns. Pick a year, start time and daily cap (Brevo's free plan: 300/day, the default), send yourself a test, then queue. `processEmailCampaignsScheduled` sends every 10 minutes within the cap. Recipients are everyone with contributions that year (`userStats`). At send time, people who opted out, have no verified email, or have nothing to show are skipped.
+- **Opt-out:** `users/{uid}.emailPrefs.newsletter` (missing = on). New accounts choose at sign-up (checkbox, on by default; recorded with `newsletterUpdatedAt`). Toggle in Settings → Notifications → Email, or via the signed link and one-click `List-Unsubscribe` header in every email (`/email/unsubscribe` → `emailUnsubscribe`).
+- **Locally:** without `BREVO_API_KEY` in the emulator, sends are logged as `[brevo dry-run]` and recorded as sent.
+- **Adding email for other events:** add a category to `EMAIL_CATEGORIES` in `functions/lib/email-preferences.js` (default off), a toggle next to the newsletter one, and an email channel in `lib/deliver-notification.js` that checks `isEmailCategoryEnabled` and uses `unsubscribeUrl` for that category.
+
 ### **Firebase Web API key (public client identifier)**
 
 The Firebase **Web** API key in `FIREBASE_API_KEY` is a public client identifier. Background FCM requires it inside generated `web/firebase-messaging-sw.js` (gitignored; rebuilt by `scripts/generate-firebase-messaging-sw.js`). Security scanners that report this as a leaked GCP key are false positives: the key cannot be removed from the service worker, and data access is enforced by Auth, App Check, and Firestore/Storage rules.
@@ -138,6 +154,58 @@ That browser key is restricted in [Google Cloud credentials](https://console.clo
 - **API restrictions:** Firebase/Auth/FCM APIs only. Do **not** enable Maps, Places, or Geocoding on this key.
 
 Keep Maps on the separate browser key in `web/index.html` / `functions/html-template.js`, the Android Maps key (`GOOGLE_MAPS_ANDROID_API_KEY`), and the Functions secret `GOOGLE_MAPS_API_KEY`. Native Android Firebase uses the key in `google-services.json`, not the web key.
+
+### **Android App Check**
+
+The Android app activates App Check on startup (`lib/main.dart`), matching the web app's reCAPTCHA Enterprise setup, so callables that spend Maps quota can be enforced for both clients (`ENFORCE_PLACES_APP_CHECK` in `functions/index.js`). It is skipped when `USE_EMULATOR=true`.
+
+- **Release builds** use **Play Integrity**. In Firebase Console → App Check → Apps, register the Android app `parkour.spot` with the SHA-256 of the Play **App signing** certificate (and the upload key for locally installed release builds).
+- **Debug/profile builds** use the debug provider. The first run prints a debug token to logcat (`adb logcat | grep -i "debug secret"`); add it under App Check → Apps → `parkour.spot` → Manage debug tokens.
+
+Until the app is registered, token requests fail and the app keeps working as long as enforcement is off. Do not switch enforcement on before `placesAppCheck.missing` stops appearing for Android in the Functions logs.
+
+### **Android signing certificates**
+
+Builds installed from Google Play are re-signed by Play with the **app signing key**, not the upload key. Native Google services and Android App Links check that certificate, so every signing key must be registered in three places:
+
+| Key | Where it comes from |
+| --- | --- |
+| Debug | `~/.android/debug.keystore` on each developer machine (`flutter run`) |
+| Upload | `android/keystore/upload-keystore.jks` (`scripts/build_android_production.sh`, local release installs) |
+| Play app signing | Play Console → Protected with Play → App signing (all Play tracks) |
+
+1. **Firebase Console** → Project settings → Android app `parkour.spot` → SHA certificate fingerprints: add the **SHA-1 and SHA-256**. SHA-1 creates the Android OAuth client that **Sign in with Google** needs; SHA-256 is used by App Check (Play Integrity).
+2. **Google Cloud Console** → Credentials → **ParkourSpot Android Maps key** → Android apps: add the **SHA-1** with package `parkour.spot`. Without it the **map stays blank** (`Authorization failure` in logcat).
+3. **`web/.well-known/assetlinks.json`** (served at `https://parkour.spot/.well-known/assetlinks.json`): the **SHA-256** in colon-separated form (`80:5A:…`). Without it `https://parkour.spot/...` links open in the browser instead of the app ("0 verified links" under the app's **Open by default** settings). Play Console → Grow users → **Deep links** → Add domain generates this file with all current fingerprints; copy it from there. It also grants `get_login_creds`, so saved logins are shared between the website and the app. Deploy with `firebase deploy --only hosting:app`.
+
+The Play app signing key has been rotated once (Play Console lists a **previous** key and a post-quantum key next to the current one). Keep the fingerprints of all of them registered: Play signs for Android 13+ with the current key and for older Android versions with the previous key. Use **Copy all certificate fingerprints** on the App signing page. After a future key change there, register the new fingerprints in all three places again.
+
+To check App Links: `https://digitalassetlinks.googleapis.com/v1/statements:list?source.web.site=https://parkour.spot&relation=delegate_permission/common.handle_all_urls` must list the statements without errors (Google caches the file for about 10 minutes). Devices verify on install and update; force it with `adb shell pm verify-app-links --re-verify parkour.spot` and inspect with `adb shell pm get-app-links parkour.spot`. Only `parkour.spot` is in the manifest's App Links filter: `www.parkour.spot` redirects, and Android does not follow redirects when verifying.
+
+Symptoms of a missing registration on a Play install: blank maps, and Google Sign-In failing with `UNREGISTERED_ON_API_CONSOLE` in `adb logcat | grep Auth.Api.Credentials` (the app only sees a cancellation).
+
+### **Publishing to Google Play**
+
+`scripts/upload_android_play.py` uploads `build/app/outputs/bundle/release/app-release.aab` through the Google Play Developer API and releases it to a track. It runs with [uv](https://docs.astral.sh/uv/), which installs its Python dependencies on first run.
+
+```bash
+./scripts/build_android_production.sh                        # bump `version:` in pubspec.yaml first
+./scripts/upload_android_play.py --dry-run                   # upload + validate, then discard
+./scripts/upload_android_play.py --notes "Bug fixes"         # internal testing (default track)
+./scripts/upload_android_play.py --track alpha               # closed testing; also beta, production
+./scripts/upload_android_play.py --track production --status inProgress --rollout 0.1
+./scripts/upload_android_play.py --promote --track alpha     # release the already-uploaded pubspec version to closed testing, no rebuild
+```
+
+It refuses a version code that Play already has and a bundle whose version code does not match `pubspec.yaml`. Store listing, content rating and data safety still go through Play Console.
+
+One-time setup:
+
+1. **Google Cloud** (project `parkourspot-93c90`): enable the **Google Play Android Developer API**, create a service account (no project roles needed), and create a **JSON key** for it.
+2. Save the key as `play-service-account.json` in the repo root (gitignored), or point `PLAY_SERVICE_ACCOUNT_JSON` at it.
+3. **Play Console** → Users and permissions → **Invite new users**: add the service account's email, give it access to Parkour.Spot with **Release to testing tracks** (and **Release to production** if it should publish there).
+
+Permissions can take a few minutes to apply. Until the app has passed its first production review, Play may only accept draft releases from the API: then use `--status draft` and roll out in Play Console.
 
 ### **Android cleartext (debug/profile only)**
 
@@ -152,7 +220,13 @@ flutter build apk --config-only
 cd android && ./gradlew :app:assembleDebug :app:assembleRelease --write-locks
 ```
 
-Use Java 17 or 21 (`flutter config --jdk-dir` / `JAVA_HOME`). Gradle 8.14 cannot compile Kotlin DSL on newer JDKs.
+Use Java 17 or 21 (`flutter config --jdk-dir` / `JAVA_HOME`).
+
+The Flutter engine artifacts (`io.flutter:*`) are deliberately **not** locked (`ignoredDependencies` in `android/app/build.gradle.kts`). Their version is the engine revision of the installed Flutter SDK. If the lockfile pins a revision from another SDK version, Gradle packages that engine with Dart code compiled by yours, and the app shows a blank screen on launch with `Invalid kernel binary format version` in logcat.
+
+### **Android build toolchain**
+
+The Android project follows the versions in the current Flutter stable template: Gradle 9.5.0 (`android/gradle/wrapper/gradle-wrapper.properties`), Android Gradle Plugin 9.3.1 and Kotlin 2.4.20 (`android/settings.gradle.kts`). Flutter 3.50 refuses to build with anything below Gradle 9.3.1 / AGP 9.1.1 / Kotlin 2.4.10, so keep these at or above the minimums of the Flutter stable you build with (same channel as CI and Cloud Agents). `android.builtInKotlin=false` and `android.newDsl=false` in `android/gradle.properties` are set by the Flutter tool; leave them in place. When a later Flutter stable raises its minimums, bump these three versions together and regenerate the lockfiles.
 
 ### **Common Workflows**
 
@@ -160,6 +234,13 @@ Use Java 17 or 21 (`flutter config --jdk-dir` / `JAVA_HOME`). Gradle 8.14 cannot
 ```bash
 # Build the Flutter app for production
 ./scripts/build_production.sh
+
+# Build the signed Android App Bundle for Google Play
+# (bump `version:` in pubspec.yaml first; output: build/app/outputs/bundle/release/app-release.aab)
+./scripts/build_android_production.sh
+
+# Upload it to the internal testing track (see "Publishing to Google Play")
+./scripts/upload_android_play.py --notes "What changed"
 
 # Build about.parkour.spot from Firestore snapshots
 ./scripts/build_about_production.sh
@@ -274,16 +355,33 @@ The project includes seed data for Firebase emulators to help new developers get
 [Authentication (Firebase Auth)]
 ```
 
-### Spots REST API and MCP
+### REST API and MCP
 
-External machine clients can read spots via:
+External machine clients can read spots, spot lists and events via:
 
 - **REST:** `GET https://parkour.spot/api/v1/spots` (name search `q` or bounds), `GET https://parkour.spot/api/v1/spots/:spotId`, and `GET https://parkour.spot/api/v1/spot-lists/:listId/spots` (every spot on a public or unlisted list, in list order)
+- **REST, events:** `GET https://parkour.spot/api/v1/events` (search by `q`, `spotId` and/or bounds) and `GET https://parkour.spot/api/v1/events/:eventId`
 - **MCP:** `POST https://parkour.spot/mcp` (Streamable HTTP JSON-RPC) with tools `search_spots`, `get_spot`, and `list_spot_list_spots`
 
 `list_spot_list_spots` takes `listId`. Private lists and unknown ids both return not found. Spots keep list order; a section entry note is returned as `listNote`. Missing spot documents are omitted.
 
 Both require an API key from **Admin → API clients** (`X-API-Key` or `Authorization: Bearer ps_…`). Usage is counted per client; there is no hard rate limit yet.
+
+Each key has grants, set in **Admin → API clients → Edit grants**. A call without the needed grant returns 403; MCP lists only the tools the key may call.
+
+| Grant | REST | MCP tools |
+|-------|------|-----------|
+| `spots` | `/spots`, `/spots/:spotId` | `search_spots`, `get_spot` |
+| `spot-lists` | `/spot-lists/:listId/spots` | `list_spot_list_spots` |
+| `events` | `/events`, `/events/:eventId` | — |
+
+Keys from before grants existed count as `spots` and `spot-lists`. New keys start with `spots`. Grants control the API only: events are also publicly readable in Firestore.
+
+`/events` needs at least one of `q` (2+ characters; every word must match the start of a word in the title or city), `spotId` (events linked to that spot; unknown spot is 404), or `minLat`, `maxLat`, `minLng`, `maxLng` (events on the map in that area). Every parameter given must match. Results are sorted by start time and include imports still awaiting moderator review, but never hidden events or duplicates. `limit` defaults to 50 (at most 100); `totalCount` counts all matches.
+
+Searches return upcoming and ongoing events. `includePast=true` adds past events, and only works with `spotId`: name and area search cover upcoming events only. An event without an end time counts as past once it starts, as in the app.
+
+An event read by id may be a duplicate; it then has `duplicateOf`. Events include their `spotIds`, `spotListIds` and `parkourScoreEventIds`; a private list stays unreadable through `/spot-lists/:listId/spots`.
 
 Example remote MCP client config (do not commit real keys):
 

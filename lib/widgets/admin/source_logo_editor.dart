@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image/image.dart' as img;
 
 import '../../utils/image_picker_utils.dart';
@@ -129,21 +129,19 @@ class _SourceLogoEditorState extends State<SourceLogoEditor> {
         if (previousUrl != null && previousUrl.trim().isNotEmpty) {
           await CachedNetworkImage.evictFromCache(previousUrl.trim());
         }
+        if (!mounted) return;
         setState(() => _displayLogoUrl = newUrl);
         widget.onLogoChanged?.call();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Logo uploaded')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Logo uploaded')));
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Logo upload failed')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Logo upload failed')));
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Logo upload failed: $e')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Logo upload failed: $e')));
     } finally {
       if (mounted) {
         setState(() => _isWorking = false);
@@ -162,13 +160,12 @@ class _SourceLogoEditorState extends State<SourceLogoEditor> {
       if (ok) {
         setState(() => _displayLogoUrl = null);
         widget.onLogoChanged?.call();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Logo removed')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Logo removed')));
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to remove logo')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Failed to remove logo')));
       }
     } finally {
       if (mounted) {

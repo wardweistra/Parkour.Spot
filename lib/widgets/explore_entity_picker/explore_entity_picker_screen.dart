@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -19,6 +19,8 @@ import '../../services/geocoding_service.dart';
 import '../../services/mobile_detection_service.dart';
 import '../../services/search_state_service.dart';
 import '../../services/spot_service.dart';
+import '../../utils/map_button_layout.dart';
+import '../../utils/map_camera_utils.dart';
 import '../../utils/event_location_utils.dart';
 import '../../utils/explore_events_utils.dart';
 import '../../utils/explore_search_autocomplete.dart';
@@ -27,9 +29,11 @@ import '../../utils/location_permission_utils.dart';
 import '../../utils/map_bounds_utils.dart';
 import '../../utils/marker_icon_utils.dart';
 import '../event_card.dart';
+import '../map_orientation_reset_fab.dart';
 import '../spot_card.dart';
 import 'explore_entity_picker_config.dart';
 import 'explore_entity_picker_result.dart';
+import 'picked_location_pin_drag_overlay.dart';
 
 /// Initial multi-select / event-where selection for [ExploreEntityPickerScreen].
 ///
@@ -87,6 +91,7 @@ class _ExploreEntityPickerScreenState extends State<ExploreEntityPickerScreen> {
   String? _placesSessionToken;
   double _lastKnownZoom = 14;
   LatLng? _lastMapCenter;
+  final ValueNotifier<CameraPosition?> _cameraPosition = ValueNotifier(null);
   late final ExploreAutocompleteSession _autocompleteSession;
 
   LatLng? _pickedLocation;
@@ -104,6 +109,7 @@ class _ExploreEntityPickerScreenState extends State<ExploreEntityPickerScreen> {
   bool _isSearchingLocation = false;
   bool _isGettingLocation = false;
   bool _isConfirming = false;
+  bool _isDraggingPickedLocationPin = false;
 
   BitmapDescriptor? _spotDefaultIcon;
   BitmapDescriptor? _spotSelectedIcon;
@@ -240,6 +246,7 @@ class _ExploreEntityPickerScreenState extends State<ExploreEntityPickerScreen> {
     _autocompleteSession.dispose();
     _searchController.dispose();
     _searchFocusNode.dispose();
+    _cameraPosition.dispose();
     super.dispose();
   }
 
@@ -287,6 +294,7 @@ class _ExploreEntityPickerScreenState extends State<ExploreEntityPickerScreen> {
 
     try {
       final bounds = await _mapController!.getVisibleRegion();
+      if (!mounted) return;
       final minLat = bounds.southwest.latitude;
       final maxLat = bounds.northeast.latitude;
       final minLng = bounds.southwest.longitude;
@@ -353,12 +361,34 @@ class _ExploreEntityPickerScreenState extends State<ExploreEntityPickerScreen> {
   }
 
   void _onCameraMove(CameraPosition position) {
+    if (!mounted) return;
+    _cameraPosition.value = position;
     _lastKnownZoom = position.zoom;
     _lastMapCenter = position.target;
     if (!_config.includesSpots && !_config.includesEvents) return;
     _cameraDebounce?.cancel();
     _cameraDebounce = Timer(const Duration(seconds: 1), () {
       if (mounted) _loadMapDataForCurrentView();
+    });
+  }
+
+  void _onPickedLocationDragged(LatLng position) {
+    setState(() {
+      if (_pendingLocation != null) {
+        _pendingLocation = position;
+      } else {
+        _pickedLocation = position;
+      }
+      _markers = _rebuildMarkers();
+    });
+  }
+
+  void _onPickedLocationDragActiveChanged(bool active) {
+    if (_isDraggingPickedLocationPin == active) return;
+    setState(() {
+      _isDraggingPickedLocationPin = active;
+      // The pin's alpha depends on the drag state, so refresh the cached set.
+      _markers = _rebuildMarkers();
     });
   }
 
@@ -374,17 +404,23 @@ class _ExploreEntityPickerScreenState extends State<ExploreEntityPickerScreen> {
             position: pinLocation,
             icon: _pickedLocationPinIcon ?? BitmapDescriptor.defaultMarker,
             anchor: const Offset(0.5, 1.0),
-            draggable: true,
+            alpha:
+                _isDraggingPickedLocationPin &&
+                    PickedLocationPinDragOverlay.isEnabled
+                ? 0
+                : 1,
+            draggable: kIsWeb,
             zIndexInt: _selectedMarkerZBase + 2000,
-            onDragEnd: (LatLng position) {
-              setState(() {
-                if (_pendingLocation != null) {
-                  _pendingLocation = position;
-                } else {
-                  _pickedLocation = position;
-                }
-              });
-            },
+            onDragStart: kIsWeb
+                ? (_) => _onPickedLocationDragActiveChanged(true)
+                : null,
+            onDrag: kIsWeb ? _onPickedLocationDragged : null,
+            onDragEnd: kIsWeb
+                ? (LatLng position) {
+                    _onPickedLocationDragged(position);
+                    _onPickedLocationDragActiveChanged(false);
+                  }
+                : null,
           ),
         );
         if (!_config.includesSpots) {
@@ -543,17 +579,14 @@ class _ExploreEntityPickerScreenState extends State<ExploreEntityPickerScreen> {
 
   Future<void> _locateSpot(Spot spot) async {
     if (_mapController != null) {
-      const desiredZoom = 15.0;
-      final targetZoom = _lastKnownZoom < desiredZoom
-          ? desiredZoom
-          : _lastKnownZoom;
       await _mapController!.animateCamera(
-        CameraUpdate.newLatLng(LatLng(spot.latitude, spot.longitude)),
+        focusCameraUpdate(
+          target: LatLng(spot.latitude, spot.longitude),
+          currentZoom: _lastKnownZoom,
+        ),
       );
-      if (_lastKnownZoom < targetZoom) {
-        await _mapController!.animateCamera(CameraUpdate.zoomTo(targetZoom));
-      }
     }
+    if (!mounted) return;
     setState(() {
       _pendingLocation = null;
       _previewSpot = spot;
@@ -620,16 +653,12 @@ class _ExploreEntityPickerScreenState extends State<ExploreEntityPickerScreen> {
 
   Future<void> _focusEventPin(EventMapPin pin) async {
     if (_mapController != null) {
-      const desiredZoom = 15.0;
-      final targetZoom = _lastKnownZoom < desiredZoom
-          ? desiredZoom
-          : _lastKnownZoom;
       await _mapController!.animateCamera(
-        CameraUpdate.newLatLng(LatLng(pin.latitude, pin.longitude)),
+        focusCameraUpdate(
+          target: LatLng(pin.latitude, pin.longitude),
+          currentZoom: _lastKnownZoom,
+        ),
       );
-      if (_lastKnownZoom < targetZoom) {
-        await _mapController!.animateCamera(CameraUpdate.zoomTo(targetZoom));
-      }
     }
     setState(() {
       _previewEventPin = pin;
@@ -929,6 +958,7 @@ class _ExploreEntityPickerScreenState extends State<ExploreEntityPickerScreen> {
     final showEntityPreview = _previewSpot != null || _previewEventPin != null;
     final showReplaceBanner = _pendingLocation != null;
     final hideMapFabs = showEntityPreview || showReplaceBanner;
+    final besideLocationFab = useTwoMapButtonColumns(context);
 
     return Scaffold(
       body: SafeArea(
@@ -975,6 +1005,7 @@ class _ExploreEntityPickerScreenState extends State<ExploreEntityPickerScreen> {
                         liteModeEnabled: kIsWeb,
                         onMapCreated: (controller) {
                           _mapController = controller;
+                          _cameraPosition.value = null;
                           if (_pickedLocation != null ||
                               _selectedSpots.isNotEmpty) {
                             setState(() => _markers = _rebuildMarkers());
@@ -994,7 +1025,22 @@ class _ExploreEntityPickerScreenState extends State<ExploreEntityPickerScreen> {
                         },
                         onCameraMove: _onCameraMove,
                         onTap: _onMapTap,
+                        scrollGesturesEnabled: !_isDraggingPickedLocationPin,
+                        zoomGesturesEnabled: !_isDraggingPickedLocationPin,
+                        tiltGesturesEnabled: !_isDraggingPickedLocationPin,
+                        rotateGesturesEnabled: !_isDraggingPickedLocationPin,
                       ),
+                      if (_config.includesLocationPin &&
+                          (_pendingLocation ?? _pickedLocation) != null)
+                        Positioned.fill(
+                          child: PickedLocationPinDragOverlay(
+                            mapController: _mapController,
+                            location: _pendingLocation ?? _pickedLocation!,
+                            onLocationChanged: _onPickedLocationDragged,
+                            onDraggingChanged:
+                                _onPickedLocationDragActiveChanged,
+                          ),
+                        ),
                       Positioned(
                         top: 12,
                         left: 16,
@@ -1040,6 +1086,20 @@ class _ExploreEntityPickerScreenState extends State<ExploreEntityPickerScreen> {
                           ),
                         ),
                       if (!hideMapFabs) ...[
+                        // The map can only be turned and tilted on native apps.
+                        if (!kIsWeb)
+                          Positioned(
+                            bottom: besideLocationFab ? 24 : 152,
+                            right:
+                                _fabRightOffset(context) +
+                                (besideLocationFab ? mapButtonColumnOffset : 0),
+                            child: MapOrientationResetFab(
+                              camera: _cameraPosition,
+                              onReset: (update) =>
+                                  _mapController?.animateCamera(update),
+                              heroTag: 'pickerResetOrientationFab',
+                            ),
+                          ),
                         _buildSatelliteFab(l10n),
                         _buildLocationFab(l10n),
                       ],

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:parkour_spot/l10n/app_localizations.dart';
 import 'package:parkour_spot/models/spot_list.dart';
@@ -61,10 +61,8 @@ void main() {
     await pumpTile(
       tester,
       buildList(
-        name:
-            'A very long parkour list name that should wrap or ellipsize instead of overflowing the row',
-        description:
-            'An equally long description that must stay inside two lines so the hub stays scannable on a phone.',
+        name: 'A very long parkour list name that should wrap or ellipsize instead of overflowing the row',
+        description: 'An equally long description that must stay inside two lines so the hub stays scannable on a phone.',
       ),
     );
     await tester.pumpAndSettle();
@@ -81,10 +79,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('Public list with 3 spots by Ada Vault'),
-      findsOneWidget,
-    );
+    expect(find.text('Public list with 3 spots by Ada Vault'), findsOneWidget);
     expect(find.text('Featured'), findsOneWidget);
   });
 }

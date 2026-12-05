@@ -5,6 +5,15 @@ import 'package:parkour_spot/utils/image_url_utils.dart';
 import 'package:parkour_spot/utils/youtube_utils.dart';
 
 void main() {
+  group('youtubeWatchUrl', () {
+    test('builds watch URL for video id', () {
+      expect(
+        youtubeWatchUrl('dQw4w9WgXcQ'),
+        'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      );
+    });
+  });
+
   group('extractYoutubeVideoId', () {
     test('returns null for empty input', () {
       expect(extractYoutubeVideoId(''), isNull);
@@ -101,27 +110,30 @@ void main() {
   });
 
   group('resolveYoutubeThumbnailUrl', () {
-    test('skips unavailable qualities and returns the first HTTP 200', () async {
-      final client = MockClient((request) async {
-        if (request.url.path.endsWith('/maxresdefault.jpg')) {
+    test(
+      'skips unavailable qualities and returns the first HTTP 200',
+      () async {
+        final client = MockClient((request) async {
+          if (request.url.path.endsWith('/maxresdefault.jpg')) {
+            return http.Response('', 404);
+          }
+          if (request.url.path.endsWith('/sddefault.jpg')) {
+            return http.Response('', 200);
+          }
           return http.Response('', 404);
-        }
-        if (request.url.path.endsWith('/sddefault.jpg')) {
-          return http.Response('', 200);
-        }
-        return http.Response('', 404);
-      });
+        });
 
-      final resolved = await resolveYoutubeThumbnailUrl(
-        'pjJ2XwoSmx8',
-        client: client,
-      );
+        final resolved = await resolveYoutubeThumbnailUrl(
+          'pjJ2XwoSmx8',
+          client: client,
+        );
 
-      expect(
-        resolved,
-        'https://img.youtube.com/vi/pjJ2XwoSmx8/sddefault.jpg',
-      );
-    });
+        expect(
+          resolved,
+          'https://img.youtube.com/vi/pjJ2XwoSmx8/sddefault.jpg',
+        );
+      },
+    );
 
     test('returns null when no qualities are available', () async {
       final client = MockClient((request) async => http.Response('', 404));
@@ -177,9 +189,7 @@ void main() {
     test('skips IDs that already have a CDN thumbnail in imageUrls', () {
       expect(
         appendYoutubeThumbnails(
-          imageUrls: const [
-            'https://img.youtube.com/vi/bbb/maxresdefault.jpg',
-          ],
+          imageUrls: const ['https://img.youtube.com/vi/bbb/maxresdefault.jpg'],
           videoIds: const ['bbb'],
           resolvedUrls: const {
             'bbb': 'https://storage.googleapis.com/bucket/spots/thumb.jpg',
@@ -218,10 +228,7 @@ void main() {
             },
           ],
         }),
-        {
-          'gfYtZ6aNo9A':
-              'https://storage.googleapis.com/bucket/spots/a.jpg',
-        },
+        {'gfYtZ6aNo9A': 'https://storage.googleapis.com/bucket/spots/a.jpg'},
       );
     });
 
@@ -241,10 +248,7 @@ void main() {
           'success': true,
           'thumbnails': thumbnails,
         }),
-        {
-          'gfYtZ6aNo9A':
-              'https://storage.googleapis.com/bucket/spots/a.jpg',
-        },
+        {'gfYtZ6aNo9A': 'https://storage.googleapis.com/bucket/spots/a.jpg'},
       );
     });
 
@@ -256,7 +260,10 @@ void main() {
         isEmpty,
       );
       expect(
-        parseFetchYoutubeThumbnailsResponse({'success': false, 'thumbnails': []}),
+        parseFetchYoutubeThumbnailsResponse({
+          'success': false,
+          'thumbnails': [],
+        }),
         isEmpty,
       );
     });
@@ -272,6 +279,83 @@ void main() {
           ],
         }),
         {'ok': 'https://example.com/a.jpg'},
+      );
+    });
+  });
+
+  group('youtubeVideoMeta helpers', () {
+    test('extractYoutubeVideoMetaFromValue parses map entries', () {
+      final meta = extractYoutubeVideoMetaFromValue({
+        'dQw4w9WgXcQ': {
+          'title': 'Never Gonna Give You Up',
+          'channelTitle': 'Rick Astley',
+        },
+        'skip': {'title': '', 'channelTitle': ''},
+      });
+      expect(meta, isNotNull);
+      expect(meta!['dQw4w9WgXcQ']?.title, 'Never Gonna Give You Up');
+      expect(meta['dQw4w9WgXcQ']?.channelTitle, 'Rick Astley');
+      expect(meta.containsKey('skip'), isFalse);
+    });
+
+    test('accepts author_name as channelTitle alias', () {
+      final meta = YoutubeVideoMeta.fromMap({
+        'title': 'Clip',
+        'author_name': 'Channel',
+      });
+      expect(meta.channelTitle, 'Channel');
+    });
+
+    test('pruneYoutubeVideoMeta drops removed ids', () {
+      final pruned = pruneYoutubeVideoMeta(
+        meta: {
+          'keep': const YoutubeVideoMeta(title: 'A', channelTitle: 'C'),
+          'drop': const YoutubeVideoMeta(title: 'B', channelTitle: 'D'),
+        },
+        videoIds: const ['keep'],
+      );
+      expect(pruned.keys, ['keep']);
+    });
+
+    test('youtubeIdsNeedingMeta skips ids that already have a title', () {
+      expect(
+        youtubeIdsNeedingMeta(
+          videoIds: const ['a', 'b', 'a'],
+          existingMeta: {
+            'a': const YoutubeVideoMeta(title: 'Title', channelTitle: 'Ch'),
+          },
+        ),
+        ['b'],
+      );
+    });
+
+    test('parseFetchYoutubeVideoMetaResponse parses videos list', () {
+      final resolved = parseFetchYoutubeVideoMetaResponse({
+        'success': true,
+        'videos': [
+          {
+            'videoId': 'abc123xyz01',
+            'title': 'Parkour run',
+            'channelTitle': 'Tracer',
+          },
+          {'videoId': 'no-title', 'title': '', 'channelTitle': 'X'},
+        ],
+      });
+      expect(resolved['abc123xyz01']?.title, 'Parkour run');
+      expect(resolved['abc123xyz01']?.channelTitle, 'Tracer');
+      expect(resolved.containsKey('no-title'), isFalse);
+    });
+
+    test('youtubeVideoMetaToFirestore returns null for empty', () {
+      expect(youtubeVideoMetaToFirestore(null), isNull);
+      expect(youtubeVideoMetaToFirestore(const {}), isNull);
+      expect(
+        youtubeVideoMetaToFirestore({
+          'id1': const YoutubeVideoMeta(title: 'T', channelTitle: 'C'),
+        }),
+        {
+          'id1': {'title': 'T', 'channelTitle': 'C'},
+        },
       );
     });
   });

@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:ui' as ui;
+
 import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+
 import '../models/user.dart' as app_user;
 import 'profile_picture_service.dart';
 import 'snackbar_service.dart';
@@ -73,6 +75,10 @@ class AuthService extends ChangeNotifier {
   bool _isCopyingGooglePicture =
       false; // Track if Google picture copy is in progress
   bool _isLoadingProfile = false; // Prevent concurrent profile loads
+
+  /// Newsletter choice from the sign-up form, applied when Google sign-in
+  /// creates a new profile. Null: no choice was shown (the default applies).
+  bool? _pendingSignUpEmailNewsletter;
   String? _loadingProfileUid; // Track which UID is currently being loaded
   final Map<String, Completer<void>> _profileLoadCompleters =
       {}; // Track profile load completers by UID
@@ -90,8 +96,7 @@ class AuthService extends ChangeNotifier {
       if (_userProfile?.id != user.uid) {
         _userProfile = null;
       }
-      _isLoading =
-          true; // Stay loading until profile is fetched (fixes refresh on admin routes)
+      _isLoading = true; // Stay loading until profile is fetched (fixes refresh on admin routes)
       _loadUserProfile(user.uid);
     } else {
       _userProfile = null;
@@ -152,6 +157,8 @@ class AuthService extends ChangeNotifier {
       final doc = await _getUserProfileDoc(uid);
       if (doc.exists) {
         _profileLoadError = null;
+        // An existing account keeps its own preference.
+        _pendingSignUpEmailNewsletter = null;
         final data = doc.data() as Map<String, dynamic>;
         _userProfile = app_user.User.fromMap({'id': uid, ...data});
         await _seedPreferredLanguageIfMissing(uid, data);
@@ -191,6 +198,8 @@ class AuthService extends ChangeNotifier {
 
         // Create user profile if it doesn't exist (Auth user is new)
         _profileLoadError = null;
+        final emailNewsletter = _pendingSignUpEmailNewsletter;
+        _pendingSignUpEmailNewsletter = null;
         _userProfile = app_user.User(
           id: uid,
           email: _auth.currentUser?.email ?? '',
@@ -204,11 +213,12 @@ class AuthService extends ChangeNotifier {
           featureAccess: null,
           preferredLanguageCode: _browserLanguageCode(),
           isLanguageExplicitlySet: false,
+          emailNewsletter: emailNewsletter ?? true,
         );
-        await _firestore
-            .collection('users')
-            .doc(uid)
-            .set(_userProfile!.toMap());
+        await _firestore.collection('users').doc(uid).set({
+          ..._userProfile!.toMap(),
+          ..._signUpEmailPrefs(emailNewsletter),
+        });
       }
 
       // Note: lastActiveAt is updated by the router observer on page views/navigation
@@ -453,9 +463,14 @@ class AuthService extends ChangeNotifier {
 
   static bool _googleSignInInitialized = false;
 
-  Future<bool> signInWithGoogle() async {
+  /// [signUpEmailNewsletter]: the sign-up form's newsletter checkbox. Used
+  /// only if this sign-in creates a new account.
+  Future<bool> signInWithGoogle({bool? signUpEmailNewsletter}) async {
     try {
       _isLoading = true;
+      // Set before signing in: the auth listener may create the profile
+      // before the sign-in call returns.
+      _pendingSignUpEmailNewsletter = signUpEmailNewsletter;
       notifyListeners();
 
       final UserCredential userCredential;
@@ -478,7 +493,15 @@ class AuthService extends ChangeNotifier {
       return false;
     } on GoogleSignInException catch (e) {
       if (e.code == GoogleSignInExceptionCode.canceled) {
-        debugPrint('Google Sign-In canceled by user');
+        // Android Credential Manager also reports configuration failures as a
+        // cancellation (e.g. Play services' UNREGISTERED_ON_API_CONSOLE when
+        // the signing certificate's SHA-1 is not registered in Firebase), so
+        // this is not necessarily the user closing the dialog.
+        debugPrint(
+          'Google Sign-In canceled (closed by the user, or a configuration '
+          'error such as an unregistered signing SHA-1; check logcat for '
+          'Auth.Api.Credentials): ${e.description} ${e.details ?? ''}',
+        );
       } else {
         debugPrint('Google Sign-In error: $e');
       }
@@ -515,8 +538,9 @@ class AuthService extends ChangeNotifier {
   Future<bool> createUserWithEmailAndPassword(
     String email,
     String password,
-    String displayName,
-  ) async {
+    String displayName, {
+    bool emailNewsletter = true,
+  }) async {
     try {
       _isLoading = true;
       notifyListeners();
@@ -547,9 +571,13 @@ class AuthService extends ChangeNotifier {
           featureAccess: null,
           preferredLanguageCode: _browserLanguageCode(),
           isLanguageExplicitlySet: false,
+          emailNewsletter: emailNewsletter,
         );
 
-        await _firestore.collection('users').doc(user.id).set(user.toMap());
+        await _firestore.collection('users').doc(user.id).set({
+          ...user.toMap(),
+          ..._signUpEmailPrefs(emailNewsletter),
+        });
         _userProfile = user;
 
         // Note: Email/password accounts don't have Google profile pictures
@@ -564,6 +592,18 @@ class AuthService extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  /// `emailPrefs` for a new profile, recording the sign-up choice and when it
+  /// was made. Empty when no choice was shown, so the default applies.
+  Map<String, dynamic> _signUpEmailPrefs(bool? emailNewsletter) {
+    if (emailNewsletter == null) return const {};
+    return {
+      'emailPrefs': {
+        'newsletter': emailNewsletter,
+        'newsletterUpdatedAt': FieldValue.serverTimestamp(),
+      },
+    };
   }
 
   Future<void> sendEmailVerification() async {
@@ -660,10 +700,12 @@ class AuthService extends ChangeNotifier {
     String? displayName,
     String? photoURL,
     String? instagramUrl,
+    String? bio,
     bool deleteOldPhoto = false,
     bool removePhoto = false,
     bool removeDisplayName = false,
     bool removeInstagramUrl = false,
+    bool removeBio = false,
   }) async {
     if (_auth.currentUser == null || _userProfile == null) {
       debugPrint(
@@ -696,6 +738,12 @@ class AuthService extends ChangeNotifier {
         updates['instagramUrl'] = null;
       } else if (instagramUrl != null) {
         updates['instagramUrl'] = instagramUrl;
+      }
+
+      if (removeBio) {
+        updates['bio'] = null;
+      } else if (bio != null) {
+        updates['bio'] = bio;
       }
 
       // Delete old profile picture from Storage if requested and it exists
@@ -735,6 +783,7 @@ class AuthService extends ChangeNotifier {
         instagramUrl: removeInstagramUrl
             ? null
             : (instagramUrl ?? _userProfile!.instagramUrl),
+        bio: removeBio ? null : (bio ?? _userProfile!.bio),
       );
 
       notifyListeners();
@@ -979,6 +1028,32 @@ class AuthService extends ChangeNotifier {
       return true;
     } catch (e) {
       debugPrint('Error updating training plan reminder preference: $e');
+      return false;
+    }
+  }
+
+  /// Opt in or out of newsletter-style email, such as the yearly review.
+  /// The email queue reads this right before each send.
+  Future<bool> updateEmailNewsletter(bool enabled) async {
+    if (_auth.currentUser == null || _userProfile == null) {
+      debugPrint(
+        'Cannot update newsletter email preference: user not authenticated or profile not loaded',
+      );
+      return false;
+    }
+
+    try {
+      final userId = _auth.currentUser!.uid;
+      await _firestore.collection('users').doc(userId).update({
+        'emailPrefs.newsletter': enabled,
+        'emailPrefs.newsletterUpdatedAt': FieldValue.serverTimestamp(),
+      });
+
+      _userProfile = _userProfile!.copyWith(emailNewsletter: enabled);
+      notifyListeners();
+      return true;
+    } catch (e) {
+      debugPrint('Error updating newsletter email preference: $e');
       return false;
     }
   }

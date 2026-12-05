@@ -92,11 +92,9 @@ class SyncSource {
   final bool isActive;
   final List<String>?
   includeFolders; // Optional whitelist of folders to include
-  final List<String>?
-  excludeFolders; // Optional blacklist of folders to exclude (mutually exclusive with includeFolders)
+  final List<String>? excludeFolders; // Optional blacklist of folders to exclude (mutually exclusive with includeFolders)
   final bool? recordFolderName; // Whether to store folder name on spots
-  final List<String>?
-  allFolders; // List of all folders found during sync (when recordFolderName is true)
+  final List<String>? allFolders; // List of all folders found during sync (when recordFolderName is true)
   final Map<String, dynamic>?
   defaultSpotAttributes; // Defaults for all new spots in this source
   final Map<String, Map<String, dynamic>>?
@@ -112,8 +110,7 @@ class SyncSource {
   final DateTime? lastFullSyncAt;
   final bool? syncInProgress; // Whether a sync is currently in progress
   final String? syncType; // "light" or "full" - type of sync in progress
-  final Map<String, dynamic>?
-  syncProgress; // Progress tracking: {processedCount, totalCount, lastProcessedIndex}
+  final Map<String, dynamic>? syncProgress; // Progress tracking: {processedCount, totalCount, lastProcessedIndex}
   final String? currentSyncRunId;
   final String? lastCompletedRunId;
   final String? lastFailedRunId;
@@ -684,8 +681,7 @@ class SyncSourceService extends ChangeNotifier {
       final callable = _functions.httpsCallable(callableName);
       final result = await callable.call({
         'sourceId': sourceId,
-        if (updateImagesForExistingSpots)
-          'updateImagesForExistingSpots': true,
+        if (updateImagesForExistingSpots) 'updateImagesForExistingSpots': true,
       });
 
       _syncingSources.remove(sourceId);
@@ -958,9 +954,7 @@ class SyncSourceService extends ChangeNotifier {
   }) async {
     try {
       final callable = _functions.httpsCallable('updateSpotSourceNames');
-      final result = await callable.call({
-        'sourceId': ?sourceId,
-      });
+      final result = await callable.call({'sourceId': ?sourceId});
       return result.data;
     } catch (e) {
       _error = 'Failed to update spot source names: $e';
@@ -989,6 +983,206 @@ class SyncSourceService extends ChangeNotifier {
     }
   }
 
+  /// Scans all spot YouTube links and reports unavailable videos (batched oEmbed).
+  Future<Map<String, dynamic>?> findUnavailableYoutubeVideos({
+    void Function(String status)? onProgress,
+  }) async {
+    try {
+      final callable = _functions.httpsCallable(
+        'findUnavailableYoutubeVideos',
+        options: HttpsCallableOptions(timeout: const Duration(minutes: 9)),
+      );
+
+      String? lastDocId;
+      final videoStatusCache = <String, String>{};
+      final allFindings = <Map<String, dynamic>>[];
+      var totalOembedChecks = 0;
+      var hasMore = true;
+      var batches = 0;
+      var rateLimited = false;
+
+      while (hasMore) {
+        batches += 1;
+        onProgress?.call(
+          lastDocId == null
+              ? 'Scanning spots (batch $batches)...'
+              : 'Continuing scan (batch $batches)...',
+        );
+
+        final result = await callable.call({
+          'lastDocId': ?lastDocId,
+          'videoStatusCache': videoStatusCache,
+        });
+        final data = result.data;
+        if (data == null) return null;
+        final map = _callableResponseAsMap(data);
+        if (map['success'] != true) {
+          _error =
+              map['message']?.toString() ??
+              'Failed to find unavailable YouTube videos';
+          notifyListeners();
+          return map;
+        }
+
+        final batchFindings = map['findings'];
+        if (batchFindings is List) {
+          for (final entry in batchFindings) {
+            if (entry is Map) {
+              allFindings.add(Map<String, dynamic>.from(entry));
+            }
+          }
+        }
+
+        final returnedCache = map['videoStatusCache'];
+        if (returnedCache is Map) {
+          for (final entry in returnedCache.entries) {
+            final key = entry.key.toString();
+            final value = entry.value?.toString();
+            if (value != null) {
+              videoStatusCache[key] = value;
+            }
+          }
+        }
+
+        final statsValue = map['stats'];
+        final stats = statsValue is Map
+            ? Map<String, dynamic>.from(statsValue)
+            : const <String, dynamic>{};
+        totalOembedChecks += (stats['oembedChecks'] as num?)?.toInt() ?? 0;
+
+        rateLimited = map['rateLimited'] == true;
+        hasMore = map['hasMore'] == true && !rateLimited;
+        final scanComplete = map['scanComplete'] == true;
+
+        if (rateLimited) {
+          _error =
+              'YouTube rate-limited this scan. Wait a few minutes and run again; '
+              'cached results are kept for videos already checked.';
+          break;
+        }
+
+        final nextCursor = map['lastDocId']?.toString();
+        if (hasMore) {
+          if (nextCursor == null ||
+              nextCursor.isEmpty ||
+              (nextCursor == lastDocId && batches > 1)) {
+            _error =
+                'YouTube availability scan stalled (cursor did not advance)';
+            notifyListeners();
+            return {
+              'success': false,
+              'message': _error,
+              'findings': allFindings,
+            };
+          }
+          lastDocId = nextCursor;
+        } else if (scanComplete) {
+          lastDocId = nextCursor;
+        }
+      }
+
+      return {
+        'success': !rateLimited,
+        'rateLimited': rateLimited,
+        'message': rateLimited
+            ? _error
+            : 'Unavailable YouTube video scan complete',
+        'findings': allFindings,
+        'totalOembedChecks': totalOembedChecks,
+        'uniqueVideosInCache': videoStatusCache.length,
+        'batches': batches,
+      };
+    } catch (e) {
+      _error = 'Failed to find unavailable YouTube videos: $e';
+      debugPrint(_error);
+      notifyListeners();
+      return null;
+    }
+  }
+
+  /// Resolves missing YouTube title/channel meta on spots (batched oEmbed).
+  Future<Map<String, dynamic>?> backfillYoutubeVideoMeta({
+    void Function(String status)? onProgress,
+  }) async {
+    try {
+      final callable = _functions.httpsCallable(
+        'backfillYoutubeVideoMeta',
+        options: HttpsCallableOptions(timeout: const Duration(minutes: 9)),
+      );
+
+      String? lastDocId;
+      var spotsScanned = 0;
+      var spotsUpdated = 0;
+      var videosResolved = 0;
+      var oembedChecks = 0;
+      var hasMore = true;
+      var batches = 0;
+
+      while (hasMore) {
+        batches += 1;
+        onProgress?.call(
+          lastDocId == null
+              ? 'Resolving YouTube titles (batch $batches)...'
+              : 'Continuing YouTube title backfill (batch $batches)...',
+        );
+
+        final result = await callable.call({'lastDocId': ?lastDocId});
+        final data = result.data;
+        if (data == null) return null;
+        final map = _callableResponseAsMap(data);
+        if (map['success'] != true) {
+          _error =
+              map['error']?.toString() ??
+              'Failed to backfill YouTube video meta';
+          notifyListeners();
+          return map;
+        }
+
+        spotsScanned += (map['spotsScanned'] as num?)?.toInt() ?? 0;
+        spotsUpdated += (map['spotsUpdated'] as num?)?.toInt() ?? 0;
+        videosResolved += (map['videosResolved'] as num?)?.toInt() ?? 0;
+        oembedChecks += (map['oembedChecks'] as num?)?.toInt() ?? 0;
+
+        hasMore = map['hasMore'] == true;
+        final nextCursor = map['lastDocId']?.toString();
+        if (hasMore) {
+          if (nextCursor == null ||
+              nextCursor.isEmpty ||
+              (nextCursor == lastDocId && batches > 1)) {
+            _error =
+                'YouTube video meta backfill stalled (cursor did not advance)';
+            notifyListeners();
+            return {
+              'success': false,
+              'message': _error,
+              'spotsScanned': spotsScanned,
+              'spotsUpdated': spotsUpdated,
+              'videosResolved': videosResolved,
+              'oembedChecks': oembedChecks,
+              'batches': batches,
+            };
+          }
+          lastDocId = nextCursor;
+        }
+      }
+
+      return {
+        'success': true,
+        'message': 'YouTube video meta backfill complete',
+        'spotsScanned': spotsScanned,
+        'spotsUpdated': spotsUpdated,
+        'videosResolved': videosResolved,
+        'oembedChecks': oembedChecks,
+        'batches': batches,
+      };
+    } catch (e) {
+      _error = 'Failed to backfill YouTube video meta: $e';
+      debugPrint(_error);
+      notifyListeners();
+      return null;
+    }
+  }
+
   /// Rehosts YouTube CDN URLs in spot imageUrls into Firebase Storage.
   /// Loops the resumable callable until [hasMore] is false.
   Future<Map<String, dynamic>?> rehostYoutubeCdnSpotImages() async {
@@ -1010,14 +1204,13 @@ class SyncSourceService extends ChangeNotifier {
 
       while (hasMore) {
         batches += 1;
-        final result = await callable.call({
-          'lastDocId': ?lastDocId,
-        });
+        final result = await callable.call({'lastDocId': ?lastDocId});
         final data = result.data;
         if (data == null) return null;
         final map = _callableResponseAsMap(data);
         if (map['success'] != true) {
-          _error = map['message']?.toString() ??
+          _error =
+              map['message']?.toString() ??
               'Failed to rehost YouTube CDN spot images';
           notifyListeners();
           return map;
@@ -1041,8 +1234,7 @@ class SyncSourceService extends ChangeNotifier {
           if (nextCursor == null ||
               nextCursor.isEmpty ||
               nextCursor == lastDocId) {
-            _error =
-                'YouTube CDN rehost stalled (cursor did not advance)';
+            _error = 'YouTube CDN rehost stalled (cursor did not advance)';
             notifyListeners();
             return {
               'success': false,
@@ -1117,9 +1309,7 @@ class SyncSourceService extends ChangeNotifier {
         'backfillSourceSpotAttributes',
         options: HttpsCallableOptions(timeout: const Duration(minutes: 9)),
       );
-      final result = await callable.call({
-        'sourceId': ?sourceId,
-      });
+      final result = await callable.call({'sourceId': ?sourceId});
       return result.data;
     } catch (e) {
       _error = 'Failed to backfill source spot attributes: $e';

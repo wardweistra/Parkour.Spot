@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -259,6 +259,8 @@ class _EventSyncSourcesScreenState extends State<EventSyncSourcesScreen> {
                                     ? 'Eventbrite collection'
                                     : source.isStreemParkour
                                     ? 'Streem Parkour'
+                                    : source.isParkourScore
+                                    ? 'ParkourScore'
                                     : 'ICS',
                               ),
                             ),
@@ -560,13 +562,17 @@ class _EventSyncSourceEditDialogState extends State<EventSyncSourceEditDialog> {
   bool get _isStreemParkourSourceType =>
       _sourceType == EventSyncSource.sourceTypeStreemParkour;
 
+  bool get _isParkourScoreSourceType =>
+      _sourceType == EventSyncSource.sourceTypeParkourScore;
+
   bool get _isPageUrlSourceType =>
       _isSquarespaceSourceType ||
       _isWixEventsSourceType ||
       _isJumpEventsNlSourceType ||
       _isMomenceSourceType ||
       _isEventbriteSourceType ||
-      _isStreemParkourSourceType;
+      _isStreemParkourSourceType ||
+      _isParkourScoreSourceType;
 
   String get _feedUrlLabel {
     if (_isBoomTechSourceType) return 'Published calendar URL';
@@ -574,6 +580,7 @@ class _EventSyncSourceEditDialogState extends State<EventSyncSourceEditDialog> {
     if (_isMomenceSourceType) return 'Momence schedule URL';
     if (_isEventbriteSourceType) return 'Eventbrite collection URL';
     if (_isStreemParkourSourceType) return 'Streem Parkour URL';
+    if (_isParkourScoreSourceType) return 'ParkourScore URL';
     if (_isPageUrlSourceType) return 'Events page URL';
     return 'ICS URL';
   }
@@ -601,6 +608,10 @@ class _EventSyncSourceEditDialogState extends State<EventSyncSourceEditDialog> {
     }
     if (_isStreemParkourSourceType) {
       return 'https://www.streemparkour.com/';
+    }
+    if (_isParkourScoreSourceType) {
+      return 'https://parkourscore.com/ or '
+          'https://parkourscore.com/api/v1/events';
     }
     return 'Google Calendar public .ics URL';
   }
@@ -634,6 +645,10 @@ class _EventSyncSourceEditDialogState extends State<EventSyncSourceEditDialog> {
       return 'Overrides the Streem Parkour default (Europe/Zurich). '
           'Re-sync after changing this.';
     }
+    if (_isParkourScoreSourceType) {
+      return 'Each event uses its own time zone. Only used when an event '
+          'has none.';
+    }
     return 'Used for all-day and floating timed events when the ICS feed has '
         'no event or calendar timezone. Re-sync after changing this.';
   }
@@ -646,6 +661,9 @@ class _EventSyncSourceEditDialogState extends State<EventSyncSourceEditDialog> {
     }
     if (_isStreemParkourSourceType) {
       return 'https://www.streemparkour.com/';
+    }
+    if (_isParkourScoreSourceType) {
+      return 'https://parkourscore.com/';
     }
     if (_isSquarespaceSourceType) {
       final params = Map<String, String>.from(uri.queryParameters)
@@ -735,6 +753,10 @@ class _EventSyncSourceEditDialogState extends State<EventSyncSourceEditDialog> {
                       value: EventSyncSource.sourceTypeStreemParkour,
                       child: Text('Streem Parkour'),
                     ),
+                    DropdownMenuItem(
+                      value: EventSyncSource.sourceTypeParkourScore,
+                      child: Text('ParkourScore'),
+                    ),
                   ],
                   onChanged: (value) {
                     if (value == null) return;
@@ -747,21 +769,22 @@ class _EventSyncSourceEditDialogState extends State<EventSyncSourceEditDialog> {
                         _icsUrlCtrl.text.trim().isEmpty) {
                       _icsUrlCtrl.text = 'https://www.streemparkour.com/';
                     }
+                    if (value == EventSyncSource.sourceTypeParkourScore &&
+                        _icsUrlCtrl.text.trim().isEmpty) {
+                      _icsUrlCtrl.text = 'https://parkourscore.com/';
+                    }
                     if ((value ==
-                                EventSyncSource
-                                    .sourceTypeSquarespaceCalendar ||
+                                EventSyncSource.sourceTypeSquarespaceCalendar ||
                             value ==
                                 EventSyncSource.sourceTypeWixEventsCalendar ||
+                            value == EventSyncSource.sourceTypeJumpEventsNl ||
                             value ==
-                                EventSyncSource.sourceTypeJumpEventsNl ||
-                            value ==
-                                EventSyncSource
-                                    .sourceTypeMomenceHostSchedule ||
+                                EventSyncSource.sourceTypeMomenceHostSchedule ||
                             value ==
                                 EventSyncSource
                                     .sourceTypeEventbriteCollection ||
-                            value ==
-                                EventSyncSource.sourceTypeStreemParkour) &&
+                            value == EventSyncSource.sourceTypeStreemParkour ||
+                            value == EventSyncSource.sourceTypeParkourScore) &&
                         _publicUrlCtrl.text.trim().isEmpty &&
                         _icsUrlCtrl.text.trim().isNotEmpty) {
                       _publicUrlCtrl.text = _pagePublicUrlFromFeed(
@@ -826,17 +849,20 @@ class _EventSyncSourceEditDialogState extends State<EventSyncSourceEditDialog> {
                 SourceLogoEditor(
                   sourceId: widget.source?.id,
                   logoUrl: widget.source?.logoUrl,
-                  onUpload: ({
-                    required sourceId,
-                    required imageBytes,
-                    required contentType,
-                  }) {
-                    return context.read<EventSyncSourceService>().uploadSourceLogo(
-                      sourceId: sourceId,
-                      imageBytes: imageBytes,
-                      contentType: contentType,
-                    );
-                  },
+                  onUpload:
+                      ({
+                        required sourceId,
+                        required imageBytes,
+                        required contentType,
+                      }) {
+                        return context
+                            .read<EventSyncSourceService>()
+                            .uploadSourceLogo(
+                              sourceId: sourceId,
+                              imageBytes: imageBytes,
+                              contentType: contentType,
+                            );
+                      },
                   onRemove: (sourceId) => context
                       .read<EventSyncSourceService>()
                       .removeSourceLogo(sourceId),
@@ -891,8 +917,7 @@ class _EventSyncSourceEditDialogState extends State<EventSyncSourceEditDialog> {
                   controller: _syncScheduleCtrl,
                   decoration: const InputDecoration(
                     labelText: 'Sync Schedule (Cron)',
-                    helperText:
-                        'Cron expression (e.g., "0 */6 * * *" every 6 hours in UTC). Leave empty to disable schedule.',
+                    helperText: 'Cron expression (e.g., "0 */6 * * *" every 6 hours in UTC). Leave empty to disable schedule.',
                   ),
                 ),
               ],

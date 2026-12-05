@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+
 import '../../services/auth_service.dart';
 import '../../services/spot_service.dart';
 import '../../services/sync_source_service.dart';
@@ -239,39 +240,34 @@ class _SpotManagementScreenState extends State<SpotManagementScreen> {
                     children: [
                       const Text('Search Mode', style: TextStyle(fontSize: 14)),
                       const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: RadioListTile<SearchMode>(
-                              title: const Text('Last Updated Before'),
-                              value: SearchMode.lastUpdatedBefore,
-                              groupValue: _searchMode,
-                              onChanged: (value) {
-                                setState(() {
-                                  _searchMode = value!;
-                                  _spots = [];
-                                  _selectedSpotIds.clear();
-                                });
-                              },
-                              contentPadding: EdgeInsets.zero,
+                      RadioGroup<SearchMode>(
+                        groupValue: _searchMode,
+                        onChanged: (value) {
+                          if (value == null) return;
+                          setState(() {
+                            _searchMode = value;
+                            _spots = [];
+                            _selectedSpotIds.clear();
+                          });
+                        },
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: RadioListTile<SearchMode>(
+                                title: const Text('Last Updated Before'),
+                                value: SearchMode.lastUpdatedBefore,
+                                contentPadding: EdgeInsets.zero,
+                              ),
                             ),
-                          ),
-                          Expanded(
-                            child: RadioListTile<SearchMode>(
-                              title: const Text('Removed Spots'),
-                              value: SearchMode.removedSpots,
-                              groupValue: _searchMode,
-                              onChanged: (value) {
-                                setState(() {
-                                  _searchMode = value!;
-                                  _spots = [];
-                                  _selectedSpotIds.clear();
-                                });
-                              },
-                              contentPadding: EdgeInsets.zero,
+                            Expanded(
+                              child: RadioListTile<SearchMode>(
+                                title: const Text('Removed Spots'),
+                                value: SearchMode.removedSpots,
+                                contentPadding: EdgeInsets.zero,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -652,14 +648,15 @@ class _SpotManagementScreenState extends State<SpotManagementScreen> {
                                   city: spot.city,
                                 );
                                 if (mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Spot URL copied to clipboard',
-                                      ),
-                                      duration: Duration(seconds: 2),
-                                    ),
-                                  );
+                                  ScaffoldMessenger.of(this.context)
+                                      .showSnackBar(
+                                        const SnackBar(
+                                          content: Text(
+                                            'Spot URL copied to clipboard',
+                                          ),
+                                          duration: Duration(seconds: 2),
+                                        ),
+                                      );
                                 }
                               }
                             : null,

@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+
 import '../models/user.dart' as app_user;
+import '../models/user_contribution_stats.dart';
 
 class UserProfileService extends ChangeNotifier {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -11,9 +13,15 @@ class UserProfileService extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get error => _error;
 
+  /// Collection with the public fields of every user; `users/{uid}` itself is
+  /// only readable by its owner and admins (see firestore.rules).
+  CollectionReference<Map<String, dynamic>> get _publicProfiles =>
+      _firestore.collection('publicProfiles');
+
   /// Get user profile by ID or username
   /// Returns null if user not found or profile is private (unless currentUserId matches)
-  /// Note: Email is excluded from public profiles unless viewing own profile
+  /// Other users' profiles come from `publicProfiles`, so they never include
+  /// email or other private fields; your own profile is read in full.
   /// [currentUserId] - Optional current user ID to allow viewing own private profile
   Future<app_user.User?> getUserProfile(
     String userIdOrUsername, {
@@ -25,60 +33,57 @@ class UserProfileService extends ChangeNotifier {
       // Defer notifyListeners to avoid calling during build phase
       Future.microtask(() => notifyListeners());
 
-      DocumentSnapshot? doc;
-      String? resolvedUserId;
+      DocumentSnapshot<Map<String, dynamic>>? doc;
 
       // Try to fetch by user ID first (if it looks like a Firebase UID)
       // Firebase UIDs are typically 28 characters
       if (userIdOrUsername.length == 28) {
-        doc = await _firestore.collection('users').doc(userIdOrUsername).get();
-        if (doc.exists) {
-          resolvedUserId = doc.id;
-        }
+        doc = await _publicProfiles.doc(userIdOrUsername).get();
       }
 
       // If not found by ID, try username lookup (case-insensitive)
       if (doc == null || !doc.exists) {
-        final querySnapshot = await _firestore
-            .collection('users')
+        final querySnapshot = await _publicProfiles
             .where('username', isEqualTo: userIdOrUsername.toLowerCase())
             .limit(1)
             .get();
 
         if (querySnapshot.docs.isNotEmpty) {
           doc = querySnapshot.docs.first;
-          resolvedUserId = doc.id;
         }
       }
 
-      if (doc == null || !doc.exists) {
+      final isOwnLookup =
+          currentUserId != null && userIdOrUsername == currentUserId;
+      final resolvedUserId = (doc != null && doc.exists)
+          ? doc.id
+          : (isOwnLookup ? currentUserId : null);
+      if (resolvedUserId == null) {
         _isLoading = false;
         Future.microtask(() => notifyListeners());
         return null;
       }
 
-      final data = doc.data() as Map<String, dynamic>;
-
-      // Check if profile is public
-      final isPublicProfile = data['isPublicProfile'] ?? true;
-      final isOwnProfile =
-          currentUserId != null && resolvedUserId == currentUserId;
-
-      // Allow viewing own profile even if private
-      if (!isPublicProfile && !isOwnProfile) {
-        _isLoading = false;
-        Future.microtask(() => notifyListeners());
-        return null; // Profile is private and not own profile
+      final isOwnProfile = resolvedUserId == currentUserId;
+      Map<String, dynamic>? data;
+      if (isOwnProfile) {
+        // Own profile: the full private document.
+        data = (await _firestore.collection('users').doc(resolvedUserId).get())
+            .data();
+      } else if (doc!.data()?['isPublicProfile'] != false) {
+        data = doc.data();
       }
 
-      // Create user object
-      // Exclude email for public profiles, include for own profile
+      if (data == null) {
+        _isLoading = false;
+        Future.microtask(() => notifyListeners());
+        return null; // Missing, or private and not own profile
+      }
+
       final user = app_user.User.fromMap({
-        'id': doc.id,
         ...data,
-        'email': isOwnProfile
-            ? (data['email'] ?? '')
-            : '', // Include email only for own profile
+        'id': resolvedUserId,
+        'email': isOwnProfile ? (data['email'] ?? '') : '',
       });
 
       _isLoading = false;
@@ -111,8 +116,7 @@ class UserProfileService extends ChangeNotifier {
         return false;
       }
 
-      final querySnapshot = await _firestore
-          .collection('users')
+      final querySnapshot = await _publicProfiles
           .where('username', isEqualTo: trimmedUsername.toLowerCase())
           .limit(1)
           .get();
@@ -143,15 +147,13 @@ class UserProfileService extends ChangeNotifier {
 
       // Validate username length (max 27 to prevent conflicts with 28-character user IDs)
       if (trimmedUsername.length >= 28) {
-        _error =
-            'Username must be 27 characters or less to avoid conflicts with user IDs';
+        _error = 'Username must be 27 characters or less to avoid conflicts with user IDs';
         _isLoading = false;
         notifyListeners();
         return false;
       }
       if (!RegExp(r'^[a-zA-Z0-9_-]{3,27}$').hasMatch(trimmedUsername)) {
-        _error =
-            'Username must be 3-27 characters and contain only letters, numbers, underscores, and hyphens';
+        _error = 'Username must be 3-27 characters and contain only letters, numbers, underscores, and hyphens';
         _isLoading = false;
         notifyListeners();
         return false;
@@ -225,44 +227,29 @@ class UserProfileService extends ChangeNotifier {
     }
   }
 
-  /// Get user statistics (spots created, ratings given)
-  /// Returns a map with 'spotsCreated' and 'ratings' counts
-  Future<Map<String, int>?> getUserStats(String userId) async {
+  /// Contribution totals from `userStats/{uid}`: all time, plus [year] when
+  /// given (the yearly review being promoted).
+  ///
+  /// A user without contributions has no document, which reads as
+  /// [UserContributionStats.empty]. Returns null when the read fails (e.g. the
+  /// profile became private), so callers can hide the section.
+  Future<ContributionStatsSnapshot?> getContributionStats(
+    String userId, {
+    int? year,
+  }) async {
     try {
-      final int totalSpotsCreatedCount = await _countDocuments(
-        _firestore.collection('spots').where('createdBy', isEqualTo: userId),
+      final doc = await _firestore.collection('userStats').doc(userId).get();
+      final data = doc.data();
+      return ContributionStatsSnapshot(
+        allTime: UserContributionStats.allTimeFromDocument(data),
+        year: year,
+        yearStats: year == null
+            ? UserContributionStats.empty
+            : UserContributionStats.yearFromDocument(data, year),
       );
-      final int createNativeSpotsCount = await _countDocuments(
-        _firestore
-            .collection('spots')
-            .where('createdBy', isEqualTo: userId)
-            .where('createdFromCreateNative', isEqualTo: true),
-      );
-      final int spotsCreatedCount =
-          (totalSpotsCreatedCount - createNativeSpotsCount).clamp(0, 1 << 30);
-      final int ratingsCount = await _countDocuments(
-        _firestore.collection('ratings').where('userId', isEqualTo: userId),
-      );
-
-      return {'spotsCreated': spotsCreatedCount, 'ratings': ratingsCount};
     } catch (e) {
-      debugPrint('Error getting user stats: $e');
+      debugPrint('Error getting contribution stats: $e');
       return null;
-    }
-  }
-
-  /// Helper method to count documents with fallback for missing indexes
-  Future<int> _countDocuments(Query<Map<String, dynamic>> query) async {
-    try {
-      final aggregateSnapshot = await query.count().get();
-      return aggregateSnapshot.count ?? 0;
-    } on FirebaseException catch (e) {
-      if (e.code == 'failed-precondition') {
-        // Firestore requires an index; fall back to client-side count.
-        final snapshot = await query.get();
-        return snapshot.docs.length;
-      }
-      rethrow;
     }
   }
 }

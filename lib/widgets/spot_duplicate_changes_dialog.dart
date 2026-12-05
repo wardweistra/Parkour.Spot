@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
@@ -115,9 +115,9 @@ class _SpotDuplicateChangesDialogState
           child: Text(l10n.profileCancel),
         ),
         TextButton(
-          onPressed: () => Navigator.of(
-            context,
-          ).pop(const SpotDuplicateChangesResult(dismissed: true)),
+          onPressed: () =>
+              Navigator.of(context)
+                  .pop(const SpotDuplicateChangesResult(dismissed: true)),
           child: Text(l10n.spotDuplicateChangesDismiss),
         ),
         FilledButton(

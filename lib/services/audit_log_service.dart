@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+
 import '../models/audit_log.dart';
 
 class AuditLogService {
@@ -146,6 +147,8 @@ class AuditLogService {
     bool overwriteLocation = false,
     bool overwriteSchedule = false,
     bool overwriteWebsite = false,
+    bool transferParkourScoreIds = false,
+    List<String> parkourScoreEventIdsAdded = const <String>[],
     String? reportId,
     String? notes,
   }) async {
@@ -169,6 +172,9 @@ class AuditLogService {
           'overwriteLocation': overwriteLocation,
           'overwriteSchedule': overwriteSchedule,
           'overwriteWebsite': overwriteWebsite,
+          'transferParkourScoreIds': transferParkourScoreIds,
+          if (parkourScoreEventIdsAdded.isNotEmpty)
+            'parkourScoreEventIdsAdded': parkourScoreEventIdsAdded,
           if (notes != null && notes.isNotEmpty) 'notes': notes,
         },
       });
@@ -191,6 +197,8 @@ class AuditLogService {
     bool overwriteLocation = false,
     bool overwriteSchedule = false,
     bool overwriteWebsite = false,
+    bool transferParkourScoreIds = false,
+    List<String> parkourScoreEventIdsAdded = const <String>[],
   }) async {
     try {
       await _firestore.collection('auditLog').add({
@@ -215,6 +223,9 @@ class AuditLogService {
             'overwriteLocation': overwriteLocation,
             'overwriteSchedule': overwriteSchedule,
             'overwriteWebsite': overwriteWebsite,
+            'transferParkourScoreIds': transferParkourScoreIds,
+            if (parkourScoreEventIdsAdded.isNotEmpty)
+              'parkourScoreEventIdsAdded': parkourScoreEventIdsAdded,
           },
         },
       });
@@ -526,8 +537,10 @@ class AuditLogService {
   }) async {
     try {
       await _firestore.collection('auditLog').add({
-        'action':
-            AuditLogAction.eventDuplicateCleared.toString().split('.').last,
+        'action': AuditLogAction.eventDuplicateCleared
+            .toString()
+            .split('.')
+            .last,
         'eventId': eventId,
         'userId': userId,
         'userName': userName,
@@ -546,15 +559,14 @@ class AuditLogService {
   }) async {
     try {
       await _firestore.collection('auditLog').add({
-        'action':
-            AuditLogAction.userModeratorChanged.toString().split('.').last,
+        'action': AuditLogAction.userModeratorChanged
+            .toString()
+            .split('.')
+            .last,
         'userId': userId,
         'userName': userName,
         'timestamp': FieldValue.serverTimestamp(),
-        'metadata': {
-          'targetUserId': targetUserId,
-          'isModerator': isModerator,
-        },
+        'metadata': {'targetUserId': targetUserId, 'isModerator': isModerator},
       });
     } catch (e) {
       debugPrint('Error logging user moderator change: $e');

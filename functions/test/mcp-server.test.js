@@ -63,7 +63,10 @@ function mockRes() {
 describe("createMcpHandler", () => {
   function createApi(overrides = {}) {
     return {
-      authenticateApiClient: jest.fn().mockResolvedValue({clientId: "c1"}),
+      authenticateApiClient: jest.fn().mockResolvedValue({
+        clientId: "c1",
+        grants: ["spots", "spot-lists"],
+      }),
       recordApiClientUsage: jest.fn().mockResolvedValue(undefined),
       searchSpotsForApi: jest.fn().mockResolvedValue({
         spots: [{id: "s1"}],
@@ -123,6 +126,40 @@ describe("createMcpHandler", () => {
       body: {jsonrpc: "2.0", id: 2, method: "tools/list"},
     }, res);
     expect(res.body.result.tools).toEqual(TOOLS);
+  });
+
+  it("lists and runs only granted tools", async () => {
+    const api = createApi({
+      authenticateApiClient: jest.fn().mockResolvedValue({
+        clientId: "c1",
+        grants: ["spots", "events"],
+      }),
+    });
+    const handler = createMcpHandler(api);
+    const listRes = mockRes();
+    await handler({
+      method: "POST",
+      headers: {},
+      body: {jsonrpc: "2.0", id: 1, method: "tools/list"},
+    }, listRes);
+    expect(listRes.body.result.tools.map((tool) => tool.name))
+        .toEqual(["search_spots", "get_spot"]);
+
+    const callRes = mockRes();
+    await handler({
+      method: "POST",
+      headers: {},
+      body: {
+        jsonrpc: "2.0",
+        id: 2,
+        method: "tools/call",
+        params: {name: "list_spot_list_spots", arguments: {listId: "l1"}},
+      },
+    }, callRes);
+    expect(callRes.body.result.isError).toBe(true);
+    expect(callRes.body.result.content[0].text).toContain("spot-lists");
+    expect(api.listSpotsForSpotList).not.toHaveBeenCalled();
+    expect(api.recordApiClientUsage).not.toHaveBeenCalled();
   });
 
   it("handles notifications with 202", async () => {

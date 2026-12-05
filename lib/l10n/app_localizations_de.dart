@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -339,12 +340,20 @@ class AppLocalizationsDe extends AppLocalizations {
       'Alerts in diesem Browser erhalten';
 
   @override
+  String get notificationsPushPromptListTitleDevice =>
+      'Alerts auf diesem Gerät erhalten';
+
+  @override
   String get notificationsPushPromptListBody =>
       'Erfahre von Aktivität in der Nähe, auch wenn du nicht in der App bist.';
 
   @override
   String get notificationsPushPromptTurnOnEmpty =>
       'Alerts für diesen Browser aktivieren';
+
+  @override
+  String get notificationsPushPromptTurnOnEmptyDevice =>
+      'Alerts für dieses Gerät aktivieren';
 
   @override
   String get notificationsPushPromptTurnOn => 'Aktivieren';
@@ -357,12 +366,24 @@ class AppLocalizationsDe extends AppLocalizations {
       'Push-Benachrichtigungen sind in diesem Browser blockiert';
 
   @override
+  String get notificationsPushPromptBlockedTitleDevice =>
+      'Push-Benachrichtigungen sind auf diesem Gerät blockiert';
+
+  @override
   String get notificationsPushPromptBlockedBody =>
       'Erlaube Benachrichtigungen für Parkour·Spot in den Browser-Einstellungen, um Alerts zu erhalten, wenn du nicht in der App bist.';
 
   @override
+  String get notificationsPushPromptBlockedBodyDevice =>
+      'Erlaube Benachrichtigungen für Parkour·Spot in den Geräteeinstellungen, um Alerts zu erhalten, wenn du nicht in der App bist.';
+
+  @override
   String get notificationsPushPromptEnabledSnackbar =>
       'Alerts sind in diesem Browser aktiv.';
+
+  @override
+  String get notificationsPushPromptEnabledSnackbarDevice =>
+      'Alerts sind auf diesem Gerät aktiv.';
 
   @override
   String get notificationsTimeUnknown => 'Kürzlich';
@@ -517,6 +538,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Meldungen bleiben in diesem Browser. Andere angemeldete Geräte behalten ihre eigene Einstellung.';
 
   @override
+  String get profileNotificationSettingsThisDeviceGroupHelperDevice =>
+      'Meldungen bleiben auf diesem Gerät. Andere angemeldete Geräte behalten ihre eigene Einstellung.';
+
+  @override
   String get profileNotificationSettingsEveryDeviceGroupTitle =>
       'Auf jedem Gerät';
 
@@ -533,6 +558,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Push-Benachrichtigungen werden in diesem Browser nicht unterstützt.';
 
   @override
+  String get profilePushNotificationsUnsupportedDevice =>
+      'Push-Benachrichtigungen werden auf diesem Gerät nicht unterstützt.';
+
+  @override
   String get profilePushNotificationsLoading =>
       'Push-Benachrichtigungsstatus für dieses Gerät wird geprüft…';
 
@@ -541,16 +570,32 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die Push-Berechtigung ist in den Browser-Einstellungen für diese Website blockiert.';
 
   @override
+  String get profilePushNotificationsPermissionDeniedDevice =>
+      'Die Push-Berechtigung ist in den Geräteeinstellungen für diese App blockiert.';
+
+  @override
   String get profilePushNotificationsPermissionNotDetermined =>
       'Aktiviere dies, um die Berechtigung anzufragen und diesen Browser anzumelden.';
+
+  @override
+  String get profilePushNotificationsPermissionNotDeterminedDevice =>
+      'Aktiviere dies, um die Berechtigung anzufragen und dieses Gerät anzumelden.';
 
   @override
   String get profilePushNotificationsEnabled =>
       'Dieser Browser ist angemeldet und kann Push-Benachrichtigungen erhalten.';
 
   @override
+  String get profilePushNotificationsEnabledDevice =>
+      'Dieses Gerät ist angemeldet und kann Push-Benachrichtigungen erhalten.';
+
+  @override
   String get profilePushNotificationsPermissionGrantedButOff =>
       'Die Berechtigung ist erteilt, aber dieser Browser ist derzeit abgemeldet.';
+
+  @override
+  String get profilePushNotificationsPermissionGrantedButOffDevice =>
+      'Die Berechtigung ist erteilt, aber dieses Gerät ist derzeit abgemeldet.';
 
   @override
   String get profilePushNotificationsUnknown =>
@@ -561,12 +606,20 @@ class AppLocalizationsDe extends AppLocalizations {
       'Push-Benachrichtigungen konnten in diesem Browser nicht aktualisiert werden. Bitte erneut versuchen.';
 
   @override
+  String get profilePushNotificationsErrorDevice =>
+      'Push-Benachrichtigungen konnten auf diesem Gerät nicht aktualisiert werden. Bitte erneut versuchen.';
+
+  @override
   String get profilePushNotificationsDisableTitle =>
       'Push-Benachrichtigungen ausschalten?';
 
   @override
   String get profilePushNotificationsDisableMessage =>
       'Auf diesem Browser erhältst du keine Banner mehr. Benachrichtigungen in der App erscheinen weiterhin.';
+
+  @override
+  String get profilePushNotificationsDisableMessageDevice =>
+      'Auf diesem Gerät erhältst du keine Banner mehr. Benachrichtigungen in der App erscheinen weiterhin.';
 
   @override
   String get profilePushNotificationsDisableConfirm => 'Ausschalten';
@@ -635,6 +688,21 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get profileTrainingPlanCheckInReminderSubtitle =>
       'Erhalte eine Erinnerung, wenn dein geplantes Zeitfenster begonnen hat und du an diesem Spot noch nicht eingecheckt bist.';
+
+  @override
+  String get profileNotificationSettingsEmailGroupTitle => 'E-Mail';
+
+  @override
+  String profileNotificationSettingsEmailGroupHelper(String email) {
+    return 'Geht an $email.';
+  }
+
+  @override
+  String get profileEmailNewsletterTitle => 'Newsletter-E-Mails';
+
+  @override
+  String get profileEmailNewsletterSubtitle =>
+      'Ab und zu, etwa dein Jahresrückblick. Kein Spam, und du kannst sie jederzeit abbestellen.';
 
   @override
   String get profileLocationAlertsSavedLocationsTitle =>
@@ -730,6 +798,42 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get profileContactUs => 'Kontakt';
+
+  @override
+  String get entityNotFoundShrineRip => 'RIP';
+
+  @override
+  String get entityNotFoundShrineName => 'Vauxhall Maze';
+
+  @override
+  String get entityNotFoundShrineMeta => 'London · abgerissen 2015';
+
+  @override
+  String get entityNotFoundShrineAlt =>
+      'Betonvorsprünge und Mauern des ehemaligen Vauxhall Maze Spots in London, 2015 abgerissen.';
+
+  @override
+  String get entityNotFoundLede =>
+      'Dieser Link ist auf Parkour·Spot nicht vorhanden—oder war es nie. Erkunde weiter von hier.';
+
+  @override
+  String get entityNotFoundContactPrefix => 'Wenn das falsch wirkt, ';
+
+  @override
+  String get entityNotFoundContactLink => 'kontaktiere uns';
+
+  @override
+  String get entityNotFoundEventShrineRip => 'RIP';
+
+  @override
+  String get entityNotFoundEventShrineName => '4 The Love of Movement';
+
+  @override
+  String get entityNotFoundEventShrineMeta => '4TLOM · zuletzt 2023';
+
+  @override
+  String get entityNotFoundEventShrineAlt =>
+      'Vorschaubild von 4 The Love of Movement, einem Parkour-Event, das zuletzt 2023 stattfand.';
 
   @override
   String get profileReportIssue => 'Problem melden';
@@ -1043,10 +1147,6 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get exploreCurrentLocationSnackbar =>
-      'Das ist dein aktueller Standort';
-
-  @override
   String get exploreCloseTooltip => 'Schließen';
 
   @override
@@ -1118,6 +1218,10 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get exploreCenterOnMyLocation => 'Auf meinen Standort zentrieren';
+
+  @override
+  String get mapResetOrientation =>
+      'Karte nach Norden ausrichten und Neigung zurücksetzen';
 
   @override
   String get exploreFiltersDialogTitle => 'Filter';
@@ -3298,6 +3402,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Wir melden uns nur wegen dieses Vorschlags.';
 
   @override
+  String get spotDetailSuggestEditYoutubeHint =>
+      'Schlage ein oder mehrere YouTube-Videos für diesen Spot vor. Gib Video-IDs oder URLs ein (z. B. dQw4w9WgXcQ oder https://www.youtube.com/watch?v=dQw4w9WgXcQ). Zum Sortieren ziehen.';
+
+  @override
   String get spotDetailMustBeLoggedInToRate =>
       'Zum Bewerten von Spots musst du angemeldet sein';
 
@@ -4330,6 +4438,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get publicProfilePublicSpotLists => 'Öffentliche Spot-Listen';
 
   @override
+  String get publicProfilePublicSpotListsEmpty =>
+      'Listen, die du öffentlich machst, erscheinen hier für alle, die dein Profil besuchen – ebenso die Spots, die du hinzugefügt oder bewertet hast, wenn du sie teilen möchtest.';
+
+  @override
   String get publicProfileManageLists => 'Listen verwalten';
 
   @override
@@ -4427,10 +4539,261 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get publicProfileStatsSpots => 'Spots';
+  String get yearReviewPageTitle => 'Jahresrückblick';
 
   @override
-  String get publicProfileStatsRatings => 'Bewertungen';
+  String get yearReviewCardLoading => 'Die Karte wird erstellt…';
+
+  @override
+  String get yearReviewAboutTitle => 'Eine Karte von Leuten, die trainieren';
+
+  @override
+  String yearReviewAboutBody(String name) {
+    return 'Parkour·Spot ist eine freie, offene Karte mit Parkour-Spots auf der ganzen Welt. Jeder Spot, jedes Foto und jede Bewertung darauf kommt von Leuten wie $name. Füg die Orte hinzu, an denen du trainierst, damit andere sie auch finden.';
+  }
+
+  @override
+  String get yearReviewAddSpot => 'Einen Spot hinzufügen';
+
+  @override
+  String yearReviewOwnCardHint(String year) {
+    return 'Trag bis zum 31. Dezember etwas bei und du bekommst deine eigene $year-Karte.';
+  }
+
+  @override
+  String get yearReviewIsThisYou => 'Bist du das? Anmelden';
+
+  @override
+  String get yearReviewShareStory => 'In deiner Story teilen';
+
+  @override
+  String get yearReviewShareSquare => 'Quadratisches Bild teilen';
+
+  @override
+  String get yearReviewCopyLink => 'Link kopieren';
+
+  @override
+  String get yearReviewLinkCopied => 'Link kopiert';
+
+  @override
+  String get yearReviewImageSaved => 'Bild in deinen Downloads gespeichert';
+
+  @override
+  String get yearReviewImageFailed =>
+      'Das Bild konnte nicht geladen werden. Versuche es gleich noch einmal.';
+
+  @override
+  String get yearReviewOpenMap => 'Karte öffnen';
+
+  @override
+  String yearReviewSeeProfile(String name) {
+    return 'Profil von $name ansehen';
+  }
+
+  @override
+  String yearReviewSpotsTitle(String year) {
+    return 'Spots aus $year';
+  }
+
+  @override
+  String yearReviewMoreSpots(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Und $count weitere Spots',
+      one: 'Und 1 weiterer Spot',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get yearReviewSoFarNote =>
+      'Diese Zahlen werden bis zum 31. Dezember aktualisiert. Trag bis dahin einen Spot ein, dann erscheint er auf deiner Karte.';
+
+  @override
+  String get yearReviewNotFoundTitle => 'Kein Jahresrückblick gefunden';
+
+  @override
+  String yearReviewNotFoundBody(String year) {
+    return 'Dieses Profil ist privat oder hat keine Beiträge aus $year.';
+  }
+
+  @override
+  String get yearReviewLoadError =>
+      'Der Jahresrückblick konnte nicht geladen werden. Prüf deine Verbindung und versuch es noch einmal.';
+
+  @override
+  String get yearReviewRetry => 'Erneut versuchen';
+
+  @override
+  String get yearReviewKindSpotAdded => 'Hinzugefügt';
+
+  @override
+  String get yearReviewKindPhotosAdded => 'Fotos hinzugefügt';
+
+  @override
+  String get yearReviewKindSpotImproved => 'Verbessert';
+
+  @override
+  String get yearReviewKindCheckIn => 'Hier trainiert';
+
+  @override
+  String get yearReviewKindRated => 'Bewertet';
+
+  @override
+  String yearReviewBannerOwnTitle(String year) {
+    return 'Dein $year auf Parkour·Spot';
+  }
+
+  @override
+  String get yearReviewBannerOwnBody =>
+      'Sieh dir die Spots an, die du dieses Jahr mitgestaltet hast, und teile sie.';
+
+  @override
+  String yearReviewBannerOtherTitle(String name, String year) {
+    return 'Jahresrückblick $year von $name';
+  }
+
+  @override
+  String get yearReviewAboutBodyNoName =>
+      'Parkour·Spot ist eine freie, offene Karte mit Parkour-Spots auf der ganzen Welt. Jeder Spot, jedes Foto und jede Bewertung darauf kommt von Leuten, die trainieren, wie der Person hinter dieser Karte. Füg die Orte hinzu, an denen du trainierst, damit andere sie auch finden.';
+
+  @override
+  String get yearReviewSeeProfileNoName => 'Profil ansehen';
+
+  @override
+  String get yearReviewShareThisCard => 'Diese Karte teilen';
+
+  @override
+  String yearReviewOwnThanks(String year) {
+    return 'Danke, dass du $year die Karte mitgestaltet hast';
+  }
+
+  @override
+  String get yearReviewOwnPrivateTitle => 'Dein Jahr ist privat';
+
+  @override
+  String yearReviewOwnPrivateBody(String year) {
+    return 'Dein Profil ist privat, darum hat dein $year keine öffentliche Seite und keine Karte. Mach dein Profil in den Einstellungen öffentlich, um eine zum Teilen zu bekommen.';
+  }
+
+  @override
+  String get yearReviewOpenSettings => 'Einstellungen öffnen';
+
+  @override
+  String yearReviewCardImageLabel(String sentence) {
+    return 'Jahresrückblick: $sentence';
+  }
+
+  @override
+  String get profileContributionsTitle => 'Beiträge';
+
+  @override
+  String get profileContributionsGroupMap => 'Die Karte aufbauen';
+
+  @override
+  String get profileContributionsGroupPeople => 'Leute zusammenbringen';
+
+  @override
+  String get profileContributionsGroupGuide => 'Anderen weiterhelfen';
+
+  @override
+  String profileContributionsSpotsAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Spots hinzugefügt',
+      one: 'Spot hinzugefügt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String profileContributionsSpotsImproved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Spots verbessert',
+      one: 'Spot verbessert',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String profileContributionsPhotosAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Fotos hinzugefügt',
+      one: 'Foto hinzugefügt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String profileContributionsEventsCreated(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Events erstellt',
+      one: 'Event erstellt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String profileContributionsEventsImproved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Events verbessert',
+      one: 'Event verbessert',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String profileContributionsCheckIns(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Check-ins',
+      one: 'Check-in',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String profileContributionsRatings(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Spots bewertet',
+      one: 'Spot bewertet',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String profileContributionsLists(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Listen geteilt',
+      one: 'Liste geteilt',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get profileContributionsEmptyTitle => 'Hier erscheinen deine Beiträge';
+
+  @override
+  String get profileContributionsEmptyBody =>
+      'Füge einen Spot hinzu, teile ein Foto oder bewerte einen Spot, an dem du trainierst. Alles, was du beiträgst, hilft anderen, gute Trainingsorte zu finden.';
+
+  @override
+  String get profileContributionsEmptyAction => 'Spot hinzufügen';
 
   @override
   String get publicProfileSettingsTitle => 'Profileinstellungen';
@@ -4536,6 +4899,40 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get publicProfileInstagramUpdateFailed =>
       'Instagram-Link konnte nicht aktualisiert werden';
+
+  @override
+  String get publicProfileBioLabel => 'Bio';
+
+  @override
+  String get publicProfileBioFieldHint =>
+      'What do you train, where do you explore?';
+
+  @override
+  String publicProfileBioHelper(int maxLength) {
+    return 'Up to $maxLength characters';
+  }
+
+  @override
+  String get publicProfileNoBioSet => 'No bio yet';
+
+  @override
+  String get publicProfileBioEmptyTitle => 'Introduce yourself';
+
+  @override
+  String get publicProfileBioEmptySubtitle =>
+      'Share your style, home spots, or what you\'re working on.';
+
+  @override
+  String get publicProfileBioAddAction => 'Write bio';
+
+  @override
+  String get publicProfileBioRemoved => 'Bio removed';
+
+  @override
+  String get publicProfileBioUpdated => 'Bio updated successfully';
+
+  @override
+  String get publicProfileBioUpdateFailed => 'Failed to update bio';
 
   @override
   String get publicProfilePrivacyTitle => 'Privatsphäre';
@@ -4950,6 +5347,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get eventDetailMarkDuplicateWebsite => 'Website';
 
   @override
+  String get eventDetailMarkDuplicateParkourScoreIds => 'ParkourScore-IDs';
+
+  @override
   String get eventDetailMarkDuplicateSuccess => 'Event als Duplikat markiert.';
 
   @override
@@ -5012,6 +5412,17 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String eventDuplicateChangesPhotosValue(int count) {
     return '$count Fotos';
+  }
+
+  @override
+  String eventDuplicateChangesParkourScoreIdsValue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ParkourScore-IDs',
+      one: '1 ParkourScore-ID',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5443,6 +5854,23 @@ class AppLocalizationsDe extends AppLocalizations {
   String get editSpotYoutubeThumbnailSemanticLabel => 'YouTube-Vorschaubild';
 
   @override
+  String get editSuggestionYoutubeEffectHint =>
+      'Wenn du zustimmst, wird der YouTube-Link zu diesem Spot hinzugefügt und das Video-Vorschaubild zu den Fotos.';
+
+  @override
+  String get editSuggestionYoutubeToAddHeading => 'Videos zum Hinzufügen';
+
+  @override
+  String get editSuggestionYoutubeExistingHeading => 'Bereits auf diesem Spot';
+
+  @override
+  String get editSuggestionYoutubeOutcomes =>
+      'Fügt Video-Link und Spot-Vorschaubild hinzu';
+
+  @override
+  String get editSuggestionYoutubeOpenLink => 'Auf YouTube öffnen';
+
+  @override
   String get auditLogCategorySpotSyncs => 'Spot syncs';
 
   @override
@@ -5465,4 +5893,82 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get auditLogViewSyncRun => 'View sync run';
+
+  @override
+  String get splashSloganStartTogether =>
+      'Für die, die zusammen starten und zusammen ankommen';
+
+  @override
+  String get splashSloganLeaveSpotBetter =>
+      'Für die, die ihren Spot besser hinterlassen, als sie ihn vorgefunden haben';
+
+  @override
+  String get splashSloganStrongToBeUseful =>
+      'Für die, die stark sind, um nützlich zu sein';
+
+  @override
+  String get splashSloganTrainToLast =>
+      'Für die, die trainieren, um zu bleiben';
+
+  @override
+  String get splashSloganStrongBodyStrongMind =>
+      'Für die, die einen starken Körper und einen starken Geist trainieren';
+
+  @override
+  String get splashSloganObstaclesIntoPaths =>
+      'Für die, die Hindernisse in Wege verwandeln';
+
+  @override
+  String get legalPrivacyPolicy => 'Datenschutzerklärung';
+
+  @override
+  String get legalPrivacyPolicyLink => 'Datenschutzerklärung';
+
+  @override
+  String legalSignInNotice(String terms, String policy) {
+    return 'Wenn du fortfährst, akzeptierst du unsere $terms und unsere $policy.';
+  }
+
+  @override
+  String get legalTermsOfUse => 'Nutzungsbedingungen';
+
+  @override
+  String get legalTermsOfUseLink => 'Nutzungsbedingungen';
+
+  @override
+  String get settingsTermsOfUseSubtitle =>
+      'Die Regeln für die Nutzung von Parkour·Spot';
+
+  @override
+  String get settingsPrivacyCardTitle =>
+      'Bedingungen, Datenschutz und deine Daten';
+
+  @override
+  String get settingsPrivacyPolicySubtitle =>
+      'Was wir erfassen und wer es sehen kann';
+
+  @override
+  String get settingsDeleteAccountTitle => 'Konto löschen';
+
+  @override
+  String get settingsDeleteAccountSubtitle =>
+      'So löschst du dein Konto und deine Daten';
+
+  @override
+  String get parkourScoreCardUpcoming =>
+      'Die Wertungen gibt es live auf ParkourScore';
+
+  @override
+  String get parkourScoreCardLive => 'Live-Wertungen auf ParkourScore ansehen';
+
+  @override
+  String get parkourScoreCardFinished => 'Ergebnisse auf ParkourScore ansehen';
+
+  @override
+  String get parkourScoreLiveLabel => 'Live';
+
+  @override
+  String parkourScoreCompetitionLabel(int number) {
+    return 'Wettkampf $number';
+  }
 }

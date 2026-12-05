@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/spot_list.dart';
@@ -58,10 +58,7 @@ class SpotListVisibilitySelector extends StatelessWidget {
                 excluding: visibility != value,
                 child: Opacity(
                   opacity: visibility == value ? 1 : 0,
-                  child: Text(
-                    visibility.localizedHelp(l10n),
-                    style: helpStyle,
-                  ),
+                  child: Text(visibility.localizedHelp(l10n), style: helpStyle),
                 ),
               ),
           ],

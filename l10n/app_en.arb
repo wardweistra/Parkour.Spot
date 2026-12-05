@@ -163,30 +163,42 @@
   "@eventInterestPeopleSubtitle": {
     "description": "Dialog subtitle with Going and Interested counts",
     "placeholders": {
-      "going": {"type": "int"},
-      "interested": {"type": "int"}
+      "going": {
+        "type": "int"
+      },
+      "interested": {
+        "type": "int"
+      }
     }
   },
   "eventInterestPeopleSubtitlePast": "{going} attended · {interested} interested",
   "@eventInterestPeopleSubtitlePast": {
     "description": "Past-event dialog subtitle with Attended and Interested counts",
     "placeholders": {
-      "going": {"type": "int"},
-      "interested": {"type": "int"}
+      "going": {
+        "type": "int"
+      },
+      "interested": {
+        "type": "int"
+      }
     }
   },
   "eventInterestPeopleStripLabel": "{count, plural, one{1 person · see who's coming} other{{count} people · see who's coming}}",
   "@eventInterestPeopleStripLabel": {
     "description": "Event detail presence strip copy for upcoming events",
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "eventInterestPeopleStripLabelPast": "{count, plural, one{1 person · see who was there} other{{count} people · see who was there}}",
   "@eventInterestPeopleStripLabelPast": {
     "description": "Event detail presence strip copy for past events",
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "eventInterestPeopleViewAll": "View all",
@@ -395,6 +407,10 @@
   "@notificationsPushPromptListTitle": {
     "description": "Inbox list callout title when this browser is not subscribed to push"
   },
+  "notificationsPushPromptListTitleDevice": "Get alerts on this device",
+  "@notificationsPushPromptListTitleDevice": {
+    "description": "Native app variant (this device instead of this browser). Inbox list callout title when this browser is not subscribed to push"
+  },
   "notificationsPushPromptListBody": "Hear about nearby activity even when you're not in the app.",
   "@notificationsPushPromptListBody": {
     "description": "Inbox list callout body when this browser is not subscribed to push"
@@ -402,6 +418,10 @@
   "notificationsPushPromptTurnOnEmpty": "Turn on alerts for this browser",
   "@notificationsPushPromptTurnOnEmpty": {
     "description": "Empty inbox primary CTA to subscribe this browser to push"
+  },
+  "notificationsPushPromptTurnOnEmptyDevice": "Turn on alerts for this device",
+  "@notificationsPushPromptTurnOnEmptyDevice": {
+    "description": "Native app variant (this device instead of this browser). Empty inbox primary CTA to subscribe this browser to push"
   },
   "notificationsPushPromptTurnOn": "Turn on",
   "@notificationsPushPromptTurnOn": {
@@ -415,13 +435,25 @@
   "@notificationsPushPromptBlockedTitle": {
     "description": "Inbox prompt title when the browser has denied notification permission"
   },
+  "notificationsPushPromptBlockedTitleDevice": "Push notifications are blocked on this device",
+  "@notificationsPushPromptBlockedTitleDevice": {
+    "description": "Native app variant (this device instead of this browser). Inbox prompt title when the browser has denied notification permission"
+  },
   "notificationsPushPromptBlockedBody": "Allow notifications for Parkour·Spot in your browser settings to get alerts when you're not in the app.",
   "@notificationsPushPromptBlockedBody": {
     "description": "Inbox prompt body when the browser has denied notification permission"
   },
+  "notificationsPushPromptBlockedBodyDevice": "Allow notifications for Parkour·Spot in your device settings to get alerts when you're not in the app.",
+  "@notificationsPushPromptBlockedBodyDevice": {
+    "description": "Native app variant (this device instead of this browser). Inbox prompt body when the browser has denied notification permission"
+  },
   "notificationsPushPromptEnabledSnackbar": "Alerts are on for this browser.",
   "@notificationsPushPromptEnabledSnackbar": {
     "description": "Snack bar after push is successfully enabled from the notifications inbox"
+  },
+  "notificationsPushPromptEnabledSnackbarDevice": "Alerts are on for this device.",
+  "@notificationsPushPromptEnabledSnackbarDevice": {
+    "description": "Native app variant (this device instead of this browser). Snack bar after push is successfully enabled from the notifications inbox"
   },
   "notificationsTimeUnknown": "Recently",
   "@notificationsTimeUnknown": {
@@ -456,8 +488,12 @@
   "@notificationSpotListInviteTitle": {
     "description": "Inbox title when someone invites you to a spot list",
     "placeholders": {
-      "actorName": {"type": "String"},
-      "listName": {"type": "String"}
+      "actorName": {
+        "type": "String"
+      },
+      "listName": {
+        "type": "String"
+      }
     }
   },
   "notificationSpotListInviteBody": "Accept to get access, or decline to dismiss the invite.",
@@ -492,14 +528,18 @@
   "@notificationSpotListInviteAcceptedTitle": {
     "description": "Inbox title when an invitee accepts a spot list invite",
     "placeholders": {
-      "actorName": {"type": "String"}
+      "actorName": {
+        "type": "String"
+      }
     }
   },
   "notificationSpotListInviteAcceptedBody": "They can now access {listName}.",
   "@notificationSpotListInviteAcceptedBody": {
     "description": "Inbox body when an invitee accepts a spot list invite",
     "placeholders": {
-      "listName": {"type": "String"}
+      "listName": {
+        "type": "String"
+      }
     }
   },
   "notificationNearbyNewSpotTitle": "New spot nearby: {spotName}",
@@ -630,6 +670,10 @@
   "@profileNotificationSettingsThisDeviceGroupHelper": {
     "description": "Account settings: explains that push subscription does not sync across devices"
   },
+  "profileNotificationSettingsThisDeviceGroupHelperDevice": "Alerts stay on this device. Other signed-in devices keep their own setting.",
+  "@profileNotificationSettingsThisDeviceGroupHelperDevice": {
+    "description": "Native app variant (this device instead of this browser). Account settings: explains that push subscription does not sync across devices"
+  },
   "profileNotificationSettingsEveryDeviceGroupTitle": "On every device",
   "@profileNotificationSettingsEveryDeviceGroupTitle": {
     "description": "Account settings: heading for account-wide notification preference toggles"
@@ -646,6 +690,10 @@
   "@profilePushNotificationsUnsupported": {
     "description": "Account settings: status text when push API/FCM is unavailable"
   },
+  "profilePushNotificationsUnsupportedDevice": "Push notifications are not supported on this device.",
+  "@profilePushNotificationsUnsupportedDevice": {
+    "description": "Native app variant (this device instead of this browser). Account settings: status text when push API/FCM is unavailable"
+  },
   "profilePushNotificationsLoading": "Checking push notification status for this device...",
   "@profilePushNotificationsLoading": {
     "description": "Account settings: temporary status while push subscription state is loading"
@@ -654,17 +702,33 @@
   "@profilePushNotificationsPermissionDenied": {
     "description": "Account settings: status text when browser notification permission is denied"
   },
+  "profilePushNotificationsPermissionDeniedDevice": "Push permission is blocked in your device settings for this app.",
+  "@profilePushNotificationsPermissionDeniedDevice": {
+    "description": "Native app variant (this device instead of this browser). Account settings: status text when browser notification permission is denied"
+  },
   "profilePushNotificationsPermissionNotDetermined": "Turn this on to ask for permission and subscribe this browser.",
   "@profilePushNotificationsPermissionNotDetermined": {
     "description": "Account settings: status text before permission has been requested"
+  },
+  "profilePushNotificationsPermissionNotDeterminedDevice": "Turn this on to ask for permission and subscribe this device.",
+  "@profilePushNotificationsPermissionNotDeterminedDevice": {
+    "description": "Native app variant (this device instead of this browser). Account settings: status text before permission has been requested"
   },
   "profilePushNotificationsEnabled": "This browser is subscribed and can receive push alerts.",
   "@profilePushNotificationsEnabled": {
     "description": "Account settings: status text when current device is subscribed"
   },
+  "profilePushNotificationsEnabledDevice": "This device is subscribed and can receive push alerts.",
+  "@profilePushNotificationsEnabledDevice": {
+    "description": "Native app variant (this device instead of this browser). Account settings: status text when current device is subscribed"
+  },
   "profilePushNotificationsPermissionGrantedButOff": "Permission is granted, but this browser is currently unsubscribed.",
   "@profilePushNotificationsPermissionGrantedButOff": {
     "description": "Account settings: status text when permission is granted but no active token/subscription"
+  },
+  "profilePushNotificationsPermissionGrantedButOffDevice": "Permission is granted, but this device is currently unsubscribed.",
+  "@profilePushNotificationsPermissionGrantedButOffDevice": {
+    "description": "Native app variant (this device instead of this browser). Account settings: status text when permission is granted but no active token/subscription"
   },
   "profilePushNotificationsUnknown": "Push status is currently unavailable. Try again shortly.",
   "@profilePushNotificationsUnknown": {
@@ -674,6 +738,10 @@
   "@profilePushNotificationsError": {
     "description": "Account settings: generic error shown under push subscription toggle"
   },
+  "profilePushNotificationsErrorDevice": "We couldn't update push notifications on this device. Please try again.",
+  "@profilePushNotificationsErrorDevice": {
+    "description": "Native app variant (this device instead of this browser). Account settings: generic error shown under push subscription toggle"
+  },
   "profilePushNotificationsDisableTitle": "Turn off push notifications?",
   "@profilePushNotificationsDisableTitle": {
     "description": "Confirm dialog title when turning off this-browser push"
@@ -681,6 +749,10 @@
   "profilePushNotificationsDisableMessage": "You'll stop getting banners on this browser. In-app notifications will still appear.",
   "@profilePushNotificationsDisableMessage": {
     "description": "Confirm dialog body when turning off this-browser push"
+  },
+  "profilePushNotificationsDisableMessageDevice": "You'll stop getting banners on this device. In-app notifications will still appear.",
+  "@profilePushNotificationsDisableMessageDevice": {
+    "description": "Native app variant (this device instead of this browser). Confirm dialog body when turning off this-browser push"
   },
   "profilePushNotificationsDisableConfirm": "Turn off",
   "@profilePushNotificationsDisableConfirm": {
@@ -754,6 +826,27 @@
   "profileTrainingPlanCheckInReminderSubtitle": "Get a reminder when your planned session has started and you haven’t checked in at that spot yet.",
   "@profileTrainingPlanCheckInReminderSubtitle": {
     "description": "Account settings: explains planned-session check-in reminder opt-in"
+  },
+  "profileNotificationSettingsEmailGroupTitle": "Email",
+  "@profileNotificationSettingsEmailGroupTitle": {
+    "description": "Account settings: group title for email preferences"
+  },
+  "profileNotificationSettingsEmailGroupHelper": "Sent to {email}.",
+  "@profileNotificationSettingsEmailGroupHelper": {
+    "description": "Account settings: names the address email goes to",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "profileEmailNewsletterTitle": "Newsletter emails",
+  "@profileEmailNewsletterTitle": {
+    "description": "Account settings: newsletter email opt-out toggle title"
+  },
+  "profileEmailNewsletterSubtitle": "Now and then, like your yearly review. No spam, and you can stop any time.",
+  "@profileEmailNewsletterSubtitle": {
+    "description": "Account settings: explains what newsletter emails are"
   },
   "profileLocationAlertsSavedLocationsTitle": "Locations of interest",
   "@profileLocationAlertsSavedLocationsTitle": {
@@ -876,6 +969,50 @@
   "profileContactUs": "Contact us",
   "@profileContactUs": {
     "description": "About section: email button"
+  },
+  "entityNotFoundShrineRip": "RIP",
+  "@entityNotFoundShrineRip": {
+    "description": "Memorial plaque mark on entity not-found shrine"
+  },
+  "entityNotFoundShrineName": "Vauxhall Maze",
+  "@entityNotFoundShrineName": {
+    "description": "Memorial plaque name for Vauxhall Maze shrine"
+  },
+  "entityNotFoundShrineMeta": "London · demolished 2015",
+  "@entityNotFoundShrineMeta": {
+    "description": "Memorial plaque meta for Vauxhall Maze shrine"
+  },
+  "entityNotFoundShrineAlt": "Concrete ledges and walls of the former Vauxhall Maze spot in London, demolished in 2015.",
+  "@entityNotFoundShrineAlt": {
+    "description": "Accessibility label for Vauxhall Maze shrine photo"
+  },
+  "entityNotFoundLede": "That link isn’t on Parkour·Spot—or never was. Keep exploring from here.",
+  "@entityNotFoundLede": {
+    "description": "Shared lede under entity-specific not-found titles"
+  },
+  "entityNotFoundContactPrefix": "If this looks wrong, ",
+  "@entityNotFoundContactPrefix": {
+    "description": "Prefix before contact link on entity not-found views"
+  },
+  "entityNotFoundContactLink": "contact us",
+  "@entityNotFoundContactLink": {
+    "description": "Inline contact link label on entity not-found views"
+  },
+  "entityNotFoundEventShrineRip": "RIP",
+  "@entityNotFoundEventShrineRip": {
+    "description": "Memorial plaque mark on event not-found shrine"
+  },
+  "entityNotFoundEventShrineName": "4 The Love of Movement",
+  "@entityNotFoundEventShrineName": {
+    "description": "Memorial plaque name for 4TLOM event shrine"
+  },
+  "entityNotFoundEventShrineMeta": "4TLOM · last held 2023",
+  "@entityNotFoundEventShrineMeta": {
+    "description": "Memorial plaque meta for 4TLOM event shrine"
+  },
+  "entityNotFoundEventShrineAlt": "Thumbnail from 4 The Love of Movement, a parkour event last organized in 2023.",
+  "@entityNotFoundEventShrineAlt": {
+    "description": "Accessibility label for 4TLOM shrine image"
   },
   "profileReportIssue": "Report an issue",
   "@profileReportIssue": {
@@ -1297,10 +1434,6 @@
       }
     }
   },
-  "exploreCurrentLocationSnackbar": "This is your current location",
-  "@exploreCurrentLocationSnackbar": {
-    "description": "Shown when centering map on user location"
-  },
   "exploreCloseTooltip": "Close",
   "@exploreCloseTooltip": {
     "description": "Close button tooltip"
@@ -1392,6 +1525,10 @@
   "exploreCenterOnMyLocation": "Center on my location",
   "@exploreCenterOnMyLocation": {
     "description": "FAB tooltip for my location"
+  },
+  "mapResetOrientation": "Reset map to north and flat",
+  "@mapResetOrientation": {
+    "description": "FAB tooltip: turn the map back to north-up and remove its tilt"
   },
   "exploreFiltersDialogTitle": "Filters",
   "@exploreFiltersDialogTitle": {
@@ -2597,36 +2734,56 @@
   "adminResizedImagesSummaryNone": "No resize: {images} images · {entities} spots/events",
   "@adminResizedImagesSummaryNone": {
     "placeholders": {
-      "images": {"type": "int"},
-      "entities": {"type": "int"}
+      "images": {
+        "type": "int"
+      },
+      "entities": {
+        "type": "int"
+      }
     }
   },
   "adminResizedImagesSummaryOnly630": "Only 1200×630: {images} images · {entities} spots/events",
   "@adminResizedImagesSummaryOnly630": {
     "placeholders": {
-      "images": {"type": "int"},
-      "entities": {"type": "int"}
+      "images": {
+        "type": "int"
+      },
+      "entities": {
+        "type": "int"
+      }
     }
   },
   "adminResizedImagesSummaryHas1200": "Has 1200×1200: {images} images · {entities} spots/events",
   "@adminResizedImagesSummaryHas1200": {
     "placeholders": {
-      "images": {"type": "int"},
-      "entities": {"type": "int"}
+      "images": {
+        "type": "int"
+      },
+      "entities": {
+        "type": "int"
+      }
     }
   },
   "adminResizedImagesBreakdownSpots": "Spots: {images} images · {entities} places",
   "@adminResizedImagesBreakdownSpots": {
     "placeholders": {
-      "images": {"type": "int"},
-      "entities": {"type": "int"}
+      "images": {
+        "type": "int"
+      },
+      "entities": {
+        "type": "int"
+      }
     }
   },
   "adminResizedImagesBreakdownEvents": "Events: {images} images · {entities} events",
   "@adminResizedImagesBreakdownEvents": {
     "placeholders": {
-      "images": {"type": "int"},
-      "entities": {"type": "int"}
+      "images": {
+        "type": "int"
+      },
+      "entities": {
+        "type": "int"
+      }
     }
   },
   "adminResizedImagesEmptyNone": "Every spot and event image has at least one resized version.",
@@ -2638,13 +2795,17 @@
   "adminResizedImagesMissingCount": "{count, plural, one{1 image with no resized version} other{{count} images with no resized version}}",
   "@adminResizedImagesMissingCount": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "adminResizedImagesOnly630Count": "{count, plural, one{1 image with 1200×630 only} other{{count} images with 1200×630 only}}",
   "@adminResizedImagesOnly630Count": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "adminResizedImagesViewSpot": "View spot",
@@ -2653,13 +2814,17 @@
   "adminResizedImagesAndMore": "… and {count} more",
   "@adminResizedImagesAndMore": {
     "placeholders": {
-      "count": {"type": "int"}
+      "count": {
+        "type": "int"
+      }
     }
   },
   "adminResizedImagesCheckFailed": "Failed to check: {error}",
   "@adminResizedImagesCheckFailed": {
     "placeholders": {
-      "error": {"type": "String"}
+      "error": {
+        "type": "String"
+      }
     }
   },
   "spotDetailExternalSourceCannotEdit": "Spots from external sources cannot be edited. Please create a native spot first using “Mark as Duplicate” → “Create Native Spot”.",
@@ -3110,6 +3275,10 @@
   "spotDetailFieldDescriptionHint": "Spot description",
   "spotDetailFieldSpotAttributes": "Spot attributes",
   "spotDetailSuggestEditEmailHelper": "We will contact you only about this suggestion.",
+  "spotDetailSuggestEditYoutubeHint": "Suggest one or more YouTube videos to add to this spot. Enter video IDs or URLs (e.g., dQw4w9WgXcQ or https://www.youtube.com/watch?v=dQw4w9WgXcQ). Drag to reorder.",
+  "@spotDetailSuggestEditYoutubeHint": {
+    "description": "Hint under YouTube links in Suggest an edit"
+  },
   "spotDetailMustBeLoggedInToRate": "You must be logged in to rate spots",
   "spotDetailRatingSubmitted": "{count, plural, one{Rating 1 star submitted!} other{Rating {count} stars submitted!}}",
   "@spotDetailRatingSubmitted": {
@@ -3630,14 +3799,18 @@
   "@spotListsHubSharedPending": {
     "description": "Subtitle for a pending shared list invite",
     "placeholders": {
-      "role": {"type": "String"}
+      "role": {
+        "type": "String"
+      }
     }
   },
   "spotListsHubSharedAccepted": "Shared · {role}",
   "@spotListsHubSharedAccepted": {
     "description": "Subtitle for an accepted shared list",
     "placeholders": {
-      "role": {"type": "String"}
+      "role": {
+        "type": "String"
+      }
     }
   },
   "spotListAccessTitle": "Access",
@@ -3748,7 +3921,9 @@
   "@spotListAccessYourAccess": {
     "description": "Invitee access sheet accepted state",
     "placeholders": {
-      "role": {"type": "String"}
+      "role": {
+        "type": "String"
+      }
     }
   },
   "featuredSpotListsSectionTitle": "Featured spot lists",
@@ -4184,6 +4359,10 @@
   "@publicProfilePublicSpotLists": {
     "description": "Card title for public lists on a user profile"
   },
+  "publicProfilePublicSpotListsEmpty": "Lists you make public show up here for anyone visiting your profile, and so do the spots you added or rated if you choose to share them.",
+  "@publicProfilePublicSpotListsEmpty": {
+    "description": "Own profile, no public lists yet: what the Public spot lists section will show"
+  },
   "publicProfileManageLists": "Manage lists",
   "@publicProfileManageLists": {
     "description": "Link from own public profile to the My spots hub"
@@ -4313,13 +4492,317 @@
       }
     }
   },
-  "publicProfileStatsSpots": "Spots",
-  "@publicProfileStatsSpots": {
-    "description": "Stats label for spots created"
+  "yearReviewPageTitle": "Year in review",
+  "@yearReviewPageTitle": {
+    "description": "Year review page: app bar title"
   },
-  "publicProfileStatsRatings": "Ratings",
-  "@publicProfileStatsRatings": {
-    "description": "Stats label for ratings given"
+  "yearReviewCardLoading": "Putting the card together…",
+  "@yearReviewCardLoading": {
+    "description": "Year review: shown on the card while its image renders"
+  },
+  "yearReviewAboutTitle": "A map made by people who train",
+  "@yearReviewAboutTitle": {
+    "description": "Year review, visitor: heading introducing the app as made by its contributors"
+  },
+  "yearReviewAboutBody": "Parkour·Spot is a free, open map of parkour spots around the world. Every spot, photo and rating on it comes from people like {name}. Add the places you train, so others can find them too.",
+  "@yearReviewAboutBody": {
+    "description": "Year review, visitor: what the app is and an invitation to contribute, for people arriving from a shared card",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Noor"
+      }
+    }
+  },
+  "yearReviewAddSpot": "Add a spot you know",
+  "@yearReviewAddSpot": {
+    "description": "Year review, visitor: primary button that opens the add flow"
+  },
+  "yearReviewOwnCardHint": "Add something before 31 December and you get your own {year} card.",
+  "@yearReviewOwnCardHint": {
+    "description": "Year review, visitor: shown in December, while the year's numbers still update",
+    "placeholders": {
+      "year": {
+        "type": "String",
+        "example": "2026"
+      }
+    }
+  },
+  "yearReviewIsThisYou": "Is this you? Log in",
+  "@yearReviewIsThisYou": {
+    "description": "Year review, visitor: link for the card's owner, who is signed out, to log in and get the share buttons"
+  },
+  "yearReviewShareStory": "Share to your story",
+  "@yearReviewShareStory": {
+    "description": "Year review: primary button that shares the 9:16 card image"
+  },
+  "yearReviewShareSquare": "Share square image",
+  "@yearReviewShareSquare": {
+    "description": "Year review: button that shares the 1:1 card image"
+  },
+  "yearReviewCopyLink": "Copy link",
+  "@yearReviewCopyLink": {
+    "description": "Year review: copy the page link"
+  },
+  "yearReviewLinkCopied": "Link copied",
+  "@yearReviewLinkCopied": {
+    "description": "Snackbar after copying the year review link"
+  },
+  "yearReviewImageSaved": "Image saved to your downloads",
+  "@yearReviewImageSaved": {
+    "description": "Snackbar when the card image was downloaded instead of shared"
+  },
+  "yearReviewImageFailed": "The image couldn't load. Try again in a moment.",
+  "@yearReviewImageFailed": {
+    "description": "Year review: card image failed to load or share"
+  },
+  "yearReviewOpenMap": "Open the map",
+  "@yearReviewOpenMap": {
+    "description": "Year review, visitor: primary button to Explore"
+  },
+  "yearReviewSeeProfile": "See {name}'s profile",
+  "@yearReviewSeeProfile": {
+    "description": "Year review, visitor: button to the person's profile",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "yearReviewSpotsTitle": "Spots from {year}",
+  "@yearReviewSpotsTitle": {
+    "description": "Year review: heading above the list of spots",
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "yearReviewMoreSpots": "{count, plural, one{And 1 more spot} other{And {count} more spots}}",
+  "@yearReviewMoreSpots": {
+    "description": "Year review: count of spots beyond the list",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "yearReviewSoFarNote": "These numbers keep updating until 31 December. Add a spot before then and it shows up on your card.",
+  "@yearReviewSoFarNote": {
+    "description": "Year review, own and in December: the card is not final yet"
+  },
+  "yearReviewNotFoundTitle": "No year in review here",
+  "@yearReviewNotFoundTitle": {
+    "description": "Year review: private profile or no contributions"
+  },
+  "yearReviewNotFoundBody": "This profile is private, or has no contributions from {year}.",
+  "@yearReviewNotFoundBody": {
+    "description": "Year review not found: explanation",
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "yearReviewLoadError": "Couldn't load this year in review. Check your connection and try again.",
+  "@yearReviewLoadError": {
+    "description": "Year review: loading failed"
+  },
+  "yearReviewRetry": "Try again",
+  "@yearReviewRetry": {
+    "description": "Year review: retry after a load error"
+  },
+  "yearReviewKindSpotAdded": "Added",
+  "@yearReviewKindSpotAdded": {
+    "description": "Year review spot row: the person added this spot"
+  },
+  "yearReviewKindPhotosAdded": "Photos added",
+  "@yearReviewKindPhotosAdded": {
+    "description": "Year review spot row: the person added photos"
+  },
+  "yearReviewKindSpotImproved": "Improved",
+  "@yearReviewKindSpotImproved": {
+    "description": "Year review spot row: the person improved this spot"
+  },
+  "yearReviewKindCheckIn": "Trained here",
+  "@yearReviewKindCheckIn": {
+    "description": "Year review spot row: the person checked in here"
+  },
+  "yearReviewKindRated": "Rated",
+  "@yearReviewKindRated": {
+    "description": "Year review spot row: the person rated this spot"
+  },
+  "yearReviewBannerOwnTitle": "Your {year} on Parkour·Spot",
+  "@yearReviewBannerOwnTitle": {
+    "description": "Own profile banner in December/January",
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "yearReviewBannerOwnBody": "See the spots you shaped this year and share them.",
+  "@yearReviewBannerOwnBody": {
+    "description": "Own profile banner body"
+  },
+  "yearReviewBannerOtherTitle": "{name}'s {year} on Parkour·Spot",
+  "@yearReviewBannerOtherTitle": {
+    "description": "Other person's profile banner in December/January",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "yearReviewAboutBodyNoName": "Parkour·Spot is a free, open map of parkour spots around the world. Every spot, photo and rating on it comes from people who train, like whoever made this card. Add the places you train, so others can find them too.",
+  "@yearReviewAboutBodyNoName": {
+    "description": "Visitor intro on a year review page whose owner has no name"
+  },
+  "yearReviewSeeProfileNoName": "See their profile",
+  "@yearReviewSeeProfileNoName": {
+    "description": "Link to the profile of a year review owner with no name"
+  },
+  "yearReviewShareThisCard": "Share this card",
+  "@yearReviewShareThisCard": {
+    "description": "Visitor button sharing the year review card image"
+  },
+  "yearReviewOwnThanks": "Thanks for shaping the map in {year}",
+  "@yearReviewOwnThanks": {
+    "description": "Heading above the owner's share buttons on their year review",
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "yearReviewOwnPrivateTitle": "Your year is private",
+  "@yearReviewOwnPrivateTitle": {
+    "description": "Year review page title for a signed-in owner whose profile is private"
+  },
+  "yearReviewOwnPrivateBody": "Your profile is private, so your {year} has no public page or card. Make your profile public in Settings to get one you can share.",
+  "@yearReviewOwnPrivateBody": {
+    "description": "Explains to a signed-in owner why their private year has no page",
+    "placeholders": {
+      "year": {
+        "type": "String"
+      }
+    }
+  },
+  "yearReviewOpenSettings": "Open settings",
+  "@yearReviewOpenSettings": {
+    "description": "Button opening profile settings from the year review page"
+  },
+  "yearReviewCardImageLabel": "Year in review card: {sentence}",
+  "@yearReviewCardImageLabel": {
+    "description": "Screen reader label for the card image",
+    "placeholders": {
+      "sentence": {
+        "type": "String"
+      }
+    }
+  },
+  "profileContributionsTitle": "Contributions",
+  "@profileContributionsTitle": {
+    "description": "Public profile: heading of the contributions section"
+  },
+  "profileContributionsGroupMap": "Building the map",
+  "@profileContributionsGroupMap": {
+    "description": "Public profile contributions: group of spots added, spots improved and photos"
+  },
+  "profileContributionsGroupPeople": "Bringing people together",
+  "@profileContributionsGroupPeople": {
+    "description": "Public profile contributions: group of events, check-ins and planned sessions"
+  },
+  "profileContributionsGroupGuide": "Guiding others",
+  "@profileContributionsGroupGuide": {
+    "description": "Public profile contributions: group of ratings and shared lists"
+  },
+  "profileContributionsSpotsAdded": "{count, plural, one{spot added} other{spots added}}",
+  "@profileContributionsSpotsAdded": {
+    "description": "Public profile contributions: row label after the count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profileContributionsSpotsImproved": "{count, plural, one{spot improved} other{spots improved}}",
+  "@profileContributionsSpotsImproved": {
+    "description": "Public profile contributions: row label after the count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profileContributionsPhotosAdded": "{count, plural, one{photo added} other{photos added}}",
+  "@profileContributionsPhotosAdded": {
+    "description": "Public profile contributions: row label after the count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profileContributionsEventsCreated": "{count, plural, one{event created} other{events created}}",
+  "@profileContributionsEventsCreated": {
+    "description": "Public profile contributions: row label after the count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profileContributionsEventsImproved": "{count, plural, one{event improved} other{events improved}}",
+  "@profileContributionsEventsImproved": {
+    "description": "Public profile contributions: row label after the count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profileContributionsCheckIns": "{count, plural, one{check-in} other{check-ins}}",
+  "@profileContributionsCheckIns": {
+    "description": "Public profile contributions: row label after the count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profileContributionsRatings": "{count, plural, one{spot rated} other{spots rated}}",
+  "@profileContributionsRatings": {
+    "description": "Public profile contributions: row label after the count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profileContributionsLists": "{count, plural, one{list shared} other{lists shared}}",
+  "@profileContributionsLists": {
+    "description": "Public profile contributions: row label after the count",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "profileContributionsEmptyTitle": "Your contributions show up here",
+  "@profileContributionsEmptyTitle": {
+    "description": "Own profile, no contributions yet: title"
+  },
+  "profileContributionsEmptyBody": "Add a spot, share a photo or rate a spot you train at. Everything you add helps others find good places to train.",
+  "@profileContributionsEmptyBody": {
+    "description": "Own profile, no contributions yet: body"
+  },
+  "profileContributionsEmptyAction": "Add a spot",
+  "@profileContributionsEmptyAction": {
+    "description": "Own profile, no contributions yet: button that opens Add spot"
   },
   "publicProfileSettingsTitle": "Profile settings",
   "@publicProfileSettingsTitle": {
@@ -4454,6 +4937,51 @@
   "publicProfileInstagramUpdateFailed": "Failed to update Instagram link",
   "@publicProfileInstagramUpdateFailed": {
     "description": "Validation/error text when instagram update fails"
+  },
+  "publicProfileBioLabel": "Bio",
+  "@publicProfileBioLabel": {
+    "description": "Profile settings: bio section title"
+  },
+  "publicProfileBioFieldHint": "What do you train, where do you explore?",
+  "@publicProfileBioFieldHint": {
+    "description": "Profile settings: bio text field hint"
+  },
+  "publicProfileBioHelper": "Up to {maxLength} characters",
+  "@publicProfileBioHelper": {
+    "description": "Profile settings: bio character limit helper",
+    "placeholders": {
+      "maxLength": {
+        "type": "int"
+      }
+    }
+  },
+  "publicProfileNoBioSet": "No bio yet",
+  "@publicProfileNoBioSet": {
+    "description": "Profile settings: fallback when bio is empty"
+  },
+  "publicProfileBioEmptyTitle": "Introduce yourself",
+  "@publicProfileBioEmptyTitle": {
+    "description": "Own profile card: title when bio is empty"
+  },
+  "publicProfileBioEmptySubtitle": "Share your style, home spots, or what you're working on.",
+  "@publicProfileBioEmptySubtitle": {
+    "description": "Own profile card: subtitle when bio is empty"
+  },
+  "publicProfileBioAddAction": "Write bio",
+  "@publicProfileBioAddAction": {
+    "description": "Own profile card: action to add bio"
+  },
+  "publicProfileBioRemoved": "Bio removed",
+  "@publicProfileBioRemoved": {
+    "description": "Snackbar when bio is removed"
+  },
+  "publicProfileBioUpdated": "Bio updated successfully",
+  "@publicProfileBioUpdated": {
+    "description": "Snackbar when bio update succeeds"
+  },
+  "publicProfileBioUpdateFailed": "Failed to update bio",
+  "@publicProfileBioUpdateFailed": {
+    "description": "Error when bio update fails"
   },
   "publicProfilePrivacyTitle": "Profile privacy",
   "@publicProfilePrivacyTitle": {
@@ -4916,6 +5444,10 @@
   "@eventDetailMarkDuplicateWebsite": {
     "description": "Checkbox to overwrite event website URL"
   },
+  "eventDetailMarkDuplicateParkourScoreIds": "ParkourScore IDs",
+  "@eventDetailMarkDuplicateParkourScoreIds": {
+    "description": "Checkbox to add the duplicate's ParkourScore event ids to the original. ParkourScore is a product name."
+  },
   "eventDetailMarkDuplicateSuccess": "Event marked as duplicate.",
   "@eventDetailMarkDuplicateSuccess": {
     "description": "Snackbar after duplicate link saved"
@@ -4992,6 +5524,15 @@
   "eventDuplicateChangesPhotosValue": "{count} photos",
   "@eventDuplicateChangesPhotosValue": {
     "description": "Subtitle showing how many photos changed on a duplicate",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "eventDuplicateChangesParkourScoreIdsValue": "{count, plural, =1{1 ParkourScore ID} other{{count} ParkourScore IDs}}",
+  "@eventDuplicateChangesParkourScoreIdsValue": {
+    "description": "How many ParkourScore event ids an event carries. ParkourScore is a product name.",
     "placeholders": {
       "count": {
         "type": "int"
@@ -5538,6 +6079,26 @@
   "@editSpotYoutubeThumbnailSemanticLabel": {
     "description": "Moderator edit spot: semantic label for video thumbnail preview"
   },
+  "editSuggestionYoutubeEffectHint": "Accepting adds the YouTube link to this spot and adds the video thumbnail to its photos.",
+  "@editSuggestionYoutubeEffectHint": {
+    "description": "Moderator edit-suggestion review: explains that accepting a YouTube suggestion adds both the video link and a spot photo thumbnail"
+  },
+  "editSuggestionYoutubeToAddHeading": "Videos to add",
+  "@editSuggestionYoutubeToAddHeading": {
+    "description": "Moderator edit-suggestion review: heading above newly suggested YouTube videos"
+  },
+  "editSuggestionYoutubeExistingHeading": "Already on this spot",
+  "@editSuggestionYoutubeExistingHeading": {
+    "description": "Moderator edit-suggestion review: heading above YouTube videos already linked on the spot"
+  },
+  "editSuggestionYoutubeOutcomes": "Adds video link and spot thumbnail",
+  "@editSuggestionYoutubeOutcomes": {
+    "description": "Moderator edit-suggestion review: per-video reminder of what accepting applies"
+  },
+  "editSuggestionYoutubeOpenLink": "Open on YouTube",
+  "@editSuggestionYoutubeOpenLink": {
+    "description": "Moderator edit-suggestion review: button/tooltip to open the suggested video"
+  },
   "auditLogCategorySpotSyncs": "Spot syncs",
   "@auditLogCategorySpotSyncs": {
     "description": "Audit log filter chip: spot source sync entries"
@@ -5569,5 +6130,102 @@
   "auditLogViewSyncRun": "View sync run",
   "@auditLogViewSyncRun": {
     "description": "Audit log: open the durable syncRuns report for a sync entry"
+  },
+  "splashSloganStartTogether": "For those who start together and finish together",
+  "@splashSloganStartTogether": {
+    "description": "Splash screen: random community slogan"
+  },
+  "splashSloganLeaveSpotBetter": "For those who leave their spot better than they found it",
+  "@splashSloganLeaveSpotBetter": {
+    "description": "Splash screen: random stewardship slogan"
+  },
+  "splashSloganStrongToBeUseful": "For those who are strong to be useful",
+  "@splashSloganStrongToBeUseful": {
+    "description": "Splash screen: random slogan from être fort pour être utile"
+  },
+  "splashSloganTrainToLast": "For those who train to last",
+  "@splashSloganTrainToLast": {
+    "description": "Splash screen: random slogan from être et durer"
+  },
+  "splashSloganStrongBodyStrongMind": "For those who train a strong body and a strong mind",
+  "@splashSloganStrongBodyStrongMind": {
+    "description": "Splash screen: random slogan inspired by Yamakasi strong body/spirit"
+  },
+  "splashSloganObstaclesIntoPaths": "For those who turn obstacles into paths",
+  "@splashSloganObstaclesIntoPaths": {
+    "description": "Splash screen: random obstacle-as-path slogan"
+  },
+  "legalPrivacyPolicy": "Privacy policy",
+  "@legalPrivacyPolicy": {
+    "description": "Button or row label that opens the privacy policy on about.parkour.spot"
+  },
+  "legalPrivacyPolicyLink": "privacy policy",
+  "@legalPrivacyPolicyLink": {
+    "description": "Link text inside legalSignInNotice; must appear verbatim in that sentence"
+  },
+  "legalSignInNotice": "By continuing, you accept our {terms} and {policy}.",
+  "@legalSignInNotice": {
+    "description": "Sign-in and sign-up screen: notice under the buttons; {terms} is the tappable legalTermsOfUseLink and {policy} the tappable legalPrivacyPolicyLink",
+    "placeholders": {
+      "terms": {
+        "type": "String"
+      },
+      "policy": {
+        "type": "String"
+      }
+    }
+  },
+  "legalTermsOfUse": "Terms of use",
+  "@legalTermsOfUse": {
+    "description": "Button or row label that opens the terms of use on about.parkour.spot"
+  },
+  "legalTermsOfUseLink": "terms of use",
+  "@legalTermsOfUseLink": {
+    "description": "Link text inside legalSignInNotice; must appear verbatim in that sentence"
+  },
+  "settingsTermsOfUseSubtitle": "The rules for using Parkour·Spot",
+  "@settingsTermsOfUseSubtitle": {
+    "description": "Account settings: subtitle of the terms of use row"
+  },
+  "settingsPrivacyCardTitle": "Terms, privacy and your data",
+  "@settingsPrivacyCardTitle": {
+    "description": "Account settings: card title for the terms, privacy and delete-account links"
+  },
+  "settingsPrivacyPolicySubtitle": "What we collect and who can see it",
+  "@settingsPrivacyPolicySubtitle": {
+    "description": "Account settings: subtitle of the privacy policy row"
+  },
+  "settingsDeleteAccountTitle": "Delete account",
+  "@settingsDeleteAccountTitle": {
+    "description": "Account settings: row that opens the delete-account page"
+  },
+  "settingsDeleteAccountSubtitle": "How to delete your account and data",
+  "@settingsDeleteAccountSubtitle": {
+    "description": "Account settings: subtitle of the delete account row"
+  },
+  "parkourScoreCardUpcoming": "Scores will be live on ParkourScore",
+  "@parkourScoreCardUpcoming": {
+    "description": "ParkourScore card on an event, before it starts"
+  },
+  "parkourScoreCardLive": "See live scores on ParkourScore",
+  "@parkourScoreCardLive": {
+    "description": "ParkourScore card on an event while it runs"
+  },
+  "parkourScoreCardFinished": "See results on ParkourScore",
+  "@parkourScoreCardFinished": {
+    "description": "ParkourScore card on an event after it ended"
+  },
+  "parkourScoreLiveLabel": "Live",
+  "@parkourScoreLiveLabel": {
+    "description": "Label on the ParkourScore card while the event runs"
+  },
+  "parkourScoreCompetitionLabel": "Competition {number}",
+  "@parkourScoreCompetitionLabel": {
+    "description": "Link row for one of several ParkourScore competitions linked to an event",
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
   }
 }

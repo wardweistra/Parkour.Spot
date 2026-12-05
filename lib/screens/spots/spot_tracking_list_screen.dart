@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../models/spot.dart';
 import '../../models/user.dart' as app_user;
 import '../../services/spot_service.dart';
@@ -323,19 +324,18 @@ class _SpotTrackingListScreenState extends State<SpotTrackingListScreen> {
     setState(() => _isUpdatingPublic = true);
     final authService = context.read<AuthService>();
     final success = switch (widget.type) {
-      SpotTrackingListType.added => await authService.updateAddedSpotsListPublic(
-        isPublic,
-      ),
-      SpotTrackingListType.rated => await authService.updateRatedSpotsListPublic(
-        isPublic,
-      ),
-      SpotTrackingListType.wantToVisit ||
-      SpotTrackingListType.visited => false,
+      SpotTrackingListType.added =>
+        await authService.updateAddedSpotsListPublic(isPublic),
+      SpotTrackingListType.rated =>
+        await authService.updateRatedSpotsListPublic(isPublic),
+      SpotTrackingListType.wantToVisit || SpotTrackingListType.visited => false,
     };
     if (!mounted) return;
     setState(() => _isUpdatingPublic = false);
     if (!success) {
-      SnackbarService.showError(_l10n.spotTrackingBuiltInListVisibilityUpdateFailed);
+      SnackbarService.showError(
+        _l10n.spotTrackingBuiltInListVisibilityUpdateFailed,
+      );
     }
   }
 
@@ -371,9 +371,8 @@ class _SpotTrackingListScreenState extends State<SpotTrackingListScreen> {
           padding: const EdgeInsets.all(24),
           child: Text(
             _error!,
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              color: Theme.of(context).colorScheme.error,
-            ),
+            style: Theme.of(context).textTheme.bodyLarge
+                ?.copyWith(color: Theme.of(context).colorScheme.error),
             textAlign: TextAlign.center,
           ),
         ),
@@ -390,17 +389,15 @@ class _SpotTrackingListScreenState extends State<SpotTrackingListScreen> {
               Icon(
                 _emptyIcon,
                 size: 64,
-                color: Theme.of(
-                  context,
-                ).colorScheme.onSurface.withValues(alpha: 0.3),
+                color: Theme.of(context).colorScheme.onSurface
+                    .withValues(alpha: 0.3),
               ),
               const SizedBox(height: 16),
               Text(
                 _l10n.spotTrackingNoSpotsInList(_title),
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withValues(alpha: 0.6),
+                  color: Theme.of(context).colorScheme.onSurface
+                      .withValues(alpha: 0.6),
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -409,9 +406,8 @@ class _SpotTrackingListScreenState extends State<SpotTrackingListScreen> {
                 Text(
                   hint,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.onSurface.withValues(alpha: 0.5),
+                    color: Theme.of(context).colorScheme.onSurface
+                        .withValues(alpha: 0.5),
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -494,7 +490,8 @@ class _SpotTrackingListScreenState extends State<SpotTrackingListScreen> {
       builder: (context, authService, _) {
         _checkProfileAndReload(authService);
 
-        final needsSignIn = _isOwnerBuiltInRoute && !authService.isAuthenticated;
+        final needsSignIn =
+            _isOwnerBuiltInRoute && !authService.isAuthenticated;
         if (needsSignIn) {
           return PageScaffold(
             title: _title,

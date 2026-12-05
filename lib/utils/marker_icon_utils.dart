@@ -1,7 +1,9 @@
 import 'dart:ui' as ui;
-import 'package:flutter/material.dart';
+
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+
 import '../models/spot.dart';
 
 /// Utility class for creating custom map marker icons
@@ -37,6 +39,54 @@ class MarkerIconUtils {
   /// Selected event pin on Explore.
   static const String mapPinEventSelectedAsset =
       'assets/images/map/map-icon-event-64x64-selected.png';
+
+  /// Event the signed-in user RSVP'd Going to.
+  static const String mapPinEventGoingAsset =
+      'assets/images/map/map-icon-event-going-64x64.png';
+
+  /// Selected Going event pin.
+  static const String mapPinEventGoingSelectedAsset =
+      'assets/images/map/map-icon-event-going-64x64-selected.png';
+
+  /// Event the signed-in user RSVP'd Interested to.
+  static const String mapPinEventInterestedAsset =
+      'assets/images/map/map-icon-event-interested-64x64.png';
+
+  /// Selected Interested event pin.
+  static const String mapPinEventInterestedSelectedAsset =
+      'assets/images/map/map-icon-event-interested-64x64-selected.png';
+
+  /// Signed-in user marked this spot as want to visit (bookmark).
+  static const String mapPinWantToVisitAsset =
+      'assets/images/map/map-icon-want-to-visit-64x64.png';
+
+  /// Selected want-to-visit spot.
+  static const String mapPinWantToVisitSelectedAsset =
+      'assets/images/map/map-icon-want-to-visit-64x64-selected.png';
+
+  /// Signed-in user marked this spot as been to (checkmark).
+  static const String mapPinBeenAsset =
+      'assets/images/map/map-icon-been-64x64.png';
+
+  /// Selected been-to spot.
+  static const String mapPinBeenSelectedAsset =
+      'assets/images/map/map-icon-been-64x64-selected.png';
+
+  /// Spot in the active list filter that the user marked as want to visit.
+  static const String mapPinListWantToVisitAsset =
+      'assets/images/map/map-icon-list-want-to-visit-64x64.png';
+
+  /// Selected list spot marked as want to visit.
+  static const String mapPinListWantToVisitSelectedAsset =
+      'assets/images/map/map-icon-list-want-to-visit-64x64-selected.png';
+
+  /// Spot in the active list filter that the user marked as been to.
+  static const String mapPinListBeenAsset =
+      'assets/images/map/map-icon-list-been-64x64.png';
+
+  /// Selected list spot marked as been to.
+  static const String mapPinListBeenSelectedAsset =
+      'assets/images/map/map-icon-list-been-64x64-selected.png';
 
   /// Spot pin for UI chrome (Explore mode toggle, legends).
   static const String mapPinSpotLegendAsset =
@@ -88,10 +138,10 @@ class MarkerIconUtils {
 
   /// Selected normal pin for single-spot maps (detail, add/edit, location picker).
   static Future<BitmapDescriptor> loadNormalSelectedMapPin() => loadMapPinPng(
-        mapPinNormalSelectedAsset,
-        fallbackFill: mapPinNormalFallbackFill,
-        logicalHeight: mapPinSingleSpotLogicalHeight,
-      );
+    mapPinNormalSelectedAsset,
+    fallbackFill: mapPinNormalFallbackFill,
+    logicalHeight: mapPinSingleSpotLogicalHeight,
+  );
 
   /// Loads a marker PNG from the asset bundle.
   ///
@@ -128,10 +178,10 @@ class MarkerIconUtils {
   }
 
   /// Creates a custom circular marker icon with a white ring and colored fill.
-  /// 
+  ///
   /// [size] - The size of the icon in pixels (default: 22)
   /// [fillColor] - The color of the inner fill circle (default: Colors.black)
-  /// 
+  ///
   /// Returns a [BitmapDescriptor] that can be used for map markers.
   static Future<BitmapDescriptor> createMarkerIcon({
     double size = 22,
@@ -142,7 +192,8 @@ class MarkerIconUtils {
     final double radius = size / 2;
     final Offset center = Offset(radius, radius);
 
-    final Paint shadowPaint = Paint()..color = Colors.black.withValues(alpha: 0.2);
+    final Paint shadowPaint = Paint()
+      ..color = Colors.black.withValues(alpha: 0.2);
     final Paint ringPaint = Paint()..color = Colors.white;
     final Paint fillPaint = Paint()..color = fillColor;
 
@@ -157,39 +208,37 @@ class MarkerIconUtils {
     // Inner fill
     canvas.drawCircle(center, innerRadius - borderThickness * 2, fillPaint);
 
-    final ui.Image image = await recorder.endRecording().toImage(size.toInt(), size.toInt());
-    final ByteData? byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+    final ui.Image image = await recorder.endRecording().toImage(
+      size.toInt(),
+      size.toInt(),
+    );
+    final ByteData? byteData = await image.toByteData(
+      format: ui.ImageByteFormat.png,
+    );
     final Uint8List bytes = byteData!.buffer.asUint8List();
     return BitmapDescriptor.bytes(bytes);
   }
 
   /// Creates a set of standard spot marker icons used throughout the app.
-  /// 
+  ///
   /// Returns a map with keys: 'default', 'selected', 'highlighted', 'selectedHighlighted'
   static Future<Map<String, BitmapDescriptor>> createSpotMarkerIcons() async {
     return {
       'default': await createMarkerIcon(size: 22, fillColor: Colors.red),
-      'selected': await createMarkerIcon(size: 22, fillColor: Color(0xFFFF8A80)),
+      'selected': await createMarkerIcon(
+        size: 22,
+        fillColor: Color(0xFFFF8A80),
+      ),
       'highlighted': await createMarkerIcon(size: 22, fillColor: Colors.black),
-      'selectedHighlighted': await createMarkerIcon(size: 22, fillColor: Colors.grey.shade400),
+      'selectedHighlighted': await createMarkerIcon(
+        size: 22,
+        fillColor: Colors.grey.shade400,
+      ),
     };
   }
 
-  /// Creates a user location marker icon.
-  ///
-  /// [size] - The size of the icon in pixels (default: 24)
-  /// [fillColor] - The color of the inner fill circle (default: Colors.blue)
-  static Future<BitmapDescriptor> createUserLocationIcon({
-    double size = 24,
-    Color fillColor = Colors.blue,
-  }) async {
-    return createMarkerIcon(size: size, fillColor: fillColor);
-  }
-
   /// Event pin on Explore (venue and spot-linked events).
-  static Future<BitmapDescriptor> loadEventMapPin({
-    double? logicalHeight,
-  }) =>
+  static Future<BitmapDescriptor> loadEventMapPin({double? logicalHeight}) =>
       loadMapPinPng(
         mapPinEventAsset,
         fallbackFill: mapPinEventFallbackFill,
@@ -199,11 +248,9 @@ class MarkerIconUtils {
   /// Selected event pin on Explore.
   static Future<BitmapDescriptor> loadEventSelectedMapPin({
     double? logicalHeight,
-  }) =>
-      loadMapPinPng(
-        mapPinEventSelectedAsset,
-        fallbackFill: mapPinEventSelectedFallbackFill,
-        logicalHeight: logicalHeight,
-      );
+  }) => loadMapPinPng(
+    mapPinEventSelectedAsset,
+    fallbackFill: mapPinEventSelectedFallbackFill,
+    logicalHeight: logicalHeight,
+  );
 }
-

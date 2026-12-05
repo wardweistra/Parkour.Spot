@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:app_links/app_links.dart';
 import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform, kIsWeb;
-import 'package:flutter/material.dart';
+    show TargetPlatform, defaultTargetPlatform, kIsWeb, kReleaseMode;
+import 'package:material_ui/material_ui.dart';
 import 'package:parkour_spot/l10n/app_localizations.dart';
 import 'package:parkour_spot/utils/web_meta_utils.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -44,6 +44,7 @@ import 'package:parkour_spot/services/user_locations_of_interest_service.dart';
 import 'package:parkour_spot/services/user_notification_service.dart';
 import 'package:parkour_spot/services/locale_preferences_service.dart';
 import 'package:parkour_spot/services/web_push_subscription_service.dart';
+import 'package:parkour_spot/services/firebase_resume_watchdog.dart';
 import 'package:parkour_spot/widgets/inbox_notification_open_handler.dart';
 import 'package:parkour_spot/router/app_router.dart';
 import 'package:parkour_spot/firebase_options.dart';
@@ -51,8 +52,10 @@ import 'package:parkour_spot/config/app_config.dart';
 import 'package:parkour_spot/analytics/web_analytics.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:parkour_spot/utils/app_link_paths.dart';
 import 'package:parkour_spot/utils/auth_emulator_origin.dart';
 import 'package:parkour_spot/utils/browser_location.dart';
+import 'package:parkour_spot/utils/browser_timezone_utils.dart';
 import 'package:parkour_spot/utils/path_url_strategy.dart';
 
 String? _fcmPayloadString(Object? value) {
@@ -64,6 +67,23 @@ bool _isParkourSpotHost(String? host) {
   if (host == null || host.isEmpty) return false;
   final h = host.toLowerCase();
   return h == 'parkour.spot' || h == 'www.parkour.spot';
+}
+
+/// Opens a parkour.spot URL that the Flutter router cannot render (see
+/// [isNonAppLinkPath]).
+///
+/// On native the app is the verified App Links handler for the host, so
+/// handing the URL to the browser would bounce straight back here; load it in
+/// an in-app web view instead.
+Future<void> _openNonAppLink(Uri uri) async {
+  try {
+    await launchUrl(
+      uri,
+      mode: kIsWeb ? LaunchMode.platformDefault : LaunchMode.inAppWebView,
+    );
+  } catch (e, st) {
+    debugPrint('open non-app link: $e\n$st');
+  }
 }
 
 /// Opens the push / deep-link URL: in-app route when same host, else external.
@@ -80,7 +100,13 @@ Future<void> _openAppLink(String url) async {
     }
 
     if (_isParkourSpotHost(uri.host) ||
-        (kIsWeb && browserHostname() != null && uri.host == browserHostname())) {
+        (kIsWeb &&
+            browserHostname() != null &&
+            uri.host == browserHostname())) {
+      if (isNonAppLinkPath(uri.path)) {
+        await _openNonAppLink(uri);
+        return;
+      }
       final path = uri.path.isEmpty ? '/' : uri.path;
       final q = uri.hasQuery ? '?${uri.query}' : '';
       AppRouter.router.go('$path$q');
@@ -161,16 +187,31 @@ void main() async {
     await Firebase.initializeApp();
   }
 
-  // App Check (web): lets Cloud Functions that spend Google Maps quota verify
-  // that calls come from this app. Skipped against the emulators and when no
-  // RECAPTCHA_SITE_KEY is passed at build time. On localhost, web/index.html
-  // switches the SDK to debug-token mode instead of reCAPTCHA.
+  // App Check: lets Cloud Functions that spend Google Maps quota verify that
+  // calls come from this app. Skipped against the emulators.
+  // Web: reCAPTCHA Enterprise, only when RECAPTCHA_SITE_KEY is passed at build
+  // time. On localhost, web/index.html switches the SDK to debug-token mode.
+  // Android: Play Integrity in release builds; debug/profile builds use the
+  // debug provider, whose token is printed to logcat on first run and has to
+  // be registered in the Firebase console.
   const recaptchaSiteKey = String.fromEnvironment('RECAPTCHA_SITE_KEY');
-  if (kIsWeb && !useEmulator && recaptchaSiteKey.isNotEmpty) {
+  var webAppCheckActive = false;
+  if (!useEmulator) {
     try {
-      await FirebaseAppCheck.instance.activate(
-        providerWeb: ReCaptchaEnterpriseProvider(recaptchaSiteKey),
-      );
+      if (kIsWeb) {
+        if (recaptchaSiteKey.isNotEmpty) {
+          await FirebaseAppCheck.instance.activate(
+            providerWeb: ReCaptchaEnterpriseProvider(recaptchaSiteKey),
+          );
+          webAppCheckActive = true;
+        }
+      } else if (defaultTargetPlatform == TargetPlatform.android) {
+        await FirebaseAppCheck.instance.activate(
+          providerAndroid: kReleaseMode
+              ? const AndroidPlayIntegrityProvider()
+              : const AndroidDebugProvider(),
+        );
+      }
     } catch (e) {
       debugPrint('App Check activation failed: $e');
     }
@@ -183,7 +224,14 @@ void main() async {
 
   _setupFcmListeners();
 
+  // Native: event forms default to the device timezone, which has to be
+  // fetched from the OS before the first form opens.
+  await primeLocalTimeZone();
+
   runApp(const ParkourSpotApp());
+
+  // Web: reload when Auth / App Check tokens hang after the PWA resumes.
+  FirebaseResumeWatchdog.start(appCheckActive: webAppCheckActive);
 
   // Initialize Google Analytics / Firebase Analytics
   WebAnalytics.init();
@@ -197,8 +245,8 @@ const _authEmulatorPort = 9099;
 /// Web / desktop / iOS simulator: localhost. Android emulator: host loopback.
 String _emulatorHost() =>
     (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
-        ? '10.0.2.2'
-        : '127.0.0.1';
+    ? '10.0.2.2'
+    : '127.0.0.1';
 
 /// Connect Firebase services to local emulators
 Future<void> _connectToEmulators() async {
@@ -221,9 +269,8 @@ Future<void> _connectToEmulators() async {
     FirebaseStorage.instance.useStorageEmulator(host, storagePort);
 
     // Connect Functions emulator
-    FirebaseFunctions.instanceFor(
-      region: 'europe-west1',
-    ).useFunctionsEmulator(host, functionsPort);
+    FirebaseFunctions.instanceFor(region: 'europe-west1')
+        .useFunctionsEmulator(host, functionsPort);
 
     debugPrint('✅ Connected to Firebase Emulators');
     debugPrint('   - Firestore: $host:$firestorePort');
@@ -283,6 +330,12 @@ class _ParkourSpotAppState extends State<ParkourSpotApp> {
     if (uri.hasScheme &&
         uri.scheme == 'https' &&
         !_isParkourSpotHost(uri.host)) {
+      return;
+    }
+    if (isNonAppLinkPath(uri.path)) {
+      if (uri.hasScheme) {
+        unawaited(_openNonAppLink(uri));
+      }
       return;
     }
     final path = uri.path.isEmpty ? '/' : uri.path;
@@ -472,7 +525,13 @@ class _ParkourSpotAppState extends State<ParkourSpotApp> {
             builder: (context, localePrefs, _) {
               return MaterialApp.router(
                 onGenerateTitle: (_) => WebMetaUtils.defaultTitle,
-                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                // material_ui's delegates also cover Widgets and Cupertino.
+                // AppLocalizations.localizationsDelegates (generated) still
+                // points at the legacy flutter_localizations classes.
+                localizationsDelegates: const [
+                  AppLocalizations.delegate,
+                  ...GlobalMaterialLocalizations.delegates,
+                ],
                 supportedLocales: AppLocalizations.supportedLocales,
                 locale: localePrefs.locale,
                 routerConfig: AppRouter.router,
@@ -496,6 +555,13 @@ class _ParkourSpotAppState extends State<ParkourSpotApp> {
                   ),
                 ),
                 debugShowCheckedModeBanner: false,
+                // photo_view, google_maps_flutter, webview_flutter and
+                // google_sign_in still build on package:flutter/material.dart.
+                // The bridge gives those legacy widgets our theme and
+                // localizations. Remove once they depend on material_ui.
+                builder: (context, child) =>
+                    // ignore: deprecated_member_use
+                    MaterialUiCompatibilityBridge(child: child!),
               );
             },
           ),
@@ -561,8 +627,7 @@ class _EagerWebPushInitState extends State<_EagerWebPushInit> {
   @override
   void initState() {
     super.initState();
-    final supported =
-        kIsWeb || defaultTargetPlatform == TargetPlatform.android;
+    final supported = kIsWeb || defaultTargetPlatform == TargetPlatform.android;
     if (supported) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;

@@ -58,6 +58,24 @@ flutter config --no-analytics >/dev/null
 flutter precache --web
 flutter --version
 
+install_node() {
+  export NVM_DIR="${NVM_DIR:-${HOME}/.nvm}"
+  if [[ ! -s "${NVM_DIR}/nvm.sh" ]]; then
+    echo "nvm not found in ${NVM_DIR}; using $(node --version), expected $(cat .nvmrc)" >&2
+    return
+  fi
+  # nvm.sh does not support set -u or set -e.
+  set +eu
+  . "${NVM_DIR}/nvm.sh" --no-use
+  nvm install "$(cat .nvmrc)" && nvm alias default "$(cat .nvmrc)"
+  local status=$?
+  set -eu
+  return "${status}"
+}
+install_node
+node --version
+npm --version
+
 if ! command -v firebase >/dev/null 2>&1; then
   npm install -g firebase-tools
 fi

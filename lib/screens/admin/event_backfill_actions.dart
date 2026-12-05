@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/admin_events_service.dart';
@@ -339,9 +339,7 @@ class EventBackfillActions {
             children: [
               CircularProgressIndicator(),
               SizedBox(width: 16),
-              Expanded(
-                child: Text('Recomputing going / interested totals...'),
-              ),
+              Expanded(child: Text('Recomputing going / interested totals...')),
             ],
           ),
         );

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:parkour_spot/widgets/source_logo_image.dart';
 
@@ -7,11 +7,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: SourceLogoImage(logoUrl: null),
-        ),
-      ),
+      const MaterialApp(home: Scaffold(body: SourceLogoImage(logoUrl: null))),
     );
 
     expect(find.byIcon(Icons.public), findsOneWidget);

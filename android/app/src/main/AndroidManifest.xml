@@ -1,11 +1,17 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- No ads: drop the advertising ID permissions Firebase Analytics merges in
+         (see also google_analytics_adid_collection_enabled below). -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove"/>
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove"/>
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION" tools:node="remove"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-    <!-- Android 13+ photo picker; image_picker may also request these -->
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
+    <!-- No READ_MEDIA_IMAGES: image_picker uses the system photo picker, which
+         needs no permission (Play requires a declaration for broad access). -->
     <application
         android:label="Parkour·Spot"
         android:name="${applicationName}"
@@ -31,13 +37,22 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- App Links: https://parkour.spot/... -->
+            <!-- Incoming links are handled by app_links in lib/main.dart (which
+                 sends API/calendar/etc. paths back to the browser). Disable
+                 Flutter's built-in deep linking so GoRouter doesn't also route
+                 them. Android-only: the web/PWA build is unaffected. -->
+            <meta-data
+              android:name="flutter_deeplinking_enabled"
+              android:value="false"
+              />
+            <!-- App Links: https://parkour.spot/... Verified via
+                 web/.well-known/assetlinks.json. www is omitted on purpose: it
+                 301-redirects, and Android won't follow redirects when verifying. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="https" android:host="parkour.spot"/>
-                <data android:scheme="https" android:host="www.parkour.spot"/>
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.
@@ -48,6 +63,28 @@
         <meta-data
             android:name="com.google.android.geo.API_KEY"
             android:value="${GOOGLE_MAPS_ANDROID_API_KEY}"/>
+        <!-- Push notifications shown by FCM while the app is in the background.
+             Without these the status bar shows a blank square. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_stat_notification"/>
+        <!-- FCM direct send: register()/onRegistered deliver the Firebase
+             Installation ID instead of a registration token. With this on,
+             getToken()/deleteToken() throw, so don't use them. -->
+        <meta-data
+            android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/notification_accent"/>
+        <!-- Firebase Analytics only counts screen views; never collect the
+             advertising ID or use the data for ads personalization. -->
+        <meta-data
+            android:name="google_analytics_adid_collection_enabled"
+            android:value="false"/>
+        <meta-data
+            android:name="google_analytics_default_allow_ad_personalization_signals"
+            android:value="false"/>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and
@@ -58,6 +95,32 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- url_launcher: on Android 11+ canLaunchUrl() only sees apps that
+             match a declared query. Without these every external link
+             (websites, Google Maps, Instagram, email, calendar) reports
+             "could not open link". -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <category android:name="android.intent.category.BROWSABLE"/>
+            <data android:scheme="https"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <category android:name="android.intent.category.BROWSABLE"/>
+            <data android:scheme="http"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="mailto"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="instagram"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="webcal"/>
         </intent>
     </queries>
 </manifest>

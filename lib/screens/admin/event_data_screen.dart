@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
@@ -61,12 +61,10 @@ class EventDataScreen extends StatelessWidget {
               AdminToolTile(
                 icon: Icons.event_available_outlined,
                 title: 'Recompute going / interested totals',
-                subtitle:
-                    'Include RSVPs from duplicate events in the native event totals',
+                subtitle: 'Include RSVPs from duplicate events in the native event totals',
                 showChevron: false,
-                onTap: () => EventBackfillActions.recomputeEventInterestStats(
-                  context,
-                ),
+                onTap: () =>
+                    EventBackfillActions.recomputeEventInterestStats(context),
               ),
             ],
           ),

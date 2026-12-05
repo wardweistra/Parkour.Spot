@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:parkour_spot/l10n/app_localizations.dart';
@@ -12,9 +12,7 @@ void main() {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
-          body: LocationReviewMap(
-            suggested: const LatLng(52.1, 4.3),
-          ),
+          body: LocationReviewMap(suggested: const LatLng(52.1, 4.3)),
         ),
       ),
     );

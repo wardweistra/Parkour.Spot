@@ -1,5 +1,7 @@
 import 'dart:typed_data';
-import 'package:flutter/material.dart';
+
+import 'package:material_ui/material_ui.dart';
+
 import '../../l10n/app_localizations.dart';
 import '../memory_image_preview.dart';
 
@@ -54,9 +56,8 @@ class SpotImageSection extends StatelessWidget {
                   const SizedBox(width: 8),
                   Text(
                     '*',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(color: Theme.of(context).colorScheme.error),
                   ),
                 ],
               ],
@@ -80,7 +81,9 @@ class SpotImageSection extends StatelessWidget {
                     return Wrap(
                       spacing: 8,
                       runSpacing: 8,
-                      children: List.generate(existingImageUrls.length, (index) {
+                      children: List.generate(existingImageUrls.length, (
+                        index,
+                      ) {
                         final url = existingImageUrls[index];
                         final isDuplicate = duplicateUrls.contains(url);
                         return Container(
@@ -129,7 +132,11 @@ class SpotImageSection extends StatelessWidget {
                                     onTap: () => onRemoveExistingAt(index),
                                     child: const Padding(
                                       padding: EdgeInsets.all(4.0),
-                                      child: Icon(Icons.delete, size: 18, color: Colors.white),
+                                      child: Icon(
+                                        Icons.delete,
+                                        size: 18,
+                                        color: Colors.white,
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -221,11 +228,7 @@ class SpotImageSection extends StatelessWidget {
     if (bytes == null) return const SizedBox.shrink();
     return Stack(
       children: [
-        MemoryImagePreview(
-          bytes: bytes,
-          size: 120,
-          borderRadius: 12,
-        ),
+        MemoryImagePreview(bytes: bytes, size: 120, borderRadius: 12),
         Positioned(
           top: 6,
           right: 6,
@@ -250,7 +253,7 @@ class SpotImageSection extends StatelessWidget {
   Set<String> _findDuplicateUrls(List<String> urls) {
     final seen = <String>{};
     final duplicates = <String>{};
-    
+
     for (final url in urls) {
       if (seen.contains(url)) {
         duplicates.add(url);
@@ -258,7 +261,7 @@ class SpotImageSection extends StatelessWidget {
         seen.add(url);
       }
     }
-    
+
     return duplicates;
   }
 
@@ -273,7 +276,7 @@ class SpotImageSection extends StatelessWidget {
     final duplicateUrls = isExisting && items.isNotEmpty
         ? _findDuplicateUrls(items.cast<String>())
         : <String>{};
-    
+
     return SizedBox(
       height: 120,
       child: ReorderableListView(
@@ -283,19 +286,16 @@ class SpotImageSection extends StatelessWidget {
           // Return child directly without default Material wrapper to avoid white background
           return child;
         },
-        onReorder: (oldIndex, newIndex) {
-          if (newIndex > oldIndex) {
-            newIndex -= 1;
-          }
-          onReorder(oldIndex, newIndex);
-        },
+        // newIndex is already adjusted for the removed item.
+        onReorderItem: (oldIndex, newIndex) => onReorder(oldIndex, newIndex),
         children: List.generate(items.length, (index) {
           final item = items[index];
           // Use index-based keys to preserve duplicates (same URL can appear multiple times)
           final key = isExisting
               ? ValueKey<String>('existing_$index')
               : ValueKey<String>('selected_$index');
-          final isDuplicate = isExisting && duplicateUrls.contains(item as String);
+          final isDuplicate =
+              isExisting && duplicateUrls.contains(item as String);
           return _buildReorderableImageItem(
             context,
             key: key,
@@ -345,12 +345,12 @@ class SpotImageSection extends StatelessWidget {
                     fit: BoxFit.cover,
                   )
                 : item != null
-                    ? MemoryImagePreview(
-                        bytes: item as Uint8List,
-                        size: 120,
-                        borderRadius: 12,
-                      )
-                    : const SizedBox.shrink(),
+                ? MemoryImagePreview(
+                    bytes: item as Uint8List,
+                    size: 120,
+                    borderRadius: 12,
+                  )
+                : const SizedBox.shrink(),
           ),
           // Duplicate warning indicator
           if (isDuplicate)
@@ -363,11 +363,7 @@ class SpotImageSection extends StatelessWidget {
                   color: Colors.orange,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
-                  Icons.warning,
-                  size: 16,
-                  color: Colors.white,
-                ),
+                child: const Icon(Icons.warning, size: 16, color: Colors.white),
               ),
             ),
           // Delete button
@@ -422,5 +418,3 @@ class SpotImageSection extends StatelessWidget {
     );
   }
 }
-
-

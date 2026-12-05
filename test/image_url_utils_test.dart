@@ -23,7 +23,10 @@ void main() {
       const url =
           'https://firebasestorage.googleapis.com/v0/b/parkourspot-93c90.firebasestorage.app/o/spots%2F1755763336408_web_image.jpg?alt=media&token=7ca703bc-2807-43c5-9a2d-3ea1d94c5f95';
       final result = getResizedImageUrl(url);
-      expect(result, contains('spots%2Fresized%2F1755763336408_web_image_1200x1200.webp'));
+      expect(
+        result,
+        contains('spots%2Fresized%2F1755763336408_web_image_1200x1200.webp'),
+      );
       expect(result, contains('?alt=media&token='));
     });
 
@@ -97,7 +100,10 @@ void main() {
       const externalUrl = 'https://example.com/image.jpg';
 
       expect(getResizedImageUrlForApi(spotsUrl), getResizedImageUrl(spotsUrl));
-      expect(getResizedImageUrlForApi(eventsUrl), getResizedImageUrl(eventsUrl));
+      expect(
+        getResizedImageUrlForApi(eventsUrl),
+        getResizedImageUrl(eventsUrl),
+      );
       expect(
         getResizedImageUrlForApi(externalUrl),
         getResizedImageUrl(externalUrl),
@@ -114,8 +120,7 @@ void main() {
     });
 
     test('converts storage.googleapis events URL to resized', () {
-      const url =
-          'https://storage.googleapis.com/bucket/events/photo.png';
+      const url = 'https://storage.googleapis.com/bucket/events/photo.png';
       final result = getResizedImageUrl(url);
       expect(result, contains('/events/resized/photo_1200x1200.webp'));
     });

@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'dart:io';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../utils/image_picker_utils.dart';
 import '../../services/user_profile_service.dart';
 import '../../services/auth_service.dart';
@@ -15,15 +17,21 @@ import '../../utils/share_link_text.dart';
 import '../../services/snackbar_service.dart';
 import '../../models/user.dart' as app_user;
 import '../../models/spot_list.dart';
+import '../../models/user_contribution_stats.dart';
 import '../../services/spot_list_service.dart';
 import '../../services/spot_service.dart';
 import '../../widgets/instagram_button.dart';
 import '../../utils/web_meta_utils.dart';
 import '../../widgets/page_scaffold.dart';
+import '../../widgets/profile_contributions_section.dart';
+import '../../widgets/year_review_banner.dart';
+import '../../utils/year_review_window.dart';
+import '../../widgets/entity_not_found_view.dart';
 import '../../widgets/spot_list_summary_tile.dart';
 import '../../l10n/app_localizations.dart';
 import '../../utils/spot_list_localization.dart';
 import '../../utils/spots_added_by_user.dart';
+
 import 'package:flutter/services.dart';
 
 class PublicProfileScreen extends StatefulWidget {
@@ -39,14 +47,15 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
   AppLocalizations get _l10n => AppLocalizations.of(context)!;
 
   Future<app_user.User?>? _profileFuture;
-  String?
-  _lastUserIdOrUsername; // Track the last userIdOrUsername used to create the future
+  String? _lastUserIdOrUsername; // Track the last userIdOrUsername used to create the future
   bool _isUploadingProfilePicture = false;
   final ProfilePictureService _profilePictureService = ProfilePictureService();
   Future<(List<SpotList>, int, int)>? _publicListsFuture;
   String? _publicListsUserId;
   bool? _publicListsIncludeAdded;
   bool? _publicListsIncludeRated;
+  Future<ContributionStatsSnapshot?>? _contributionsFuture;
+  String? _contributionsUserId;
 
   @override
   void didChangeDependencies() {
@@ -90,6 +99,8 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
     _publicListsFuture = null;
     _publicListsUserId = null;
     _publicListsIncludeAdded = null;
+    _contributionsFuture = null;
+    _contributionsUserId = null;
     // Force a rebuild to show the new data
     if (mounted) {
       setState(() {});
@@ -216,33 +227,11 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
 
               if (user == null) {
                 // Profile not found or is private
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(
-                        Icons.lock_outline,
-                        size: 64,
-                        color: Colors.grey,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        _l10n.publicProfileProfileNotFound,
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        _l10n.publicProfileNotFoundOrPrivate,
-                        style: Theme.of(context).textTheme.bodyMedium,
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 24),
-                      ElevatedButton(
-                        onPressed: () => context.go('/explore'),
-                        child: Text(_l10n.spotDetailRouteGoToExplore),
-                      ),
-                    ],
-                  ),
+                return EntityNotFoundView(
+                  title: _l10n.publicProfileProfileNotFound,
+                  subtitle: _l10n.publicProfileNotFoundOrPrivate,
+                  primaryActionLabel: _l10n.spotDetailRouteGoToExplore,
+                  onPrimaryAction: () => context.go('/explore'),
                 );
               }
 
@@ -261,14 +250,19 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
     bool isOwnProfile,
   ) {
     // Layout (padding, max width, centering) comes from [PageScaffold].
+    // Stretch so the header, Contributions and lists cards share one width;
+    // the header still centres its own content.
     return SingleChildScrollView(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Profile Header
           Card(
             child: Padding(
               padding: const EdgeInsets.all(24.0),
               child: Stack(
+                // The card now spans the column; keep the profile centred.
+                alignment: Alignment.topCenter,
                 children: [
                   Column(
                     children: [
@@ -280,14 +274,13 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.surfaceContainerHighest,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .surfaceContainerHighest,
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.outline.withValues(alpha: 0.3),
+                              color: Theme.of(context).colorScheme.outline
+                                  .withValues(alpha: 0.3),
                             ),
                           ),
                           child: Row(
@@ -296,9 +289,9 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                               Icon(
                                 Icons.visibility_off,
                                 size: 16,
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
                               const SizedBox(width: 6),
                               Text(
@@ -308,9 +301,9 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                                 ),
                                 style: Theme.of(context).textTheme.bodySmall
                                     ?.copyWith(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onSurfaceVariant,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
                                     ),
                               ),
                             ],
@@ -329,9 +322,9 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                             child: CircleAvatar(
                               key: ValueKey(user.photoURL ?? 'no-photo'),
                               radius: 50,
-                              backgroundColor: Theme.of(
-                                context,
-                              ).colorScheme.primary,
+                              backgroundColor: Theme.of(context)
+                                  .colorScheme
+                                  .primary,
                               backgroundImage:
                                   user.photoURL != null &&
                                       user.photoURL!.isNotEmpty
@@ -367,9 +360,9 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                                   color: Theme.of(context).colorScheme.primary,
                                   shape: BoxShape.circle,
                                   border: Border.all(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.surface,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .surface,
                                     width: 2,
                                   ),
                                 ),
@@ -377,9 +370,9 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                                 child: Icon(
                                   Icons.camera_alt,
                                   size: 20,
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onPrimary,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onPrimary,
                                 ),
                               ),
                             ),
@@ -441,15 +434,17 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                                       ),
                                     ),
                                     style: TextButton.styleFrom(
-                                      foregroundColor: Theme.of(
-                                        context,
-                                      ).colorScheme.primary,
+                                      foregroundColor: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
                                       visualDensity: VisualDensity.compact,
                                     ),
                                   );
                           },
                         ),
                       ],
+
+                      _buildProfileBio(context, user, isOwnProfile),
 
                       // Member since
                       if (user.createdAt != null) ...[
@@ -460,16 +455,11 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                           ),
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurface.withValues(alpha: 0.6),
+                                color: Theme.of(context).colorScheme.onSurface
+                                    .withValues(alpha: 0.6),
                               ),
                         ),
                       ],
-
-                      // User Stats
-                      const SizedBox(height: 16),
-                      _buildUserStats(context, user.id),
                     ],
                   ),
                   if (isOwnProfile)
@@ -488,6 +478,12 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
             ),
           ),
 
+          _buildContributionsSection(
+            context,
+            user: user,
+            isOwnProfile: isOwnProfile,
+          ),
+
           // Public lists only (Want to visit, training, and list management
           // live on Account).
           _buildPublicSpotListsSection(
@@ -497,6 +493,212 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildProfileBio(
+    BuildContext context,
+    app_user.User user,
+    bool isOwnProfile,
+  ) {
+    final bio = user.bio?.trim() ?? '';
+    final hasBio = bio.isNotEmpty;
+
+    if (!hasBio && !isOwnProfile) {
+      return const SizedBox.shrink();
+    }
+
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    if (hasBio) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 20),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: colorScheme.surfaceContainerLow.withValues(alpha: 0.55),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: colorScheme.outlineVariant.withValues(alpha: 0.35),
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              child: Text(
+                bio,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  height: 1.45,
+                  color: colorScheme.onSurface.withValues(alpha: 0.88),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: Material(
+          color: colorScheme.surfaceContainerLowest,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(
+              color: colorScheme.primary.withValues(alpha: 0.25),
+              width: 1,
+            ),
+          ),
+          child: InkWell(
+            onTap: () =>
+                _showProfileSettingsSheet(context, user, openBioEditor: true),
+            borderRadius: BorderRadius.circular(16),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+              child: Column(
+                children: [
+                  Icon(
+                    Icons.format_quote_outlined,
+                    color: colorScheme.primary.withValues(alpha: 0.85),
+                    size: 28,
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    _l10n.publicProfileBioEmptyTitle,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    _l10n.publicProfileBioEmptySubtitle,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    _l10n.publicProfileBioAddAction,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: colorScheme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<ContributionStatsSnapshot?> _contributionsForUser(String userId) {
+    if (_contributionsFuture != null && _contributionsUserId == userId) {
+      return _contributionsFuture!;
+    }
+    _contributionsUserId = userId;
+    _contributionsFuture = context
+        .read<UserProfileService>()
+        .getContributionStats(userId, year: promotedReviewYear(DateTime.now()));
+    return _contributionsFuture!;
+  }
+
+  Widget _buildContributionsSection(
+    BuildContext context, {
+    required app_user.User user,
+    required bool isOwnProfile,
+  }) {
+    // Your own lists are always reachable; others' only when they opted in.
+    final isAddedPublic = isOwnProfile || user.isAddedSpotsListPublic;
+    final isRatedPublic = isOwnProfile || user.isRatedSpotsListPublic;
+    final segment = (user.username != null && user.username!.trim().isNotEmpty)
+        ? user.username!.trim()
+        : user.id;
+
+    return FutureBuilder<ContributionStatsSnapshot?>(
+      future: _contributionsForUser(user.id),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Padding(
+            padding: EdgeInsets.only(top: 16),
+            child: ProfileContributionsSkeleton(),
+          );
+        }
+        final snapshotData = snapshot.data;
+        // A failed read hides the section rather than showing zeros.
+        if (snapshotData == null) return const SizedBox.shrink();
+        final stats = snapshotData.allTime;
+        final reviewYear = snapshotData.year;
+        // Promote the yearly review only when there is one to open.
+        final banner = reviewYear != null && !snapshotData.yearStats.isEmpty
+            ? Padding(
+                padding: const EdgeInsets.only(top: 16),
+                child: YearReviewBanner(
+                  year: reviewYear,
+                  name: isOwnProfile
+                      ? null
+                      : (user.displayName ??
+                            user.username ??
+                            _l10n.profileDefaultDisplayName),
+                  onOpen: () => context.push(
+                    yearReviewPagePath(
+                      year: reviewYear,
+                      userId: user.id,
+                      username: user.username,
+                    ),
+                  ),
+                ),
+              )
+            : null;
+        if (stats.isEmpty && !isOwnProfile) {
+          return banner ?? const SizedBox.shrink();
+        }
+        final section = Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: ProfileContributionsSection(
+            stats: stats,
+            isOwnProfile: isOwnProfile,
+            onAddSpot: () => context.push('/spots/add'),
+            onOpenRow: (kind) {
+              switch (kind) {
+                case ContributionKind.spotsAdded:
+                  if (!isAddedPublic) return null;
+                  return () => context.push(
+                    isOwnProfile
+                        ? '/profile/added'
+                        : addedByUserPublicListPath(segment),
+                  );
+                case ContributionKind.ratings:
+                  if (!isRatedPublic) return null;
+                  return () => context.push(
+                    isOwnProfile
+                        ? '/profile/rated'
+                        : ratedByUserPublicListPath(segment),
+                  );
+                case ContributionKind.checkIns:
+                  if (!isOwnProfile) return null;
+                  return () => context.push('/profile/check-ins');
+                default:
+                  return null;
+              }
+            },
+          ),
+        );
+        if (banner == null) return section;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [banner, section],
+        );
+      },
     );
   }
 
@@ -566,9 +768,8 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                 padding: const EdgeInsets.all(16.0),
                 child: Text(
                   _l10n.spotListsHubCouldNotLoad,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.error,
-                  ),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: Theme.of(context).colorScheme.error),
                 ),
               ),
             ),
@@ -635,6 +836,19 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                         ),
                     ],
                   ),
+                  // Only your own profile reaches here without lists (others
+                  // hide the section): say what will appear and how.
+                  if (lists.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4, bottom: 12),
+                      child: Text(
+                        _l10n.publicProfilePublicSpotListsEmpty,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                          height: 1.45,
+                        ),
+                      ),
+                    ),
                   if (lists.isNotEmpty) ...[
                     const SizedBox(height: 8),
                     ...lists.map(
@@ -676,7 +890,11 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
     );
   }
 
-  void _showProfileSettingsSheet(BuildContext context, app_user.User user) {
+  void _showProfileSettingsSheet(
+    BuildContext context,
+    app_user.User user, {
+    bool openBioEditor = false,
+  }) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -695,6 +913,7 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                   user: user,
                   userIdOrUsername: widget.userIdOrUsername,
                   scrollController: scrollController,
+                  openBioEditorOnStart: openBioEditor,
                   onSaved: () {
                     Navigator.pop(sheetContext);
                     _loadProfile();
@@ -856,8 +1075,8 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                 dialogReady.complete();
               }
             }
-            return WillPopScope(
-              onWillPop: () async => false, // Prevent dismissing during upload
+            return PopScope(
+              canPop: false, // Prevent dismissing during upload
               child: AlertDialog(
                 content: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -877,9 +1096,8 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
                     Text(
                       '${(uploadProgress * 100).toInt()}%',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.onSurface.withValues(alpha: 0.7),
+                        color: Theme.of(context).colorScheme.onSurface
+                            .withValues(alpha: 0.7),
                       ),
                     ),
                   ],
@@ -952,8 +1170,9 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
       );
 
       // Close progress dialog
-      if (mounted && dialogContext != null) {
-        Navigator.of(dialogContext!, rootNavigator: true).pop();
+      final progressContext = dialogContext;
+      if (progressContext != null && progressContext.mounted) {
+        Navigator.of(progressContext, rootNavigator: true).pop();
       }
 
       if (mounted) {
@@ -988,8 +1207,9 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
       }
     } catch (e) {
       // Close progress dialog
-      if (mounted && dialogContext != null) {
-        Navigator.of(dialogContext!, rootNavigator: true).pop();
+      final progressContext = dialogContext;
+      if (progressContext != null && progressContext.mounted) {
+        Navigator.of(progressContext, rootNavigator: true).pop();
       }
 
       if (mounted) {
@@ -1159,73 +1379,6 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
     }
   }
 
-  Widget _buildUserStats(BuildContext context, String userId) {
-    final userProfileService = UserProfileService();
-
-    return FutureBuilder<Map<String, int>?>(
-      future: userProfileService.getUserStats(userId),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const SizedBox(
-            height: 60,
-            child: Center(child: CircularProgressIndicator()),
-          );
-        }
-
-        if (snapshot.hasError || snapshot.data == null) {
-          return const SizedBox.shrink();
-        }
-
-        final stats = snapshot.data!;
-        final spotsCount = stats['spotsCreated'] ?? 0;
-        final ratingsCount = stats['ratings'] ?? 0;
-
-        return Row(
-          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-          children: [
-            _buildStatItem(
-              context,
-              Icons.add_location,
-              spotsCount,
-              _l10n.publicProfileStatsSpots,
-            ),
-            _buildStatItem(
-              context,
-              Icons.star,
-              ratingsCount,
-              _l10n.publicProfileStatsRatings,
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildStatItem(
-    BuildContext context,
-    IconData icon,
-    int count,
-    String label,
-  ) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 24, color: Theme.of(context).colorScheme.primary),
-        const SizedBox(height: 4),
-        Text(count.toString(), style: Theme.of(context).textTheme.titleLarge),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Theme.of(
-              context,
-            ).colorScheme.onSurface.withValues(alpha: 0.7),
-          ),
-        ),
-      ],
-    );
-  }
-
   /// Add cache-busting query parameter to image URL
   String _getCacheBustedImageUrl(String url) {
     try {
@@ -1260,6 +1413,7 @@ class _ProfileSettingsSheetContent extends StatefulWidget {
   final app_user.User user;
   final String userIdOrUsername;
   final ScrollController scrollController;
+  final bool openBioEditorOnStart;
   final VoidCallback onSaved;
   final void Function(String newUsername) onUsernameRedirect;
 
@@ -1267,6 +1421,7 @@ class _ProfileSettingsSheetContent extends StatefulWidget {
     required this.user,
     required this.userIdOrUsername,
     required this.scrollController,
+    this.openBioEditorOnStart = false,
     required this.onSaved,
     required this.onUsernameRedirect,
   });
@@ -1283,6 +1438,7 @@ class _ProfileSettingsSheetContentState
   late TextEditingController _displayNameController;
   late TextEditingController _usernameController;
   late TextEditingController _instagramUrlController;
+  late TextEditingController _bioController;
   bool _isEditingDisplayName = false;
   bool _isUpdatingDisplayName = false;
   String? _displayNameError;
@@ -1292,8 +1448,12 @@ class _ProfileSettingsSheetContentState
   bool _isEditingInstagramUrl = false;
   bool _isUpdatingInstagramUrl = false;
   String? _instagramUrlError;
+  bool _isEditingBio = false;
+  bool _isUpdatingBio = false;
+  String? _bioError;
 
   static const int _displayNameMaxLength = 50;
+  static const int _bioMaxLength = 280;
 
   @override
   void initState() {
@@ -1307,6 +1467,8 @@ class _ProfileSettingsSheetContentState
     _instagramUrlController = TextEditingController(
       text: widget.user.instagramUrl?.trim() ?? '',
     );
+    _bioController = TextEditingController(text: widget.user.bio?.trim() ?? '');
+    _isEditingBio = widget.openBioEditorOnStart;
   }
 
   @override
@@ -1314,6 +1476,7 @@ class _ProfileSettingsSheetContentState
     _displayNameController.dispose();
     _usernameController.dispose();
     _instagramUrlController.dispose();
+    _bioController.dispose();
     super.dispose();
   }
 
@@ -1354,6 +1517,8 @@ class _ProfileSettingsSheetContentState
                 const SizedBox(height: 16),
                 _buildUsernameSection(context),
                 const SizedBox(height: 16),
+                _buildBioSection(context),
+                const SizedBox(height: 16),
                 _buildInstagramSection(context),
                 const SizedBox(height: 16),
                 _buildPrivacySection(context),
@@ -1377,18 +1542,16 @@ class _ProfileSettingsSheetContentState
         Text(
           widget.user.email,
           style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-            color: Theme.of(
-              context,
-            ).colorScheme.onSurface.withValues(alpha: 0.8),
+            color: Theme.of(context).colorScheme.onSurface
+                .withValues(alpha: 0.8),
           ),
         ),
         const SizedBox(height: 4),
         Text(
           _l10n.publicProfileEmailNotShownHint,
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Theme.of(
-              context,
-            ).colorScheme.onSurface.withValues(alpha: 0.6),
+            color: Theme.of(context).colorScheme.onSurface
+                .withValues(alpha: 0.6),
           ),
         ),
       ],
@@ -1506,7 +1669,7 @@ class _ProfileSettingsSheetContentState
                             _displayNameError = null;
                           });
                           widget.onSaved();
-                          ScaffoldMessenger.of(context).showSnackBar(
+                          ScaffoldMessenger.of(this.context).showSnackBar(
                             SnackBar(
                               content: Text(
                                 newDisplayName != null
@@ -1666,7 +1829,7 @@ class _ProfileSettingsSheetContentState
                             widget.onSaved();
                           }
 
-                          ScaffoldMessenger.of(context).showSnackBar(
+                          ScaffoldMessenger.of(this.context).showSnackBar(
                             SnackBar(
                               content: Text(_l10n.publicProfileUsernameUpdated),
                               backgroundColor: Colors.green,
@@ -1681,6 +1844,157 @@ class _ProfileSettingsSheetContentState
                         }
                       },
                 child: _isCheckingUsername
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(_l10n.publicProfileSaveAction),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildBioSection(BuildContext context) {
+    final user = widget.user;
+    final currentBio = user.bio?.trim() ?? '';
+    final hasBio = currentBio.isNotEmpty;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          _l10n.publicProfileBioLabel,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 8),
+        if (!_isEditingBio) ...[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: hasBio
+                    ? Text(
+                        currentBio,
+                        style: Theme.of(context).textTheme.bodyLarge
+                            ?.copyWith(height: 1.4),
+                      )
+                    : Text(
+                        _l10n.publicProfileNoBioSet,
+                        style: Theme.of(context).textTheme.bodyLarge,
+                      ),
+              ),
+              TextButton(
+                onPressed: () {
+                  setState(() {
+                    _isEditingBio = true;
+                    _bioController.text = currentBio;
+                    _bioError = null;
+                  });
+                },
+                child: Text(
+                  hasBio
+                      ? _l10n.publicProfileEditAction
+                      : _l10n.publicProfileAddAction,
+                ),
+              ),
+            ],
+          ),
+        ] else ...[
+          TextField(
+            controller: _bioController,
+            decoration: InputDecoration(
+              labelText: _l10n.publicProfileBioLabel,
+              hintText: _l10n.publicProfileBioFieldHint,
+              helperText: _l10n.publicProfileBioHelper(_bioMaxLength),
+              errorText: _bioError,
+              alignLabelWithHint: true,
+            ),
+            enabled: !_isUpdatingBio,
+            maxLength: _bioMaxLength,
+            minLines: 3,
+            maxLines: 6,
+            keyboardType: TextInputType.multiline,
+            textCapitalization: TextCapitalization.sentences,
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(
+                onPressed: _isUpdatingBio
+                    ? null
+                    : () {
+                        setState(() {
+                          _isEditingBio = false;
+                          _bioController.text = currentBio;
+                          _bioError = null;
+                        });
+                      },
+                child: Text(_l10n.profileCancel),
+              ),
+              const SizedBox(width: 8),
+              ElevatedButton(
+                onPressed: _isUpdatingBio
+                    ? null
+                    : () async {
+                        final rawInput = _bioController.text.trim();
+
+                        if (rawInput.length > _bioMaxLength) {
+                          setState(() {
+                            _bioError = _l10n.publicProfileBioHelper(
+                              _bioMaxLength,
+                            );
+                          });
+                          return;
+                        }
+
+                        setState(() {
+                          _isUpdatingBio = true;
+                          _bioError = null;
+                        });
+
+                        final authService = Provider.of<AuthService>(
+                          context,
+                          listen: false,
+                        );
+                        final success = await authService.updateProfile(
+                          bio: rawInput.isEmpty ? null : rawInput,
+                          removeBio: rawInput.isEmpty,
+                        );
+
+                        if (!mounted) return;
+
+                        setState(() {
+                          _isUpdatingBio = false;
+                        });
+
+                        if (success) {
+                          setState(() {
+                            _isEditingBio = false;
+                            _bioError = null;
+                          });
+                          widget.onSaved();
+                          ScaffoldMessenger.of(this.context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                rawInput.isEmpty
+                                    ? _l10n.publicProfileBioRemoved
+                                    : _l10n.publicProfileBioUpdated,
+                              ),
+                              backgroundColor: Colors.green,
+                            ),
+                          );
+                        } else {
+                          setState(() {
+                            _bioError = _l10n.publicProfileBioUpdateFailed;
+                          });
+                        }
+                      },
+                child: _isUpdatingBio
                     ? const SizedBox(
                         width: 16,
                         height: 16,
@@ -1826,7 +2140,7 @@ class _ProfileSettingsSheetContentState
                             _instagramUrlError = null;
                           });
                           widget.onSaved();
-                          ScaffoldMessenger.of(context).showSnackBar(
+                          ScaffoldMessenger.of(this.context).showSnackBar(
                             SnackBar(
                               content: Text(
                                 rawInput.isEmpty
@@ -1888,9 +2202,8 @@ class _ProfileSettingsSheetContentState
                         ? _l10n.publicProfilePrivacyPublicDescription
                         : _l10n.publicProfilePrivacyPrivateDescription,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.onSurface.withValues(alpha: 0.7),
+                      color: Theme.of(context).colorScheme.onSurface
+                          .withValues(alpha: 0.7),
                     ),
                   ),
                 ],
@@ -1907,7 +2220,7 @@ class _ProfileSettingsSheetContentState
                 if (mounted) {
                   if (success) {
                     widget.onSaved();
-                    ScaffoldMessenger.of(context).showSnackBar(
+                    ScaffoldMessenger.of(this.context).showSnackBar(
                       SnackBar(
                         content: Text(
                           value
@@ -1918,7 +2231,7 @@ class _ProfileSettingsSheetContentState
                       ),
                     );
                   } else {
-                    ScaffoldMessenger.of(context).showSnackBar(
+                    ScaffoldMessenger.of(this.context).showSnackBar(
                       SnackBar(
                         content: Text(
                           _l10n.publicProfileFailedToUpdateProfilePrivacy,

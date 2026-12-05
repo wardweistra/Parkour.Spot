@@ -57,6 +57,7 @@ class EventSyncSource {
   static const String sourceTypeMomenceHostSchedule = 'momenceHostSchedule';
   static const String sourceTypeEventbriteCollection = 'eventbriteCollection';
   static const String sourceTypeStreemParkour = 'streemParkour';
+  static const String sourceTypeParkourScore = 'parkourScore';
 
   final String id;
   final String name;
@@ -106,8 +107,7 @@ class EventSyncSource {
     final rawSourceType = data['sourceType']?.toString();
     final String sourceType;
     if (rawSourceType == EventSyncSource.sourceTypeBoomTechPublishedCalendar ||
-        rawSourceType ==
-            EventSyncSource.sourceTypeWixPublishedCalendarLegacy) {
+        rawSourceType == EventSyncSource.sourceTypeWixPublishedCalendarLegacy) {
       sourceType = EventSyncSource.sourceTypeBoomTechPublishedCalendar;
     } else if (rawSourceType == EventSyncSource.sourceTypeWixEventsCalendar) {
       sourceType = EventSyncSource.sourceTypeWixEventsCalendar;
@@ -115,14 +115,15 @@ class EventSyncSource {
       sourceType = EventSyncSource.sourceTypeSquarespaceCalendar;
     } else if (rawSourceType == EventSyncSource.sourceTypeJumpEventsNl) {
       sourceType = EventSyncSource.sourceTypeJumpEventsNl;
-    } else if (rawSourceType ==
-        EventSyncSource.sourceTypeMomenceHostSchedule) {
+    } else if (rawSourceType == EventSyncSource.sourceTypeMomenceHostSchedule) {
       sourceType = EventSyncSource.sourceTypeMomenceHostSchedule;
     } else if (rawSourceType ==
         EventSyncSource.sourceTypeEventbriteCollection) {
       sourceType = EventSyncSource.sourceTypeEventbriteCollection;
     } else if (rawSourceType == EventSyncSource.sourceTypeStreemParkour) {
       sourceType = EventSyncSource.sourceTypeStreemParkour;
+    } else if (rawSourceType == EventSyncSource.sourceTypeParkourScore) {
+      sourceType = EventSyncSource.sourceTypeParkourScore;
     } else {
       sourceType = EventSyncSource.sourceTypeIcs;
     }
@@ -161,18 +162,18 @@ class EventSyncSource {
 
   bool get isWixEventsCalendar => sourceType == sourceTypeWixEventsCalendar;
 
-  bool get isSquarespaceCalendar =>
-      sourceType == sourceTypeSquarespaceCalendar;
+  bool get isSquarespaceCalendar => sourceType == sourceTypeSquarespaceCalendar;
 
   bool get isJumpEventsNl => sourceType == sourceTypeJumpEventsNl;
 
-  bool get isMomenceHostSchedule =>
-      sourceType == sourceTypeMomenceHostSchedule;
+  bool get isMomenceHostSchedule => sourceType == sourceTypeMomenceHostSchedule;
 
   bool get isEventbriteCollection =>
       sourceType == sourceTypeEventbriteCollection;
 
   bool get isStreemParkour => sourceType == sourceTypeStreemParkour;
+
+  bool get isParkourScore => sourceType == sourceTypeParkourScore;
 }
 
 class EventSyncSourceService extends ChangeNotifier {
@@ -272,9 +273,9 @@ class EventSyncSourceService extends ChangeNotifier {
       final result = await callable.call({'includeInactive': includeInactive});
       final data = _callableMap(result.data);
       if (data['success'] == true) {
-        _sources = _callableList(
-          data['sources'],
-        ).map((item) => EventSyncSource.fromMap(_callableMap(item))).toList();
+        _sources = _callableList(data['sources'])
+            .map((item) => EventSyncSource.fromMap(_callableMap(item)))
+            .toList();
       } else {
         _error = 'Failed to fetch event sources';
       }

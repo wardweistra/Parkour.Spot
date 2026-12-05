@@ -1,16 +1,176 @@
 const {
   USER_AGENT,
+  FALLBACK_USER_AGENT,
   DEFAULT_ACCEPT,
   DEFAULT_MAX_ATTEMPTS,
   downloadTextFromUrl,
   resolveRetryDelayMs,
   isRetryableStatus,
+  isConnectionFailure,
+  looksLikeIcs,
 } = require("../lib/download-text");
 
 describe("download-text helpers", () => {
   it("uses a browser-compatible User-Agent for calendar hosts", () => {
     expect(USER_AGENT).toContain("Mozilla/5.0");
     expect(USER_AGENT).toContain("ParkourSpotEventSync");
+  });
+
+  it("has a non-browser fallback User-Agent", () => {
+    expect(FALLBACK_USER_AGENT).not.toContain("Mozilla");
+    expect(FALLBACK_USER_AGENT).toContain("ParkourSpotEventSync");
+  });
+
+  it("classifies connection failures separately from HTTP errors", () => {
+    expect(isConnectionFailure(new Error("socket hang up"))).toBe(true);
+    expect(isConnectionFailure(new Error("ICS request timed out"))).toBe(true);
+    const reset = new Error("read failed");
+    reset.code = "ECONNRESET";
+    expect(isConnectionFailure(reset)).toBe(true);
+    const http = new Error("Failed fetching ICS (HTTP 503)");
+    http.statusCode = 503;
+    expect(isConnectionFailure(http)).toBe(false);
+  });
+
+  it("switches to the fallback User-Agent after a dropped connection",
+      async () => {
+        const sleeps = [];
+        const userAgents = [];
+        const downloadOnceFn = jest.fn(async (url, options) => {
+          userAgents.push(options.userAgent);
+          if (options.userAgent === USER_AGENT) {
+            throw new Error("socket hang up");
+          }
+          return {body: "BEGIN:VCALENDAR\nEND:VCALENDAR\n", statusCode: 200};
+        });
+
+        const body = await downloadTextFromUrl(
+            "https://example.com/events/list/?ical=1",
+            {
+              downloadOnceFn,
+              sleepFn: async (ms) => {
+                sleeps.push(ms);
+              },
+            },
+        );
+
+        expect(body).toContain("BEGIN:VCALENDAR");
+        expect(userAgents).toEqual([USER_AGENT, FALLBACK_USER_AGENT]);
+        expect(sleeps).toEqual([]);
+      });
+
+  it("recognizes ICS bodies", () => {
+    expect(looksLikeIcs("BEGIN:VCALENDAR\r\nEND:VCALENDAR")).toBe(true);
+    expect(looksLikeIcs("<html><body>Blocked</body></html>")).toBe(false);
+    expect(looksLikeIcs("")).toBe(false);
+  });
+
+  it("retries with the fallback UA when the body fails validation",
+      async () => {
+        const userAgents = [];
+        const downloadOnceFn = jest.fn(async (url, options) => {
+          userAgents.push(options.userAgent);
+          const body = options.userAgent === USER_AGENT ?
+            "<html>Access denied</html>" :
+            "BEGIN:VCALENDAR\nEND:VCALENDAR\n";
+          return {body, statusCode: 200};
+        });
+
+        const body = await downloadTextFromUrl("https://example.com/f.ics", {
+          validateBody: looksLikeIcs,
+          downloadOnceFn,
+          sleepFn: async () => {},
+        });
+
+        expect(body).toContain("BEGIN:VCALENDAR");
+        expect(userAgents).toEqual([USER_AGENT, FALLBACK_USER_AGENT]);
+      });
+
+  it("throws with a body snippet when both UAs get invalid bodies",
+      async () => {
+        const downloadOnceFn = jest.fn(async () => ({
+          body: "<html>Access   denied</html>",
+          statusCode: 200,
+        }));
+
+        await expect(downloadTextFromUrl("https://example.com/f.ics", {
+          validateBody: looksLikeIcs,
+          downloadOnceFn,
+          sleepFn: async () => {},
+        })).rejects.toThrow(
+            "Unexpected feed response (28 bytes, UA fallback): " +
+            "<html>Access denied</html>",
+        );
+        expect(downloadOnceFn).toHaveBeenCalledTimes(2);
+      });
+
+  describe("empty bodies", () => {
+    const download = (responses, options = {}) => {
+      let call = 0;
+      const downloadOnceFn = jest.fn(async () => {
+        const response = responses[call++];
+        if (response instanceof Error) throw response;
+        return {statusCode: 200, ...response};
+      });
+      const promise = downloadTextFromUrl("https://example.com/f.ics", {
+        validateBody: looksLikeIcs,
+        allowEmptyBody: true,
+        downloadOnceFn,
+        sleepFn: async () => {},
+        ...options,
+      });
+      return {promise, downloadOnceFn};
+    };
+
+    it.each([
+      ["both UAs get one", {body: ""}],
+      ["the browser UA is blocked", {body: "<html>No"}],
+      ["the browser UA's connection is dropped", new Error("socket hang up")],
+    ])("accepts them when %s", async (_, browserResponse) => {
+      const {promise, downloadOnceFn} =
+        download([browserResponse, {body: ""}]);
+      await expect(promise).resolves.toBe("");
+      expect(downloadOnceFn).toHaveBeenCalledTimes(2);
+    });
+
+    it("uses the calendar when only the first one is empty", async () => {
+      const ics = "BEGIN:VCALENDAR\nEND:VCALENDAR\n";
+      await expect(download([{body: ""}, {body: ics}]).promise)
+          .resolves.toBe(ics);
+    });
+
+    it.each([
+      ["not allowed", [{body: ""}, {body: ""}], {allowEmptyBody: false}],
+      ["only for the browser UA", [{body: ""}, {body: "<html>No"}], {}],
+      ["only whitespace", [{body: "\n"}, {body: "\n"}], {}],
+      ["not HTTP 200",
+        [{body: "", statusCode: 202}, {body: "", statusCode: 202}], {}],
+    ])("rejects them when %s", async (_, responses, options) => {
+      await expect(download(responses, options).promise)
+          .rejects.toThrow(/Unexpected feed response/);
+    });
+  });
+
+  it("keeps the browser User-Agent when retrying HTTP 429", async () => {
+    const userAgents = [];
+    const downloadOnceFn = jest.fn(async (url, options) => {
+      userAgents.push(options.userAgent);
+      if (userAgents.length === 1) {
+        const error = new Error("Failed fetching ICS (HTTP 429)");
+        error.statusCode = 429;
+        throw error;
+      }
+      return {body: "BEGIN:VCALENDAR\nEND:VCALENDAR\n", statusCode: 200};
+    });
+
+    await downloadTextFromUrl("https://example.com/feed.ics", {
+      baseDelayMs: 1,
+      maxDelayMs: 10,
+      downloadOnceFn,
+      sleepFn: async () => {},
+    });
+
+    expect(userAgents).toEqual([USER_AGENT, USER_AGENT]);
   });
 
   it("prefers calendar content types in Accept", () => {

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:photo_view/photo_view.dart';
 import 'package:photo_view/photo_view_gallery.dart';
@@ -22,7 +22,8 @@ class DetailNetworkGalleryViewer extends StatefulWidget {
       _DetailNetworkGalleryViewerState();
 }
 
-class _DetailNetworkGalleryViewerState extends State<DetailNetworkGalleryViewer> {
+class _DetailNetworkGalleryViewerState
+    extends State<DetailNetworkGalleryViewer> {
   late PageController _pageController;
   late int _currentIndex;
   static const int _virtualPageMultiplier = 1000;
@@ -54,7 +55,9 @@ class _DetailNetworkGalleryViewerState extends State<DetailNetworkGalleryViewer>
     final upperBound = _virtualPageMultiplier * 2 - 100;
     if (virtualIndex < lowerBound || virtualIndex > upperBound) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || !_pageController.hasClients || widget.imageUrls.isEmpty) {
+        if (!mounted ||
+            !_pageController.hasClients ||
+            widget.imageUrls.isEmpty) {
           return;
         }
         final length = widget.imageUrls.length;
@@ -102,6 +105,8 @@ class _DetailNetworkGalleryViewerState extends State<DetailNetworkGalleryViewer>
       },
       child: Scaffold(
         backgroundColor: Colors.black,
+        // Center the photo on the whole screen, not below the bar.
+        extendBodyBehindAppBar: true,
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           elevation: 0,
@@ -137,8 +142,7 @@ class _DetailNetworkGalleryViewerState extends State<DetailNetworkGalleryViewer>
                 child: CircularProgressIndicator(
                   value: event == null
                       ? 0
-                      : event.cumulativeBytesLoaded /
-                            event.expectedTotalBytes!,
+                      : event.cumulativeBytesLoaded / event.expectedTotalBytes!,
                 ),
               ),
               pageController: _pageController,

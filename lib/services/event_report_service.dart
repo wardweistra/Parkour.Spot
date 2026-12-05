@@ -3,6 +3,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 
 import '../utils/replay_latest_stream.dart';
+
 import 'package:http/http.dart' as http;
 
 import '../models/event_report.dart';
@@ -707,6 +708,7 @@ class EventReportService {
     bool overwriteLocation = false,
     bool overwriteSchedule = false,
     bool overwriteWebsite = false,
+    bool transferParkourScoreIds = false,
   }) async {
     try {
       final reportRef = _firestore.collection('eventReports').doc(reportId);
@@ -742,6 +744,7 @@ class EventReportService {
         overwriteLocation: overwriteLocation,
         overwriteSchedule: overwriteSchedule,
         overwriteWebsite: overwriteWebsite,
+        transferParkourScoreIds: transferParkourScoreIds,
         userId: approverUserId,
         userName: approverName,
         reportId: reportId,

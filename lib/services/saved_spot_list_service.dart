@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+
 import '../models/spot_list.dart';
 import '../services/auth_service.dart';
 import '../services/spot_list_service.dart';
@@ -153,7 +154,7 @@ class SavedSpotListService extends ChangeNotifier {
     try {
       final snap = await ref.orderBy('savedAt', descending: true).get();
       final ids = snap.docs.map((d) => d.id).toList();
-      return resolveSavedListIds(spotListService, ids);
+      return await resolveSavedListIds(spotListService, ids);
     } catch (e) {
       debugPrint('Error loading saved spot lists: $e');
       return [];

@@ -2,6 +2,7 @@ export const APP_ORIGIN = "https://parkour.spot";
 export const ABOUT_ORIGIN = "https://about.parkour.spot";
 export const OPEN_SOURCE_URL = "https://github.com/wardweistra/Parkour.Spot";
 export const JUMPFLIX_URL = "https://www.jumpflix.tv";
+export const PARKOUR_SCORE_URL = "https://parkourscore.com";
 export const CONTACT_EMAIL = "parkour.spot@wardweistra.nl";
 /** Official Instagram handle (Account tab / About Contact). */
 export const INSTAGRAM_HANDLE = "parkourdotspot";
@@ -14,6 +15,18 @@ export function instagramUrl(handle: string): string {
 /** Homepage Contact section deep link. */
 export function aboutContactPath(): string {
   return "/#contact";
+}
+
+export function aboutPrivacyPath(): string {
+  return "/privacy";
+}
+
+export function aboutTermsPath(): string {
+  return "/terms";
+}
+
+export function aboutDeleteAccountPath(): string {
+  return "/delete-account";
 }
 
 export function aboutCommunityPath(): string {

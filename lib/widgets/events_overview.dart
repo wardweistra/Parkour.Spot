@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -714,10 +714,8 @@ class _EventStatusChip extends StatelessWidget {
     return Chip(
       avatar: Icon(icon, size: 16, color: foreground),
       label: Text(label),
-      labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-        color: foreground,
-        fontWeight: FontWeight.w600,
-      ),
+      labelStyle: Theme.of(context).textTheme.labelLarge
+          ?.copyWith(color: foreground, fontWeight: FontWeight.w600),
       backgroundColor: background,
       side: outlined
           ? BorderSide(color: outlineColor ?? foreground, width: 1)

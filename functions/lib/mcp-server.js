@@ -2,7 +2,8 @@
  * Stateless Streamable HTTP MCP server for ParkourSpot spots (API-key auth).
  */
 
-const {SpotApiError} = require("./spot-api");
+const {API_GRANT_SPOTS, API_GRANT_SPOT_LISTS} = require("./api-grants");
+const {SpotApiError, requireApiGrant} = require("./spot-api");
 
 const PROTOCOL_VERSION = "2024-11-05";
 const SERVER_INFO = {
@@ -80,6 +81,13 @@ const TOOLS = [
     },
   },
 ];
+
+/** Grant needed per tool. */
+const TOOL_GRANTS = Object.freeze({
+  search_spots: API_GRANT_SPOTS,
+  get_spot: API_GRANT_SPOTS,
+  list_spot_list_spots: API_GRANT_SPOT_LISTS,
+});
 
 /**
  * Allow missing Origin (non-browser clients). When present, require http(s)
@@ -194,9 +202,10 @@ function createMcpHandler(spotApi) {
   /**
    * @param {Object} body
    * @param {string} clientId
+   * @param {string[]} grants
    * @return {Promise<Object|null>}
    */
-  async function handleJsonRpc(body, clientId) {
+  async function handleJsonRpc(body, clientId, grants) {
     if (!body || body.jsonrpc !== "2.0" || typeof body.method !== "string") {
       return jsonRpcError(
           body && body.id !== undefined ? body.id : null,
@@ -228,7 +237,9 @@ function createMcpHandler(spotApi) {
     }
 
     if (method === "tools/list") {
-      return jsonRpcResult(id, {tools: TOOLS});
+      return jsonRpcResult(id, {
+        tools: TOOLS.filter((tool) => grants.includes(TOOL_GRANTS[tool.name])),
+      });
     }
 
     if (method === "tools/call") {
@@ -238,6 +249,9 @@ function createMcpHandler(spotApi) {
         return jsonRpcError(id, -32602, "Invalid params: name is required");
       }
       try {
+        if (Object.prototype.hasOwnProperty.call(TOOL_GRANTS, name)) {
+          requireApiGrant(grants, TOOL_GRANTS[name]);
+        }
         let toolResult;
         if (name === "search_spots") {
           toolResult = await callSearchSpots(args, clientId);
@@ -305,9 +319,11 @@ function createMcpHandler(spotApi) {
       }
 
       let clientId;
+      let grants;
       try {
         const auth = await spotApi.authenticateApiClient(req);
         clientId = auth.clientId;
+        grants = auth.grants;
       } catch (error) {
         if (error instanceof SpotApiError) {
           res.status(error.status).json({error: error.message});
@@ -354,12 +370,12 @@ function createMcpHandler(spotApi) {
       }
 
       if (isJsonRpcNotification(message)) {
-        await handleJsonRpc(message, clientId);
+        await handleJsonRpc(message, clientId, grants);
         res.status(202).send("");
         return;
       }
 
-      const response = await handleJsonRpc(message, clientId);
+      const response = await handleJsonRpc(message, clientId, grants);
       if (response === null) {
         res.status(202).send("");
         return;

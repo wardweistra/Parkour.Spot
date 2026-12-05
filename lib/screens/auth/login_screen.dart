@@ -1,10 +1,13 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+
 import '../../services/auth_service.dart';
 import '../../widgets/custom_text_field.dart';
 import '../../widgets/custom_button.dart';
+import '../../widgets/system_back_handler.dart';
+import '../../widgets/legal_notice.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -18,72 +21,83 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _displayNameController = TextEditingController();
-  
+
   bool _isLogin = true;
   bool _isLoading = false;
   bool _isGoogleSignInLoading = false;
+
+  /// Sign-up only: newsletter email such as the yearly review. On by default.
+  bool _emailNewsletter = true;
   String? _intendedDestination;
   bool _hasCapturedDestination = false;
   bool _hasRedirected = false;
   bool _hasSetMode = false;
 
   Future<void> _showForgotPasswordDialog() async {
-    final emailController = TextEditingController(text: _emailController.text.trim());
+    final emailController = TextEditingController(
+      text: _emailController.text.trim(),
+    );
     final formKey = GlobalKey<FormState>();
 
     await showDialog<void>(
       context: context,
       builder: (context) {
-            return AlertDialog(
-              title: const Text('Reset password'),
-              content: Form(
-                key: formKey,
-                child: TextFormField(
-                  controller: emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  autofillHints: const [AutofillHints.email],
-                  textInputAction: TextInputAction.done,
-                  onFieldSubmitted: (_) async {
-                    if (!formKey.currentState!.validate()) return;
-                    final scaffoldMessenger = ScaffoldMessenger.of(context);
-                    try {
-                      final authService = Provider.of<AuthService>(context, listen: false);
-                      final navigator = Navigator.of(context);
-                      await authService.resetPassword(emailController.text.trim());
-                      if (!mounted) return;
-                      navigator.pop();
-                      if (!mounted) return;
-                      scaffoldMessenger.showSnackBar(
-                        const SnackBar(
-                          content: Text('Password reset email sent if the address exists.'),
-                          backgroundColor: Colors.green,
-                        ),
-                      );
-                    } catch (e) {
-                      if (!mounted) return;
-                      scaffoldMessenger.showSnackBar(
-                        SnackBar(
-                          content: Text('Failed to send reset email: $e'),
-                          backgroundColor: Colors.red,
-                        ),
-                      );
-                    }
-                  },
-                  decoration: const InputDecoration(
-                    labelText: 'Email',
-                    prefixIcon: Icon(Icons.email),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Please enter your email';
-                    }
-                    if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
-                      return 'Please enter a valid email';
-                    }
-                    return null;
-                  },
-                ),
+        return AlertDialog(
+          title: const Text('Reset password'),
+          content: Form(
+            key: formKey,
+            child: TextFormField(
+              controller: emailController,
+              keyboardType: TextInputType.emailAddress,
+              autofillHints: const [AutofillHints.email],
+              textInputAction: TextInputAction.done,
+              onFieldSubmitted: (_) async {
+                if (!formKey.currentState!.validate()) return;
+                final scaffoldMessenger = ScaffoldMessenger.of(context);
+                try {
+                  final authService = Provider.of<AuthService>(
+                    context,
+                    listen: false,
+                  );
+                  final navigator = Navigator.of(context);
+                  await authService.resetPassword(emailController.text.trim());
+                  if (!mounted) return;
+                  navigator.pop();
+                  if (!mounted) return;
+                  scaffoldMessenger.showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Password reset email sent if the address exists.',
+                      ),
+                      backgroundColor: Colors.green,
+                    ),
+                  );
+                } catch (e) {
+                  if (!mounted) return;
+                  scaffoldMessenger.showSnackBar(
+                    SnackBar(
+                      content: Text('Failed to send reset email: $e'),
+                      backgroundColor: Colors.red,
+                    ),
+                  );
+                }
+              },
+              decoration: const InputDecoration(
+                labelText: 'Email',
+                prefixIcon: Icon(Icons.email),
               ),
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Please enter your email';
+                }
+                if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
+                    .hasMatch(value)) {
+                  return 'Please enter a valid email';
+                }
+                return null;
+              },
+            ),
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(),
@@ -94,7 +108,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 if (!formKey.currentState!.validate()) return;
                 final scaffoldMessenger = ScaffoldMessenger.of(context);
                 try {
-                  final authService = Provider.of<AuthService>(context, listen: false);
+                  final authService = Provider.of<AuthService>(
+                    context,
+                    listen: false,
+                  );
                   final navigator = Navigator.of(context);
                   await authService.resetPassword(emailController.text.trim());
                   if (!mounted) return;
@@ -102,7 +119,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   if (!mounted) return;
                   scaffoldMessenger.showSnackBar(
                     const SnackBar(
-                      content: Text('Password reset email sent if the address exists.'),
+                      content: Text(
+                        'Password reset email sent if the address exists.',
+                      ),
                       backgroundColor: Colors.green,
                     ),
                   );
@@ -128,7 +147,7 @@ class _LoginScreenState extends State<LoginScreen> {
     // Try to get the intended destination from the router state
     try {
       final routerState = GoRouterState.of(context);
-      
+
       // Check if there's a redirectTo query parameter or if we came from a protected route
       final redirectTo = routerState.uri.queryParameters['redirectTo'];
       if (redirectTo != null && redirectTo.isNotEmpty) {
@@ -145,14 +164,19 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// Set once the auth listener is attached; used to detach it in [dispose].
+  AuthService? _authService;
+
   @override
   void initState() {
     super.initState();
-    
-    // Listen to auth state changes to handle navigation
+
+    // Listen to auth state changes to handle navigation. Keep the reference:
+    // dispose() cannot look up providers through `context`.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final authService = Provider.of<AuthService>(context, listen: false);
-      authService.addListener(_onAuthStateChanged);
+      if (!mounted) return;
+      _authService = Provider.of<AuthService>(context, listen: false)
+        ..addListener(_onAuthStateChanged);
     });
   }
 
@@ -164,7 +188,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _captureIntendedDestination();
       _hasCapturedDestination = true;
     }
-    
+
     // Check for mode query parameter to set sign up mode (only once)
     if (!_hasSetMode) {
       try {
@@ -188,21 +212,17 @@ class _LoginScreenState extends State<LoginScreen> {
     _emailController.dispose();
     _passwordController.dispose();
     _displayNameController.dispose();
-    
-    // Remove auth listener
-    try {
-      final authService = Provider.of<AuthService>(context, listen: false);
-      authService.removeListener(_onAuthStateChanged);
-    } catch (e) {
-      // Ignore errors during disposal
-    }
-    
+
+    _authService?.removeListener(_onAuthStateChanged);
+    _authService = null;
+
     super.dispose();
   }
 
   void _onAuthStateChanged() {
-    final authService = Provider.of<AuthService>(context, listen: false);
-    if (authService.isAuthenticated && mounted) {
+    final authService = _authService;
+    if (!mounted || authService == null) return;
+    if (authService.isAuthenticated) {
       // User is now authenticated, redirect them
       _redirectAfterAuth();
     }
@@ -229,11 +249,15 @@ class _LoginScreenState extends State<LoginScreen> {
           _emailController.text.trim(),
           _passwordController.text,
           _displayNameController.text.trim(),
+          emailNewsletter: _emailNewsletter,
         );
       }
 
       if (success && mounted) {
-        final isVerifiedAndAuthed = Provider.of<AuthService>(context, listen: false).isAuthenticated;
+        final isVerifiedAndAuthed = Provider.of<AuthService>(
+          context,
+          listen: false,
+        ).isAuthenticated;
 
         if (_isLogin) {
           if (isVerifiedAndAuthed) {
@@ -252,10 +276,15 @@ class _LoginScreenState extends State<LoginScreen> {
                   label: 'Resend',
                   onPressed: () async {
                     try {
-                      await Provider.of<AuthService>(context, listen: false).sendEmailVerification();
+                      await Provider.of<AuthService>(
+                        context,
+                        listen: false,
+                      ).sendEmailVerification();
                       if (mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Verification email sent')),
+                          const SnackBar(
+                            content: Text('Verification email sent'),
+                          ),
                         );
                       }
                     } catch (_) {}
@@ -268,7 +297,9 @@ class _LoginScreenState extends State<LoginScreen> {
           // Signup flow
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Account created! Verification email sent to ${_emailController.text.trim()}. Please verify to continue.'),
+              content: Text(
+                'Account created! Verification email sent to ${_emailController.text.trim()}. Please verify to continue.',
+              ),
               backgroundColor: Colors.green,
             ),
           );
@@ -284,10 +315,7 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: $e'),
-            backgroundColor: Colors.red,
-          ),
+          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
         );
       }
     } finally {
@@ -304,12 +332,12 @@ class _LoginScreenState extends State<LoginScreen> {
     if (_hasRedirected) {
       return;
     }
-    
+
     // Navigate to the intended destination or explore
     final destination = _intendedDestination ?? '/explore';
-    
+
     _hasRedirected = true;
-    
+
     // Use a small delay to ensure the auth state change has propagated
     Future.delayed(const Duration(milliseconds: 100), () {
       if (mounted) {
@@ -339,11 +367,16 @@ class _LoginScreenState extends State<LoginScreen> {
 
     try {
       final authService = Provider.of<AuthService>(context, listen: false);
-      final success = await authService.signInWithGoogle();
+      final success = await authService.signInWithGoogle(
+        signUpEmailNewsletter: _isLogin ? null : _emailNewsletter,
+      );
 
       if (success && mounted) {
-        final isAuthenticated = Provider.of<AuthService>(context, listen: false).isAuthenticated;
-        
+        final isAuthenticated = Provider.of<AuthService>(
+          context,
+          listen: false,
+        ).isAuthenticated;
+
         if (isAuthenticated) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -371,10 +404,7 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: $e'),
-            backgroundColor: Colors.red,
-          ),
+          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
         );
       }
     } finally {
@@ -386,23 +416,29 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  void _goBack() {
+    // Check if we can pop back to a previous page
+    if (Navigator.canPop(context)) {
+      // If there's a previous page, go back to it
+      Navigator.pop(context);
+    } else {
+      // If no previous page (direct link), use intended destination or default to explore
+      final destination = _intendedDestination ?? '/explore';
+      context.go(destination);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    return SystemBackHandler(onBack: _goBack, child: _buildPage(context));
+  }
+
+  Widget _buildPage(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () {
-            // Check if we can pop back to a previous page
-            if (Navigator.canPop(context)) {
-              // If there's a previous page, go back to it
-              Navigator.pop(context);
-            } else {
-              // If no previous page (direct link), use intended destination or default to explore
-              final destination = _intendedDestination ?? '/explore';
-              context.go(destination);
-            }
-          },
+          onPressed: _goBack,
         ),
         elevation: 0,
         backgroundColor: Theme.of(context).colorScheme.surface,
@@ -439,182 +475,238 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                       ),
-                      
+
                       const SizedBox(height: 32),
-                      
+
                       Text(
                         _isLogin ? 'Welcome back!' : 'Create your account',
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.7),
+                          color: Theme.of(context).colorScheme.onSurface
+                              .withValues(alpha: 0.7),
                         ),
                       ),
-                      
+
                       const SizedBox(height: 32),
-                      
+
+                      // Applies to both ways of signing up below.
+                      if (!_isLogin) ...[
+                        CheckboxListTile(
+                          value: _emailNewsletter,
+                          onChanged: (_isLoading || _isGoogleSignInLoading)
+                              ? null
+                              : (value) => setState(
+                                  () => _emailNewsletter = value ?? false,
+                                ),
+                          controlAffinity: ListTileControlAffinity.leading,
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text(
+                            'Email me now and then, like my yearly review',
+                          ),
+                          subtitle: const Text(
+                            'No spam. You can change this any time in Settings.',
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+
                       // Google Sign-In Button
                       ElevatedButton.icon(
-                        onPressed: (_isLoading || _isGoogleSignInLoading) ? null : _signInWithGoogle,
+                        onPressed: (_isLoading || _isGoogleSignInLoading)
+                            ? null
+                            : _signInWithGoogle,
                         icon: _isGoogleSignInLoading
                             ? const SizedBox(
                                 width: 20,
                                 height: 20,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    Colors.white,
+                                  ),
                                 ),
                               )
-                            : const Icon(Icons.g_mobiledata, size: 24, color: Colors.white),
+                            : const Icon(
+                                Icons.g_mobiledata,
+                                size: 24,
+                                color: Colors.white,
+                              ),
                         label: Text(
-                          _isGoogleSignInLoading ? 'Signing in...' : 'Continue with Google',
-                          style: const TextStyle(fontSize: 16, color: Colors.white),
+                          _isGoogleSignInLoading
+                              ? 'Signing in...'
+                              : 'Continue with Google',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            color: Colors.white,
+                          ),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFEA4335), // Google red
+                          backgroundColor: const Color(
+                            0xFFEA4335,
+                          ), // Google red
                           foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 12,
+                            horizontal: 16,
+                          ),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(8),
                           ),
                           elevation: 2,
                         ),
                       ),
-                  
-                  const SizedBox(height: 24),
-                  
-                  // Divider with "OR" text
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Divider(
-                          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Text(
-                          'OR',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
+
+                      const SizedBox(height: 24),
+
+                      // Divider with "OR" text
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Divider(
+                              color: Theme.of(context).colorScheme.outline
+                                  .withValues(alpha: 0.3),
+                            ),
                           ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Text(
+                              'OR',
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurface
+                                        .withValues(alpha: 0.6),
+                                  ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Divider(
+                              color: Theme.of(context).colorScheme.outline
+                                  .withValues(alpha: 0.3),
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 24),
+
+                      // Display Name Field (only for sign up)
+                      if (!_isLogin) ...[
+                        CustomTextField(
+                          controller: _displayNameController,
+                          labelText: 'Display Name',
+                          prefixIcon: Icons.person,
+                          textCapitalization: TextCapitalization.words,
+                          autofillHints: const [AutofillHints.name],
+                          textInputAction: TextInputAction.next,
+                          validator: (value) {
+                            if (value == null || value.trim().isEmpty) {
+                              return 'Please enter your display name';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+
+                      // Email Field
+                      CustomTextField(
+                        controller: _emailController,
+                        labelText: 'Email',
+                        prefixIcon: Icons.email,
+                        keyboardType: TextInputType.emailAddress,
+                        autofillHints: const [AutofillHints.email],
+                        textInputAction: TextInputAction.next,
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'Please enter your email';
+                          }
+                          if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
+                              .hasMatch(value)) {
+                            return 'Please enter a valid email';
+                          }
+                          return null;
+                        },
+                      ),
+
+                      const SizedBox(height: 16),
+
+                      // Password Field
+                      CustomTextField(
+                        controller: _passwordController,
+                        labelText: 'Password',
+                        prefixIcon: Icons.lock,
+                        obscureText: true,
+                        autofillHints: _isLogin
+                            ? const [AutofillHints.password]
+                            : const [AutofillHints.newPassword],
+                        textInputAction: TextInputAction.done,
+                        onFieldSubmitted: (_) {
+                          if (!_isLoading && !_isGoogleSignInLoading) {
+                            _submitForm();
+                          }
+                        },
+                        validator: (value) {
+                          if (value == null || value.isEmpty) {
+                            return 'Please enter your password';
+                          }
+                          if (!_isLogin && value.length < 8) {
+                            return 'Password must be at least 8 characters';
+                          }
+                          return null;
+                        },
+                      ),
+
+                      const SizedBox(height: 24),
+
+                      // Submit Button
+                      CustomButton(
+                        onPressed: (_isLoading || _isGoogleSignInLoading)
+                            ? null
+                            : _submitForm,
+                        text: _isLoading
+                            ? 'Please wait...'
+                            : (_isLogin ? 'Login' : 'Sign Up'),
+                        isLoading: _isLoading,
+                      ),
+
+                      const SizedBox(height: 16),
+
+                      // Toggle Mode Button
+                      TextButton(
+                        onPressed: (_isLoading || _isGoogleSignInLoading)
+                            ? null
+                            : _toggleMode,
+                        child: Text(
+                          _isLogin
+                              ? 'Don\'t have an account? Sign Up'
+                              : 'Already have an account? Login',
                         ),
                       ),
-                      Expanded(
-                        child: Divider(
-                          color: Theme.of(context).colorScheme.outline.withValues(alpha: 0.3),
+
+                      // Forgot Password (only for login)
+                      if (_isLogin) ...[
+                        const SizedBox(height: 16),
+                        TextButton(
+                          onPressed: (_isLoading || _isGoogleSignInLoading)
+                              ? null
+                              : () {
+                                  _showForgotPasswordDialog();
+                                },
+                          child: const Text('Forgot Password?'),
                         ),
-                      ),
+                      ],
+
+                      const SizedBox(height: 16),
+                      const LegalNotice(),
                     ],
                   ),
-                  
-                  const SizedBox(height: 24),
-                  
-                  // Display Name Field (only for sign up)
-                  if (!_isLogin) ...[
-                    CustomTextField(
-                      controller: _displayNameController,
-                      labelText: 'Display Name',
-                      prefixIcon: Icons.person,
-                      textCapitalization: TextCapitalization.words,
-                      autofillHints: const [AutofillHints.name],
-                      textInputAction: TextInputAction.next,
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Please enter your display name';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-                  
-                  // Email Field
-                  CustomTextField(
-                    controller: _emailController,
-                    labelText: 'Email',
-                    prefixIcon: Icons.email,
-                    keyboardType: TextInputType.emailAddress,
-                    autofillHints: const [AutofillHints.email],
-                    textInputAction: TextInputAction.next,
-                    validator: (value) {
-                      if (value == null || value.trim().isEmpty) {
-                        return 'Please enter your email';
-                      }
-                      if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
-                        return 'Please enter a valid email';
-                      }
-                      return null;
-                    },
-                  ),
-                  
-                  const SizedBox(height: 16),
-                  
-                  // Password Field
-                  CustomTextField(
-                    controller: _passwordController,
-                    labelText: 'Password',
-                    prefixIcon: Icons.lock,
-                    obscureText: true,
-                    autofillHints: _isLogin 
-                        ? const [AutofillHints.password]
-                        : const [AutofillHints.newPassword],
-                    textInputAction: TextInputAction.done,
-                    onFieldSubmitted: (_) {
-                      if (!_isLoading && !_isGoogleSignInLoading) {
-                        _submitForm();
-                      }
-                    },
-                    validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Please enter your password';
-                      }
-                      if (!_isLogin && value.length < 8) {
-                        return 'Password must be at least 8 characters';
-                      }
-                      return null;
-                    },
-                  ),
-                  
-                  const SizedBox(height: 24),
-                  
-                  // Submit Button
-                  CustomButton(
-                    onPressed: (_isLoading || _isGoogleSignInLoading) ? null : _submitForm,
-                    text: _isLoading 
-                        ? 'Please wait...' 
-                        : (_isLogin ? 'Login' : 'Sign Up'),
-                    isLoading: _isLoading,
-                  ),
-                  
-                  const SizedBox(height: 16),
-                  
-                  // Toggle Mode Button
-                  TextButton(
-                    onPressed: (_isLoading || _isGoogleSignInLoading) ? null : _toggleMode,
-                    child: Text(
-                      _isLogin 
-                          ? 'Don\'t have an account? Sign Up' 
-                          : 'Already have an account? Login',
-                    ),
-                  ),
-                  
-                  // Forgot Password (only for login)
-                  if (_isLogin) ...[
-                    const SizedBox(height: 16),
-                    TextButton(
-                      onPressed: (_isLoading || _isGoogleSignInLoading) ? null : () {
-                        _showForgotPasswordDialog();
-                      },
-                      child: const Text('Forgot Password?'),
-                    ),
-                  ],
-                ],
-              ),
+                ),
               ),
             ),
           ),
         ),
-      ),
       ),
     );
   }

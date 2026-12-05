@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
@@ -1291,18 +1291,16 @@ class _AddEventReportScreenState extends State<AddEventReportScreen>
 
     if (normalizedEndAt != null &&
         normalizedEndAt.isBefore(normalizedStartAt)) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.addEventEndBeforeStart)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.addEventEndBeforeStart)));
       return;
     }
 
     if (!_formKey.currentState!.validate()) return;
 
     if (!_hasValidWebsiteUrl()) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.addEventWebsiteInvalid)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.addEventWebsiteInvalid)));
       return;
     }
 
@@ -1324,6 +1322,7 @@ class _AddEventReportScreenState extends State<AddEventReportScreen>
           : l10n.addEventSubmitting;
     });
     await yieldToUi();
+    if (!mounted) return;
     try {
       final eventReportService = context.read<EventReportService>();
       List<String> suggestedPhotoUrls = const <String>[];
@@ -1421,9 +1420,8 @@ class _AddEventReportScreenState extends State<AddEventReportScreen>
 
       if (!mounted) return;
       if (!success) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l10n.addEventSubmitFailed)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.addEventSubmitFailed)));
         return;
       }
 

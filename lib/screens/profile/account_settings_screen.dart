@@ -1,19 +1,23 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:provider/provider.dart';
+
 import '../../l10n/app_localizations.dart';
 import '../../models/location_of_interest.dart';
 import '../../services/auth_service.dart';
 import '../../services/geocoding_service.dart';
 import '../../services/locale_preferences_service.dart';
 import '../../services/user_locations_of_interest_service.dart';
+import '../../services/url_service.dart';
 import '../../services/web_push_subscription_service.dart';
+import '../../utils/external_launch.dart';
 import '../../utils/location_permission_utils.dart';
 import '../../widgets/confirm_disable_push_dialog.dart';
 import '../../widgets/page_scaffold.dart';
 import '../../widgets/explore_entity_picker/explore_entity_picker_config.dart';
 import '../../widgets/explore_entity_picker/explore_entity_picker_screen.dart';
+import '../../utils/push_copy.dart';
 
 class AccountSettingsScreen extends StatelessWidget {
   const AccountSettingsScreen({super.key});
@@ -39,9 +43,57 @@ class AccountSettingsScreen extends StatelessWidget {
               _buildLocationAlertsCard(context, authService),
               const SizedBox(height: 16),
               _buildNotificationSettingsCard(context, authService),
+              const SizedBox(height: 16),
+              _buildPrivacyCard(context),
             ],
           );
         },
+      ),
+    );
+  }
+
+  /// Links to the terms of use, the privacy policy and the account deletion
+  /// page on the About site (the last two are required by Google Play).
+  Widget _buildPrivacyCard(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    void open(String url) => launchExternalUri(context, Uri.parse(url));
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: Text(
+                l10n.settingsPrivacyCardTitle,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.gavel_outlined),
+              title: Text(l10n.legalTermsOfUse),
+              subtitle: Text(l10n.settingsTermsOfUseSubtitle),
+              trailing: const Icon(Icons.open_in_new, size: 20),
+              onTap: () => open(UrlService.aboutTermsUrl),
+            ),
+            ListTile(
+              leading: const Icon(Icons.privacy_tip_outlined),
+              title: Text(l10n.legalPrivacyPolicy),
+              subtitle: Text(l10n.settingsPrivacyPolicySubtitle),
+              trailing: const Icon(Icons.open_in_new, size: 20),
+              onTap: () => open(UrlService.aboutPrivacyUrl),
+            ),
+            ListTile(
+              leading: const Icon(Icons.person_remove_outlined),
+              title: Text(l10n.settingsDeleteAccountTitle),
+              subtitle: Text(l10n.settingsDeleteAccountSubtitle),
+              trailing: const Icon(Icons.open_in_new, size: 20),
+              onTap: () => open(UrlService.aboutDeleteAccountUrl),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -66,9 +118,8 @@ class AccountSettingsScreen extends StatelessWidget {
                 Text(
                   l10n.profileSettingsLanguageDescription,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.onSurface.withValues(alpha: 0.7),
+                    color: Theme.of(context).colorScheme.onSurface
+                        .withValues(alpha: 0.7),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -82,9 +133,8 @@ class AccountSettingsScreen extends StatelessWidget {
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: ButtonTheme.fromButtonThemeData(
-                    data: ButtonTheme.of(
-                      context,
-                    ).copyWith(alignedDropdown: false),
+                    data: ButtonTheme.of(context)
+                        .copyWith(alignedDropdown: false),
                     child: Material(
                       type: MaterialType.transparency,
                       child: Theme(
@@ -182,9 +232,8 @@ class AccountSettingsScreen extends StatelessWidget {
             Text(
               l10n.profileLocationAlertsDescription,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(
-                  context,
-                ).colorScheme.onSurface.withValues(alpha: 0.7),
+                color: Theme.of(context).colorScheme.onSurface
+                    .withValues(alpha: 0.7),
               ),
             ),
             const SizedBox(height: 12),
@@ -314,6 +363,7 @@ class AccountSettingsScreen extends StatelessWidget {
         authService.userProfile?.notifyEventsNearby == true;
     final notifyTrainingPlanCheckInReminders =
         authService.userProfile?.notifyTrainingPlanCheckInReminders == true;
+    final emailNewsletter = authService.userProfile?.emailNewsletter ?? true;
     final pushService = context.watch<WebPushSubscriptionService>();
 
     return Card(
@@ -350,8 +400,7 @@ class AccountSettingsScreen extends StatelessWidget {
                     _NotificationSettingsGroupHeader(
                       title:
                           l10n.profileNotificationSettingsThisDeviceGroupTitle,
-                      helper:
-                          l10n.profileNotificationSettingsThisDeviceGroupHelper,
+                      helper: PushCopy(l10n).thisDeviceGroupHelper,
                     ),
                     const SizedBox(height: 8),
                     ListTile(
@@ -392,7 +441,7 @@ class AccountSettingsScreen extends StatelessWidget {
                         child: Align(
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            l10n.profilePushNotificationsError,
+                            PushCopy(l10n).error,
                             style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(
                                   color: Theme.of(context).colorScheme.error,
@@ -521,6 +570,29 @@ class AccountSettingsScreen extends StatelessWidget {
                         },
                       ),
                     ),
+                    const SizedBox(height: 20),
+                    _NotificationSettingsGroupHeader(
+                      title: l10n.profileNotificationSettingsEmailGroupTitle,
+                      helper: l10n.profileNotificationSettingsEmailGroupHelper(
+                        authService.currentUser?.email ?? '',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(
+                        Icons.mail_outline,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                      title: Text(l10n.profileEmailNewsletterTitle),
+                      subtitle: Text(l10n.profileEmailNewsletterSubtitle),
+                      trailing: Switch(
+                        value: emailNewsletter,
+                        onChanged: (enabled) async {
+                          await authService.updateEmailNewsletter(enabled);
+                        },
+                      ),
+                    ),
                   ],
                 );
               },
@@ -536,20 +608,20 @@ class AccountSettingsScreen extends StatelessWidget {
     WebPushSubscriptionService pushService,
   ) {
     if (!pushService.isSupported) {
-      return l10n.profilePushNotificationsUnsupported;
+      return PushCopy(l10n).unsupported;
     }
     if (pushService.isBusy) {
       return l10n.profilePushNotificationsLoading;
     }
     switch (pushService.permissionState) {
       case WebPushPermissionState.denied:
-        return l10n.profilePushNotificationsPermissionDenied;
+        return PushCopy(l10n).permissionDenied;
       case WebPushPermissionState.notDetermined:
-        return l10n.profilePushNotificationsPermissionNotDetermined;
+        return PushCopy(l10n).permissionNotDetermined;
       case WebPushPermissionState.authorized:
         return pushService.isSubscribed
-            ? l10n.profilePushNotificationsEnabled
-            : l10n.profilePushNotificationsPermissionGrantedButOff;
+            ? PushCopy(l10n).enabled
+            : PushCopy(l10n).permissionGrantedButOff;
       case WebPushPermissionState.unknown:
         return l10n.profilePushNotificationsUnknown;
     }
@@ -751,9 +823,8 @@ class AccountSettingsScreen extends StatelessWidget {
                               '${selectedLat!.toStringAsFixed(4)}, ${selectedLng!.toStringAsFixed(4)}',
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurface.withValues(alpha: 0.7),
+                                color: Theme.of(context).colorScheme.onSurface
+                                    .withValues(alpha: 0.7),
                               ),
                         ),
                       ],
@@ -852,9 +923,8 @@ class _NotificationSettingsGroupHeader extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           helper,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: scheme.onSurface.withValues(alpha: 0.7),
-          ),
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: scheme.onSurface.withValues(alpha: 0.7)),
         ),
       ],
     );
@@ -966,9 +1036,8 @@ class _LocationOfInterestRow extends StatelessWidget {
       title: Text(title),
       subtitle: Text(
         subtitle,
-        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: scheme.onSurface.withValues(alpha: 0.65),
-        ),
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: scheme.onSurface.withValues(alpha: 0.65)),
       ),
       trailing: Wrap(
         spacing: 4,

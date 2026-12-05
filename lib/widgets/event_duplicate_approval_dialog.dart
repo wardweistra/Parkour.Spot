@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
@@ -113,9 +113,8 @@ class _EventDuplicateApprovalDialogState
 
     if (!isValidNativeDuplicateOriginal(event)) {
       setState(() {
-        _error = AppLocalizations.of(
-          context,
-        )!.eventDetailMarkDuplicateTargetNotNative;
+        _error = AppLocalizations.of(context)!
+            .eventDetailMarkDuplicateTargetNotNative;
       });
       return;
     }
@@ -131,9 +130,8 @@ class _EventDuplicateApprovalDialogState
     final resolvedId = resolved?.id?.trim();
     if (resolvedId == null || resolvedId.isEmpty) {
       setState(() {
-        _error = AppLocalizations.of(
-          context,
-        )!.eventDuplicateApprovalPickNativeTitle;
+        _error = AppLocalizations.of(context)!
+            .eventDuplicateApprovalPickNativeTitle;
       });
       return;
     }
@@ -148,6 +146,7 @@ class _EventDuplicateApprovalDialogState
         builder: (dialogContext) => EventDuplicateTransferDialog(
           duplicateEvent: targetEvent,
           originalTitle: resolved!.title,
+          originalEvent: resolved,
           showReportSelector: false,
         ),
       );
@@ -177,9 +176,7 @@ class _EventDuplicateApprovalDialogState
           nativeOriginalEventId: resolvedId,
           adminEventsService: context.read<AdminEventsService>(),
           approverName:
-              auth.userProfile?.displayName ??
-              user?.displayName ??
-              user?.email,
+              auth.userProfile?.displayName ?? user?.displayName ?? user?.email,
           moderatorNotes: transferResult.notes,
           transferPhotos: transferResult.transferPhotos,
           transferLinkedSpots: transferResult.transferLinkedSpots,
@@ -188,6 +185,7 @@ class _EventDuplicateApprovalDialogState
           overwriteLocation: transferResult.overwriteLocation,
           overwriteSchedule: transferResult.overwriteSchedule,
           overwriteWebsite: transferResult.overwriteWebsite,
+          transferParkourScoreIds: transferResult.transferParkourScoreIds,
         );
 
     if (!mounted) return;
@@ -198,9 +196,8 @@ class _EventDuplicateApprovalDialogState
         _approving = false;
         _error =
             adminError ??
-            AppLocalizations.of(
-              context,
-            )!.eventDetailMarkDuplicateNotFoundOrInvalid;
+            AppLocalizations.of(context)!
+                .eventDetailMarkDuplicateNotFoundOrInvalid;
       });
       return;
     }
@@ -258,7 +255,9 @@ class _EventDuplicateApprovalDialogState
                         OutlinedButton.icon(
                           onPressed: _approving ? null : _pickNativeOriginal,
                           icon: const Icon(Icons.event_outlined),
-                          label: Text(l10n.eventDetailMarkDuplicatePickNativeTitle),
+                          label: Text(
+                            l10n.eventDetailMarkDuplicatePickNativeTitle,
+                          ),
                         )
                       else
                         ListTile(
@@ -269,7 +268,9 @@ class _EventDuplicateApprovalDialogState
                           ),
                           trailing: TextButton(
                             onPressed: _approving ? null : _pickNativeOriginal,
-                            child: Text(l10n.eventDetailMarkDuplicatePickNativeTitle),
+                            child: Text(
+                              l10n.eventDetailMarkDuplicatePickNativeTitle,
+                            ),
                           ),
                         ),
                     ],
@@ -292,7 +293,9 @@ class _EventDuplicateApprovalDialogState
           child: Text(l10n.profileCancel),
         ),
         FilledButton(
-          onPressed: _loading || _approving || resolved == null ? null : _approve,
+          onPressed: _loading || _approving || resolved == null
+              ? null
+              : _approve,
           child: _approving
               ? const SizedBox(
                   width: 20,

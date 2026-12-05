@@ -102,7 +102,15 @@ service cloud.firestore {
       function eventCommonShape(data) {
         return eventFieldsShared(data) &&
           eventSpotIdsOk(data) &&
-          eventSpotListIdsOk(data);
+          eventSpotListIdsOk(data) &&
+          eventParkourScoreIdsOk(data);
+      }
+
+      function eventParkourScoreIdsOk(data) {
+        return !('parkourScoreEventIds' in data) || (
+          data.parkourScoreEventIds is list &&
+          data.parkourScoreEventIds.size() <= 50
+        );
       }
 
       // serverTimestamp() is not "is timestamp" in rules; it equals request.time.
@@ -150,7 +158,7 @@ service cloud.firestore {
             data.duplicateHasPendingChanges is bool) &&
           (!('duplicateChangedFields' in data) ||
             (data.duplicateChangedFields is list &&
-              data.duplicateChangedFields.size() <= 10)) &&
+              data.duplicateChangedFields.size() <= 16)) &&
           (!('duplicateReviewBaseline' in data) ||
             data.duplicateReviewBaseline is map);
       }
@@ -421,18 +429,22 @@ service cloud.firestore {
       allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
     }
     
-    // Users collection - users can only manage their own profile, admins can read/update all
-    // Public profiles (isPublicProfile == true) are readable by anyone
+    // Public profile mirror of users/{userId}: username, display name and (for
+    // public profiles) photo, bio and links. Written only by the
+    // onUserWrittenSyncPublicProfile Cloud Function; see functions/lib/public-profile.js.
+    match /publicProfiles/{userId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Users collection - private account data (email, saved/visited spots,
+    // notification and location settings). Only the owner and admins can read
+    // it; everyone else reads publicProfiles/{userId}.
     match /users/{userId} {
-      // Allow read if:
-      // 1. User is reading their own profile, OR
-      // 2. User is an admin, OR
-      // 3. Profile is public (isPublicProfile == true, defaulting to true if field doesn't exist)
-      allow read: if request.auth != null && 
+      allow read: if request.auth != null &&
         (request.auth.uid == userId ||
          (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true)) ||
-        (resource.data.isPublicProfile == true || !('isPublicProfile' in resource.data));
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true));
       // Allow create only for self and forbid setting privileged flags
       allow create: if request.auth != null && request.auth.uid == userId &&
         request.resource.data.isAdmin == false &&
@@ -528,7 +540,7 @@ service cloud.firestore {
       match /pushSubscriptions/{subscriptionId} {
         function pushPlatformOk(data) {
           return data.platform is string &&
-            data.platform in ['web'];
+            data.platform in ['web', 'android', 'ios'];
         }
         function pushPermissionOk(data) {
           return data.permission is string &&
@@ -545,6 +557,13 @@ service cloud.firestore {
             (data.token is string &&
               data.token.size() > 0 &&
               data.token.size() <= 4096));
+        }
+        // Firebase Installation ID (FCM direct send); replaces `token`.
+        function pushFidOk(data) {
+          return (!('fid' in data) || data.fid == null ||
+            (data.fid is string &&
+              data.fid.size() > 0 &&
+              data.fid.size() <= 256));
         }
         function pushOptionalStringsOk(data) {
           return (!('locale' in data) || data.locale == null ||
@@ -571,6 +590,7 @@ service cloud.firestore {
             pushPermissionOk(data) &&
             pushInstallationOk(data) &&
             pushTokenOk(data) &&
+            pushFidOk(data) &&
             pushOptionalStringsOk(data) &&
             pushClientContextOk(data) &&
             pushTimestampsOk(data);
@@ -706,6 +726,22 @@ service cloud.firestore {
     // SyncRuns collection - durable sync run reports (spot + event)
     // Written only by Cloud Functions; admins can read for observability UI
     match /syncRuns/{runId} {
+      allow read: if requestingUserIsAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Email campaigns (Cloud Functions write; admins watch progress).
+    match /emailCampaigns/{campaignId} {
+      allow read: if requestingUserIsAdmin();
+      allow create, update, delete: if false;
+
+      match /recipients/{userId} {
+        allow read: if requestingUserIsAdmin();
+        allow create, update, delete: if false;
+      }
+    }
+
+    match /emailSendCounters/{day} {
       allow read: if requestingUserIsAdmin();
       allow create, update, delete: if false;
     }
@@ -865,6 +901,15 @@ service cloud.firestore {
     // Public read; only Cloud Functions write
     match /jumpflixVideos/{videoId} {
       allow read: if true;
+      allow write: if false;
+    }
+
+    // Contribution totals (lib/user-stats.js). Readable by the owner and, for
+    // public profiles, by anyone; only Cloud Functions write.
+    match /userStats/{userId} {
+      allow read: if (request.auth != null && request.auth.uid == userId) ||
+        (exists(/databases/$(database)/documents/publicProfiles/$(userId)) &&
+         get(/databases/$(database)/documents/publicProfiles/$(userId)).data.isPublicProfile == true);
       allow write: if false;
     }
 

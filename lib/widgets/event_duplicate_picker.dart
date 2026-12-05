@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 import 'package:provider/provider.dart';
 
@@ -316,10 +316,8 @@ class _EventDuplicatePickerState extends State<EventDuplicatePicker> {
         : colors.onSurfaceVariant;
     return Chip(
       label: Text(label),
-      labelStyle: Theme.of(context).textTheme.labelSmall?.copyWith(
-        color: foreground,
-        fontWeight: FontWeight.w600,
-      ),
+      labelStyle: Theme.of(context).textTheme.labelSmall
+          ?.copyWith(color: foreground, fontWeight: FontWeight.w600),
       backgroundColor: background,
       side: BorderSide.none,
       visualDensity: VisualDensity.compact,

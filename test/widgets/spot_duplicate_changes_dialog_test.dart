@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:parkour_spot/l10n/app_localizations.dart';
 import 'package:parkour_spot/models/spot.dart';
@@ -19,9 +18,7 @@ void main() {
       MaterialApp(
         localizationsDelegates: const [
           AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(
@@ -142,30 +139,31 @@ void main() {
     expect(result.overwriteName, isFalse);
   });
 
-  testWidgets('shows updated duplicate change and omits matching original value', (
-    tester,
-  ) async {
-    await pumpDialog(
-      tester,
-      changedGroups: const [SpotDuplicateFieldGroup.name],
-      duplicateReviewBaseline: const {'name': 'Central Rails'},
-      originalSpot: Spot(
-        name: 'Central Rails',
-        description: '',
-        latitude: 0,
-        longitude: 0,
-      ),
-      interact: (tester) async {},
-    );
+  testWidgets(
+    'shows updated duplicate change and omits matching original value',
+    (tester) async {
+      await pumpDialog(
+        tester,
+        changedGroups: const [SpotDuplicateFieldGroup.name],
+        duplicateReviewBaseline: const {'name': 'Central Rails'},
+        originalSpot: Spot(
+          name: 'Central Rails',
+          description: '',
+          latitude: 0,
+          longitude: 0,
+        ),
+        interact: (tester) async {},
+      );
 
-    expect(find.text('Updated on duplicate'), findsOneWidget);
-    expect(find.text('Central Rails'), findsOneWidget);
-    expect(find.text('Updated name'), findsOneWidget);
-    expect(find.text('−'), findsOneWidget);
-    expect(find.text('+'), findsOneWidget);
-    expect(find.text('Current on original'), findsOneWidget);
-    expect(find.text('Same as previous on duplicate'), findsOneWidget);
-  });
+      expect(find.text('Updated on duplicate'), findsOneWidget);
+      expect(find.text('Central Rails'), findsOneWidget);
+      expect(find.text('Updated name'), findsOneWidget);
+      expect(find.text('−'), findsOneWidget);
+      expect(find.text('+'), findsOneWidget);
+      expect(find.text('Current on original'), findsOneWidget);
+      expect(find.text('Same as previous on duplicate'), findsOneWidget);
+    },
+  );
 
   testWidgets('shows when the original value differs from the previous one', (
     tester,

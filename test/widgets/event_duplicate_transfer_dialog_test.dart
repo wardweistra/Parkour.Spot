@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:parkour_spot/l10n/app_localizations.dart';
 import 'package:parkour_spot/models/parkour_event.dart';
@@ -9,28 +8,30 @@ void main() {
   Future<void> pumpDialog(
     WidgetTester tester, {
     required ParkourEvent duplicate,
+    ParkourEvent? original,
+    void Function(EventDuplicateTransferResult?)? onResult,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
         localizationsDelegates: const [
           AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(
           builder: (context) => Scaffold(
             body: TextButton(
-              onPressed: () {
-                showDialog<EventDuplicateTransferResult>(
+              onPressed: () async {
+                final result = await showDialog<EventDuplicateTransferResult>(
                   context: context,
                   builder: (_) => EventDuplicateTransferDialog(
                     duplicateEvent: duplicate,
                     originalTitle: 'Original Jam',
+                    originalEvent: original,
                     showReportSelector: false,
                   ),
                 );
+                onResult?.call(result);
               },
               child: const Text('Open'),
             ),
@@ -42,8 +43,9 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('shows transfer and overwrite options when duplicate has data',
-      (tester) async {
+  testWidgets('shows transfer and overwrite options when duplicate has data', (
+    tester,
+  ) async {
     await pumpDialog(
       tester,
       duplicate: ParkourEvent(
@@ -68,8 +70,9 @@ void main() {
     expect(find.text('Website'), findsOneWidget);
   });
 
-  testWidgets('hides add options when duplicate has no photos or spots',
-      (tester) async {
+  testWidgets('hides add options when duplicate has no photos or spots', (
+    tester,
+  ) async {
     await pumpDialog(
       tester,
       duplicate: ParkourEvent(
@@ -83,5 +86,60 @@ void main() {
     expect(find.text('Linked spots'), findsNothing);
     expect(find.text('Schedule'), findsOneWidget);
     expect(find.text('Title'), findsOneWidget);
+  });
+
+  group('ParkourScore ids', () {
+    ParkourEvent event(String id, List<String> ids) => ParkourEvent(
+      id: id,
+      title: 'Jam',
+      startAt: DateTime.utc(2026, 7, 1),
+      parkourScoreEventIds: ids,
+    );
+
+    testWidgets('offers missing ids, checked by default', (tester) async {
+      EventDuplicateTransferResult? result;
+      await pumpDialog(
+        tester,
+        duplicate: event('dup', const ['ps1']),
+        original: event('orig', const []),
+        onResult: (value) => result = value,
+      );
+      final tile = find.widgetWithText(CheckboxListTile, 'ParkourScore IDs');
+      expect(tile, findsOneWidget);
+      expect(tester.widget<CheckboxListTile>(tile).value, isTrue);
+
+      await tester.tap(find.text('Confirm'));
+      await tester.pumpAndSettle();
+      expect(result?.transferParkourScoreIds, isTrue);
+    });
+
+    testWidgets('can be unchecked', (tester) async {
+      EventDuplicateTransferResult? result;
+      await pumpDialog(
+        tester,
+        duplicate: event('dup', const ['ps1']),
+        original: event('orig', const []),
+        onResult: (value) => result = value,
+      );
+      await tester.tap(find.text('ParkourScore IDs'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirm'));
+      await tester.pumpAndSettle();
+      expect(result?.transferParkourScoreIds, isFalse);
+    });
+
+    testWidgets('is hidden when the original already has them', (tester) async {
+      EventDuplicateTransferResult? result;
+      await pumpDialog(
+        tester,
+        duplicate: event('dup', const ['ps1']),
+        original: event('orig', const ['ps1']),
+        onResult: (value) => result = value,
+      );
+      expect(find.text('ParkourScore IDs'), findsNothing);
+      await tester.tap(find.text('Confirm'));
+      await tester.pumpAndSettle();
+      expect(result?.transferParkourScoreIds, isFalse);
+    });
   });
 }

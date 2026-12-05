@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:provider/provider.dart';
 
@@ -134,6 +134,7 @@ class _EventSuggestionApprovalDialogState
       _error = null;
     });
     await yieldToUi();
+    if (!mounted) return;
 
     try {
       final authService = Provider.of<AuthService>(context, listen: false);
@@ -146,9 +147,8 @@ class _EventSuggestionApprovalDialogState
       if (userId == null) {
         if (mounted) {
           setState(() {
-            _error = AppLocalizations.of(
-              context,
-            )!.eventSuggestionApprovalFailed;
+            _error = AppLocalizations.of(context)!
+                .eventSuggestionApprovalFailed;
             _isApproving = false;
           });
         }

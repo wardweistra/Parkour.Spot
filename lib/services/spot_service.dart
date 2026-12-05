@@ -7,6 +7,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+
 import '../models/spot.dart';
 import '../models/rating.dart';
 import '../utils/audit_log_changes.dart';
@@ -251,6 +252,7 @@ class SpotService extends ChangeNotifier {
         countryCode: sourceSpot.countryCode,
         imageUrls: sourceSpot.imageUrls, // Preserve existing image URLs
         youtubeVideoIds: sourceSpot.youtubeVideoIds, // Preserve YouTube links
+        youtubeVideoMeta: sourceSpot.youtubeVideoMeta,
         createdBy: createdBy,
         createdByName: createdByName,
         createdAt: DateTime.now(),
@@ -402,12 +404,10 @@ class SpotService extends ChangeNotifier {
           videoIds: newYoutubeIds,
           spotName: spot.name,
         );
-        final failedIds = newYoutubeIds
-            .where((id) {
-              final url = resolvedThumbnails[id];
-              return url == null || url.isEmpty;
-            })
-            .toList();
+        final failedIds = newYoutubeIds.where((id) {
+          final url = resolvedThumbnails[id];
+          return url == null || url.isEmpty;
+        }).toList();
         if (failedIds.isNotEmpty) {
           _lastUpdateWarning =
               'Spot updated, but ${failedIds.length} YouTube '
@@ -421,8 +421,31 @@ class SpotService extends ChangeNotifier {
         );
       }
 
+      final youtubeIds = spot.youtubeVideoIds ?? const <String>[];
+      final baseMeta = <String, YoutubeVideoMeta>{
+        ...?oldSpot?.youtubeVideoMeta,
+        ...?spot.youtubeVideoMeta,
+      };
+      var youtubeVideoMeta = pruneYoutubeVideoMeta(
+        meta: baseMeta,
+        videoIds: youtubeIds,
+      );
+      final idsNeedingMeta = youtubeIdsNeedingMeta(
+        videoIds: youtubeIds,
+        existingMeta: youtubeVideoMeta,
+      );
+      if (idsNeedingMeta.isNotEmpty) {
+        final resolvedMeta = await _fetchYoutubeVideoMeta(idsNeedingMeta);
+        if (resolvedMeta.isNotEmpty) {
+          youtubeVideoMeta = {...youtubeVideoMeta, ...resolvedMeta};
+        }
+      }
+
       final updatedSpot = spot.copyWith(
         imageUrls: imageUrls,
+        youtubeVideoMeta: youtubeIds.isEmpty
+            ? <String, YoutubeVideoMeta>{}
+            : youtubeVideoMeta,
         updatedAt: DateTime.now(),
         hidden: spot.hidden, // Preserve existing hidden field
       );
@@ -533,6 +556,13 @@ class SpotService extends ChangeNotifier {
               : null,
         );
       }
+      if (updates.containsKey('youtubeVideoIds')) {
+        updatedSpot = updatedSpot.copyWith(
+          youtubeVideoIds: updates['youtubeVideoIds'] is List
+              ? List<String>.from(updates['youtubeVideoIds'] as List)
+              : null,
+        );
+      }
 
       List<Map<String, String>> contributors = List.from(
         updatedSpot.contributors ?? [],
@@ -554,10 +584,28 @@ class SpotService extends ChangeNotifier {
         updatedAt: DateTime.now(),
       );
 
-      await _firestore
-          .collection('spots')
-          .doc(spot.id)
-          .update(updatedSpot.toFirestore(isUpdate: true));
+      if (updates.containsKey('youtubeVideoIds')) {
+        final success = await updateSpot(
+          updatedSpot,
+          reportId: reportId,
+          notes: notes,
+        );
+        if (!success) {
+          _error = _lastUpdateWarning ?? 'Failed to apply YouTube suggestions';
+          _isLoading = false;
+          notifyListeners();
+          return false;
+        }
+        final refreshedSpot = await getSpotById(spot.id!);
+        if (refreshedSpot != null) {
+          updatedSpot = refreshedSpot;
+        }
+      } else {
+        await _firestore
+            .collection('spots')
+            .doc(spot.id)
+            .update(updatedSpot.toFirestore(isUpdate: true));
+      }
 
       final changes = _computeSpotChanges(oldSpot, updatedSpot);
       if (changes.isNotEmpty) {
@@ -875,6 +923,34 @@ class SpotService extends ChangeNotifier {
     }
   }
 
+  /// Resolves YouTube title + channel via Cloud Function oEmbed.
+  Future<Map<String, YoutubeVideoMeta>> _fetchYoutubeVideoMeta(
+    List<String> videoIds,
+  ) async {
+    if (videoIds.isEmpty) return const {};
+    try {
+      final functions = FirebaseFunctions.instanceFor(region: 'europe-west1');
+      final callable = functions.httpsCallable(
+        'fetchYoutubeVideoMeta',
+        options: HttpsCallableOptions(timeout: const Duration(minutes: 2)),
+      );
+      final result = await callable.call({'videoIds': videoIds});
+      final resolved = parseFetchYoutubeVideoMetaResponse(result.data);
+      if (resolved.isEmpty && result.data is Map) {
+        final data = Map<String, dynamic>.from(result.data as Map);
+        if (data['success'] == false) {
+          debugPrint(
+            'fetchYoutubeVideoMeta failed: ${data['error'] ?? 'unknown'}',
+          );
+        }
+      }
+      return resolved;
+    } catch (e) {
+      debugPrint('Error fetching YouTube video meta: $e');
+      return const {};
+    }
+  }
+
   // Upload photos to /suggestions/ path (temporary storage, does NOT trigger resize extension)
   Future<List<String>> uploadSuggestedPhotos({
     List<File>? photoFiles,
@@ -883,7 +959,7 @@ class SpotService extends ChangeNotifier {
   }) async {
     try {
       if (preparedPhotos != null && preparedPhotos.isNotEmpty) {
-        return _uploadPreparedImages(
+        return await _uploadPreparedImages(
           preparedPhotos,
           pathPrefix: 'suggestions/',
           fileNameStem: 'web_image',
@@ -929,8 +1005,7 @@ class SpotService extends ChangeNotifier {
     required String? userName,
     String? reportId,
     String? notes,
-    String?
-    targetSpotId, // Optional: if spot is duplicate, add to original spot instead
+    String? targetSpotId, // Optional: if spot is duplicate, add to original spot instead
     String?
     approvedByUserId, // Optional: userId of the approver (for audit log)
     String?
@@ -1337,7 +1412,9 @@ class SpotService extends ChangeNotifier {
         'displayName': (trimmedName != null && trimmedName.isNotEmpty)
             ? trimmedName
             : null,
-        'photoURL': photoURL?.trim().isNotEmpty == true ? photoURL!.trim() : null,
+        'photoURL': photoURL?.trim().isNotEmpty == true
+            ? photoURL!.trim()
+            : null,
       };
 
       final batch = _firestore.batch();
@@ -1476,7 +1553,8 @@ class SpotService extends ChangeNotifier {
       final latestBySpot = <String, List<Rating>>{
         for (final id in cluster) id: const [],
       };
-      final subscriptions = <StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>[];
+      final subscriptions =
+          <StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>[];
 
       Future<void> emit() async {
         final merged = <Rating>[
@@ -1496,14 +1574,12 @@ class SpotService extends ChangeNotifier {
             .collection('ratings')
             .where('spotId', isEqualTo: id)
             .snapshots()
-            .listen(
-              (snap) {
-                latestBySpot[id] =
-                    snap.docs.map(Rating.fromFirestore).toList(growable: false);
-                unawaited(emit());
-              },
-              onError: controller.addError,
-            );
+            .listen((snap) {
+              latestBySpot[id] = snap.docs
+                  .map(Rating.fromFirestore)
+                  .toList(growable: false);
+              unawaited(emit());
+            }, onError: controller.addError);
         subscriptions.add(sub);
       }
 
@@ -1530,7 +1606,10 @@ class SpotService extends ChangeNotifier {
         final userId = rating.userId.trim();
         if (userId.isEmpty) return;
         try {
-          final doc = await _firestore.collection('users').doc(userId).get();
+          final doc = await _firestore
+              .collection('publicProfiles')
+              .doc(userId)
+              .get();
           if (!doc.exists) return;
           final data = doc.data();
           if (data == null) return;
@@ -1543,7 +1622,9 @@ class SpotService extends ChangeNotifier {
             displayName: (displayName != null && displayName.isNotEmpty)
                 ? displayName
                 : null,
-            photoURL: (photoURL != null && photoURL.isNotEmpty) ? photoURL : null,
+            photoURL: (photoURL != null && photoURL.isNotEmpty)
+                ? photoURL
+                : null,
           );
         } catch (e) {
           // Private profiles are not readable by other clients; leave placeholder.
@@ -1752,12 +1833,10 @@ class SpotService extends ChangeNotifier {
     int limit = 100,
     bool hasImages = false, // true = only spots with images
     String? filterArea, // "amenities" | "source" | null (null = source)
-    String?
-    spotSource, // when source: null = all, "" = native, string = specific source
+    String? spotSource, // when source: null = all, "" = native, string = specific source
     List<String>?
     folders, // when source: list of folder names (null = all folders)
-    List<String>?
-    spotAccess, // when amenities: ["public", "restricted", "paid"] for OR query, empty = any
+    List<String>? spotAccess, // when amenities: ["public", "restricted", "paid"] for OR query, empty = any
     bool? spotFacilitiesCovered, // when amenities: true = "yes"
     bool? spotFacilitiesLighting, // when amenities: true = "yes"
     bool? spotFacilitiesWaterTap, // when amenities: true = "yes"
@@ -2081,8 +2160,7 @@ class SpotService extends ChangeNotifier {
       // Prevent marking a spot as duplicate if other spots are already marked as duplicates of it
       final existingDuplicates = await getDuplicatesOfSpot(spotId);
       if (existingDuplicates.isNotEmpty) {
-        _error =
-            'Cannot mark this spot as a duplicate because other spots are already marked as duplicates of it';
+        _error = 'Cannot mark this spot as a duplicate because other spots are already marked as duplicates of it';
         _isLoading = false;
         notifyListeners();
         return false;
@@ -2099,8 +2177,7 @@ class SpotService extends ChangeNotifier {
 
       // Ensure the original spot is a native parkour.spot spot (not from external source)
       if (originalSpot.spotSource != null) {
-        _error =
-            'Original spot must be a native parkour.spot spot, not from an external source';
+        _error = 'Original spot must be a native parkour.spot spot, not from an external source';
         _isLoading = false;
         notifyListeners();
         return false;
@@ -2169,7 +2246,7 @@ class SpotService extends ChangeNotifier {
           .where('duplicateHasPendingChanges', isEqualTo: true)
           .snapshots()
           .map((snapshot) => snapshot.docs.length),
-      onValue: (count) => _duplicatePendingChangesCount = count,
+      onValue: (value) => _duplicatePendingChangesCount = value,
     );
   }
 
@@ -2271,8 +2348,7 @@ class SpotService extends ChangeNotifier {
         return false;
       }
       if (!spotIsNative(original)) {
-        _error =
-            'The original must be a native parkour.spot spot, not from an external source';
+        _error = 'The original must be a native parkour.spot spot, not from an external source';
         notifyListeners();
         return false;
       }
@@ -2487,8 +2563,7 @@ class SpotService extends ChangeNotifier {
     }
 
     if (clusterSpots.any(isSpotAlreadyMarkedAsDuplicate)) {
-      _error =
-          'Cannot merge spots that are already marked as duplicates of another spot';
+      _error = 'Cannot merge spots that are already marked as duplicates of another spot';
       notifyListeners();
       return null;
     }
@@ -2530,6 +2605,7 @@ class SpotService extends ChangeNotifier {
           countryCode: previewSpot.countryCode,
           imageUrls: previewSpot.imageUrls,
           youtubeVideoIds: previewSpot.youtubeVideoIds,
+          youtubeVideoMeta: previewSpot.youtubeVideoMeta,
           spotAccess: previewSpot.spotAccess,
           spotFeatures: previewSpot.spotFeatures,
           spotFacilities: previewSpot.spotFacilities,
@@ -2555,6 +2631,7 @@ class SpotService extends ChangeNotifier {
           countryCode: previewSpot.countryCode,
           imageUrls: previewSpot.imageUrls,
           youtubeVideoIds: previewSpot.youtubeVideoIds,
+          youtubeVideoMeta: previewSpot.youtubeVideoMeta,
           createdBy: userId,
           createdByName: userName,
           createdAt: now,
@@ -2629,6 +2706,7 @@ class SpotService extends ChangeNotifier {
           countryCode: previewSpot.countryCode,
           imageUrls: previewSpot.imageUrls,
           youtubeVideoIds: previewSpot.youtubeVideoIds,
+          youtubeVideoMeta: previewSpot.youtubeVideoMeta,
           spotAccess: previewSpot.spotAccess,
           spotFeatures: previewSpot.spotFeatures,
           spotFacilities: previewSpot.spotFacilities,

@@ -31,14 +31,42 @@ String? readBrowserDocumentTitle() => web.document.title;
 bool? queryManifestLinkPresent() =>
     web.document.querySelector('link[rel="manifest"]') != null;
 
-bool? matchMediaMatches(String query) =>
-    web.window.matchMedia(query).matches;
+bool? matchMediaMatches(String query) => web.window.matchMedia(query).matches;
+
+String? readBrowserVisibilityState() => web.document.visibilityState;
+
+bool? readBrowserNavigatorOnLine() => web.window.navigator.onLine;
+
+void Function() listenBrowserVisibility(void Function(bool visible) onChange) {
+  final listener = ((web.Event _) {
+    onChange(web.document.visibilityState == 'visible');
+  }).toJS;
+  web.document.addEventListener('visibilitychange', listener);
+  return () => web.document.removeEventListener('visibilitychange', listener);
+}
+
+String? sessionStorageGet(String key) {
+  try {
+    return web.window.sessionStorage.getItem(key);
+  } catch (_) {
+    return null;
+  }
+}
+
+void sessionStorageSet(String key, String value) {
+  try {
+    web.window.sessionStorage.setItem(key, value);
+  } catch (_) {
+    // Storage can be disabled (private mode, quota); best-effort only.
+  }
+}
 
 void updateBrowserPageMeta(String title, String description) {
   web.document.title = title;
 
-  final metaDescription =
-      web.document.querySelector('meta[name="description"]');
+  final metaDescription = web.document.querySelector(
+    'meta[name="description"]',
+  );
   if (metaDescription != null) {
     metaDescription.setAttribute('content', description);
   } else {
@@ -48,14 +76,16 @@ void updateBrowserPageMeta(String title, String description) {
     web.document.head?.appendChild(meta);
   }
 
-  final ogDescription =
-      web.document.querySelector('meta[property="og:description"]');
+  final ogDescription = web.document.querySelector(
+    'meta[property="og:description"]',
+  );
   if (ogDescription != null) {
     ogDescription.setAttribute('content', description);
   }
 
-  final twitterDescription =
-      web.document.querySelector('meta[name="twitter:description"]');
+  final twitterDescription = web.document.querySelector(
+    'meta[name="twitter:description"]',
+  );
   if (twitterDescription != null) {
     twitterDescription.setAttribute('content', description);
   }
@@ -65,8 +95,7 @@ void updateBrowserPageMeta(String title, String description) {
     ogTitle.setAttribute('content', title);
   }
 
-  final twitterTitle =
-      web.document.querySelector('meta[name="twitter:title"]');
+  final twitterTitle = web.document.querySelector('meta[name="twitter:title"]');
   if (twitterTitle != null) {
     twitterTitle.setAttribute('content', title);
   }

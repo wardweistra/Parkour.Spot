@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:parkour_spot/l10n/app_localizations.dart';
 import 'package:parkour_spot/models/parkour_event.dart';
@@ -12,6 +11,7 @@ void main() {
     required List<EventDuplicateFieldGroup> changedGroups,
     ParkourEvent? originalEvent,
     Map<String, dynamic>? duplicateReviewBaseline,
+    List<String> duplicateParkourScoreEventIds = const [],
     required Future<void> Function(WidgetTester tester) interact,
   }) async {
     EventDuplicateChangesResult? result;
@@ -19,9 +19,7 @@ void main() {
       MaterialApp(
         localizationsDelegates: const [
           AppLocalizations.delegate,
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(
@@ -43,6 +41,7 @@ void main() {
                           .map((group) => group.firestoreValue)
                           .toList(),
                       duplicateReviewBaseline: duplicateReviewBaseline,
+                      parkourScoreEventIds: duplicateParkourScoreEventIds,
                     ),
                     originalTitle: 'Original Jam',
                     originalEvent: originalEvent,
@@ -142,28 +141,29 @@ void main() {
     expect(result.overwriteTitle, isFalse);
   });
 
-  testWidgets('shows updated duplicate change and omits matching original value', (
-    tester,
-  ) async {
-    await pumpDialog(
-      tester,
-      changedGroups: const [EventDuplicateFieldGroup.title],
-      duplicateReviewBaseline: const {'title': 'Jam Session'},
-      originalEvent: ParkourEvent(
-        title: 'Jam Session',
-        startAt: DateTime.utc(2026, 7, 2),
-      ),
-      interact: (tester) async {},
-    );
+  testWidgets(
+    'shows updated duplicate change and omits matching original value',
+    (tester) async {
+      await pumpDialog(
+        tester,
+        changedGroups: const [EventDuplicateFieldGroup.title],
+        duplicateReviewBaseline: const {'title': 'Jam Session'},
+        originalEvent: ParkourEvent(
+          title: 'Jam Session',
+          startAt: DateTime.utc(2026, 7, 2),
+        ),
+        interact: (tester) async {},
+      );
 
-    expect(find.text('Updated on duplicate'), findsOneWidget);
-    expect(find.text('Jam Session'), findsOneWidget);
-    expect(find.text('Updated title'), findsOneWidget);
-    expect(find.text('−'), findsOneWidget);
-    expect(find.text('+'), findsOneWidget);
-    expect(find.text('Current on original'), findsOneWidget);
-    expect(find.text('Same as previous on duplicate'), findsOneWidget);
-  });
+      expect(find.text('Updated on duplicate'), findsOneWidget);
+      expect(find.text('Jam Session'), findsOneWidget);
+      expect(find.text('Updated title'), findsOneWidget);
+      expect(find.text('−'), findsOneWidget);
+      expect(find.text('+'), findsOneWidget);
+      expect(find.text('Current on original'), findsOneWidget);
+      expect(find.text('Same as previous on duplicate'), findsOneWidget);
+    },
+  );
 
   testWidgets('shows when the original value differs from the previous one', (
     tester,
@@ -199,5 +199,42 @@ void main() {
     expect(find.text('Original event unavailable'), findsOneWidget);
     expect(find.text('Same as previous on duplicate'), findsNothing);
     expect(find.text('Differs from previous on duplicate'), findsNothing);
+  });
+
+  testWidgets('preselects ParkourScore ids the original lacks', (tester) async {
+    final result = await pumpDialog(
+      tester,
+      changedGroups: const [EventDuplicateFieldGroup.parkourScoreIds],
+      duplicateParkourScoreEventIds: const ['ps1'],
+      originalEvent: ParkourEvent(
+        id: 'orig-1',
+        title: 'Original Jam',
+        startAt: DateTime.utc(2026, 7, 2),
+      ),
+      interact: (tester) async {
+        expect(find.text('ParkourScore IDs'), findsOneWidget);
+        await tester.tap(find.text('Apply selected'));
+      },
+    );
+    expect(result?.transferParkourScoreIds, isTrue);
+  });
+
+  testWidgets('does not preselect ids the original already has', (
+    tester,
+  ) async {
+    await pumpDialog(
+      tester,
+      changedGroups: const [EventDuplicateFieldGroup.parkourScoreIds],
+      duplicateParkourScoreEventIds: const ['ps1'],
+      originalEvent: ParkourEvent(
+        id: 'orig-1',
+        title: 'Original Jam',
+        startAt: DateTime.utc(2026, 7, 2),
+        parkourScoreEventIds: const ['ps1'],
+      ),
+      interact: (tester) async {},
+    );
+    final tile = find.widgetWithText(CheckboxListTile, 'ParkourScore IDs');
+    expect(tester.widget<CheckboxListTile>(tile).value, isFalse);
   });
 }

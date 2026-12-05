@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'brand_mark_icon.dart';
@@ -82,11 +82,7 @@ class InstagramButton extends StatelessWidget {
       child: ElevatedButton.icon(
         onPressed: () => _launchInstagramProfile(context, handle),
         icon: const BrandMarkIcon(asset: BrandMarkIcon.instagram),
-        label: Text(
-          displayLabel,
-          softWrap: true,
-          textAlign: TextAlign.center,
-        ),
+        label: Text(displayLabel, softWrap: true, textAlign: TextAlign.center),
         style: ElevatedButton.styleFrom(
           backgroundColor: _brandPink,
           foregroundColor: Colors.white,

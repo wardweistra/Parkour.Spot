@@ -1,27 +1,28 @@
 name: parkour_spot
 description: "Discover, map, and share the best parkour spots worldwide."
 publish_to: 'none'
-version: 0.1.0
+version: 0.2.8+17
 
 environment:
-  sdk: ^3.10.0
-  flutter: ">=3.38.1"
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
 
 dependencies:
   flutter:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  material_ui: ^1.11.1
+  cupertino_ui: ^1.1.7
 
-  # Firebase — pin minors so pub does not pull firebase_core_web
-  # versions that break dart2js (`isA` on Object).
-  firebase_core: 4.3.0
-  firebase_auth: 6.1.3
-  cloud_firestore: 6.1.1
-  firebase_storage: 13.0.5
-  cloud_functions: 6.0.5
-  firebase_messaging: 16.0.4
-  firebase_analytics: 12.1.0
+  # Firebase
+  firebase_core: ^5.2.0
+  firebase_auth: ^7.1.0
+  cloud_firestore: ^7.2.0
+  firebase_storage: ^14.1.0
+  cloud_functions: ^7.1.0
+  firebase_messaging: ^17.1.0
+  firebase_analytics: ^13.1.0
   
   # State Management
   provider: ^6.1.2
@@ -29,12 +30,12 @@ dependencies:
   # UI Components
   cupertino_icons: ^1.0.8
   font_awesome_flutter: ^11.0.0
-  google_fonts: ^7.0.0
+  google_fonts: ^9.0.0
   google_maps_flutter: ^2.12.0
   image_picker: ^1.1.2
-  cached_network_image: ^3.4.1
-  cached_network_image_platform_interface: ^4.1.1
-  flutter_svg: ^2.0.10+1
+  cached_network_image: ^4.0.7
+  cached_network_image_platform_interface: ^5.0.4
+  flutter_svg: ^2.5.1
   lottie: ^3.1.2
   photo_view: ^0.15.0
   
@@ -53,7 +54,7 @@ dependencies:
   
   # Deep Linking & Navigation
   url_launcher: ^6.3.1
-  go_router: ^17.0.1
+  go_router: ^18.1.4
   
   # Web
   web: ^1.1.0
@@ -69,15 +70,14 @@ dependencies:
   google_sign_in: ^7.2.0
   app_links: ^7.0.0
   share_plus: ^13.3.0
-  firebase_app_check: ^0.4.1+3
-
-dependency_overrides:
-  # Direct pins still allow firebase_core_web ^3.3.1 to resolve to 3.11.x.
-  firebase_core_web: 3.6.0
+  firebase_app_check: ^0.5.2
+  flutter_timezone: ^5.1.1
+  file_selector: ^1.1.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  fake_async: ^1.3.3
   flutter_lints: ^6.0.0
 
 flutter:
@@ -86,6 +86,8 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/images/spots/
+    - assets/images/events/
     # Explicit entries so new map marker PNGs are picked up reliably by the web asset bundle.
     - assets/images/map/map-icon-normal-64x64.png
     - assets/images/map/map-icon-normal-above-average64x64.png
@@ -95,6 +97,18 @@ flutter:
     - assets/images/map/map-icon-normal-64x64-add.png
     - assets/images/map/map-icon-event-64x64.png
     - assets/images/map/map-icon-event-64x64-selected.png
+    - assets/images/map/map-icon-event-going-64x64.png
+    - assets/images/map/map-icon-event-going-64x64-selected.png
+    - assets/images/map/map-icon-event-interested-64x64.png
+    - assets/images/map/map-icon-event-interested-64x64-selected.png
+    - assets/images/map/map-icon-want-to-visit-64x64.png
+    - assets/images/map/map-icon-want-to-visit-64x64-selected.png
+    - assets/images/map/map-icon-been-64x64.png
+    - assets/images/map/map-icon-been-64x64-selected.png
+    - assets/images/map/map-icon-list-want-to-visit-64x64.png
+    - assets/images/map/map-icon-list-want-to-visit-64x64-selected.png
+    - assets/images/map/map-icon-list-been-64x64.png
+    - assets/images/map/map-icon-list-been-64x64-selected.png
     - assets/images/map/map-icon-spot-legend.svg
     - assets/images/map/map-icon-event-legend.svg
     - assets/images/brands/

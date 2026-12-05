@@ -23,9 +23,7 @@ class ResizedSpotImageProvider extends ImageProvider<ResizedSpotImageProvider> {
 
   /// Creates from an original Firebase Storage spot URL.
   factory ResizedSpotImageProvider.fromUrl(String originalUrl) {
-    return ResizedSpotImageProvider(
-      getResizedImageUrlCandidates(originalUrl),
-    );
+    return ResizedSpotImageProvider(getResizedImageUrlCandidates(originalUrl));
   }
 
   @override
@@ -60,7 +58,7 @@ class ResizedSpotImageProvider extends ImageProvider<ResizedSpotImageProvider> {
           final buffer = await ui.ImmutableBuffer.fromUint8List(
             Uint8List.fromList(response.bodyBytes),
           );
-          return decode(buffer);
+          return await decode(buffer);
         }
       } catch (e) {
         lastError = e;

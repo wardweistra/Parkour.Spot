@@ -1,6 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cached_network_image_platform_interface/cached_network_image_platform_interface.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Compact country flag for cards and location rows.
 ///
@@ -65,7 +65,6 @@ class CountryFlagBadge extends StatelessWidget {
 /// Lowercase ISO 3166-1 alpha-2 code, or null if invalid.
 ///
 /// Subdivision suffixes after a hyphen are ignored (`GB-ENG` → `gb`).
-@visibleForTesting
 String? isoAlpha2CountryCode(String countryCode) {
   final base = countryCode.trim().toUpperCase().split('-').first;
   if (base.length != 2) {

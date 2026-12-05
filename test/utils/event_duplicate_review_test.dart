@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:parkour_spot/l10n/app_localizations.dart';
 import 'package:parkour_spot/models/parkour_event.dart';
@@ -22,6 +22,7 @@ ParkourEvent _event({
   String? countryCode = 'BE',
   List<String> spotIds = const ['spot-1'],
   List<String> spotListIds = const ['list-1'],
+  List<String> parkourScoreEventIds = const [],
 }) {
   return ParkourEvent(
     title: title,
@@ -40,6 +41,7 @@ ParkourEvent _event({
     countryCode: countryCode,
     spotIds: spotIds,
     spotListIds: spotListIds,
+    parkourScoreEventIds: parkourScoreEventIds,
     duplicateOf: 'native-1',
   );
 }
@@ -118,6 +120,32 @@ void main() {
           current: _event(startAt: DateTime.utc(2026, 5, 14, 10)),
         ),
         [EventDuplicateFieldGroup.schedule],
+      );
+    });
+
+    test('detects ParkourScore ids as a set', () {
+      final previous = _event(parkourScoreEventIds: const ['ps1', 'ps2']);
+      expect(
+        changedEventDuplicateFieldGroups(
+          previous: previous,
+          current: _event(parkourScoreEventIds: const ['ps2', 'ps1']),
+        ),
+        isEmpty,
+      );
+      expect(
+        changedEventDuplicateFieldGroups(
+          previous: previous,
+          current: _event(parkourScoreEventIds: const ['ps1']),
+        ),
+        [EventDuplicateFieldGroup.parkourScoreIds],
+      );
+      expect(
+        eventDuplicateFieldGroupFromString('parkourScoreIds'),
+        EventDuplicateFieldGroup.parkourScoreIds,
+      );
+      expect(
+        buildEventDuplicateReviewBaseline(previous)['parkourScoreEventIds'],
+        ['ps1', 'ps2'],
       );
     });
 

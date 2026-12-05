@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import 'emoji_text.dart';
+import 'system_back_handler.dart';
 
 /// A reusable scaffold widget that provides consistent layout across pages.
-/// 
+///
 /// Features:
 /// - Consistent AppBar with back button
 /// - Consistent max width (1200px)
@@ -14,30 +15,35 @@ import 'emoji_text.dart';
 class PageScaffold extends StatelessWidget {
   /// The title to display in the AppBar
   final String? title;
-  
+
   /// Optional actions to display in the AppBar
   final List<Widget>? actions;
-  
+
   /// The body content of the page
   final Widget body;
-  
+
   /// Whether to show the back button (default: true)
   final bool showBackButton;
-  
+
   /// Custom back button action (default: navigates back)
   final VoidCallback? onBack;
-  
+
   /// Whether the body should be scrollable (default: true)
   final bool scrollable;
-  
+
   /// Custom padding for the body (default: EdgeInsets.all(16.0))
   final EdgeInsets? padding;
-  
+
   /// Whether to center the content (default: true)
   final bool centerContent;
-  
+
   /// Maximum width constraint (default: 1200)
   final double maxWidth;
+
+  /// Whether Android system back runs the back button action when this page
+  /// is the only one on the stack (default: true). Set false while the page
+  /// handles back in its own PopScope.
+  final bool handleSystemBack;
 
   const PageScaffold({
     super.key,
@@ -50,13 +56,24 @@ class PageScaffold extends StatelessWidget {
     this.padding,
     this.centerContent = true,
     this.maxWidth = 1200,
+    this.handleSystemBack = true,
   });
 
   @override
   Widget build(BuildContext context) {
     // Determine padding to use
     final effectivePadding = padding ?? const EdgeInsets.all(16.0);
-    
+
+    final VoidCallback effectiveOnBack =
+        onBack ??
+        () {
+          if (Navigator.canPop(context)) {
+            Navigator.pop(context);
+          } else {
+            context.go('/explore');
+          }
+        };
+
     final PreferredSizeWidget? appBar =
         title != null || actions != null || showBackButton
         ? AppBar(
@@ -77,16 +94,7 @@ class PageScaffold extends StatelessWidget {
                   child: Row(
                     children: [
                       if (showBackButton)
-                        BackButton(
-                          onPressed: onBack ??
-                              () {
-                                if (Navigator.canPop(context)) {
-                                  Navigator.pop(context);
-                                } else {
-                                  context.go('/explore');
-                                }
-                              },
-                        ),
+                        BackButton(onPressed: effectiveOnBack),
                       if (title != null)
                         Expanded(
                           child: Align(
@@ -108,11 +116,8 @@ class PageScaffold extends StatelessWidget {
             ),
           )
         : null;
-    
-    Widget content = Padding(
-      padding: effectivePadding,
-      child: body,
-    );
+
+    Widget content = Padding(padding: effectivePadding, child: body);
 
     // Apply max width constraint
     if (centerContent) {
@@ -129,24 +134,20 @@ class PageScaffold extends StatelessWidget {
             ? Center(
                 child: ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: maxWidth),
-                  child: Padding(
-                    padding: effectivePadding,
-                    child: body,
-                  ),
+                  child: Padding(padding: effectivePadding, child: body),
                 ),
               )
             : content,
       );
     } else if (centerContent) {
       // For non-scrollable content, wrap in Center
-      content = Center(
-        child: content,
-      );
+      content = Center(child: content);
     }
 
-    return Scaffold(
-      appBar: appBar,
-      body: content,
+    return SystemBackHandler(
+      enabled: showBackButton && handleSystemBack,
+      onBack: effectiveOnBack,
+      child: Scaffold(appBar: appBar, body: content),
     );
   }
 }

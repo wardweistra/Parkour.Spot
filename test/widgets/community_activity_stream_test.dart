@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:parkour_spot/l10n/app_localizations.dart';
 import 'package:parkour_spot/models/community_activity.dart';
@@ -339,6 +339,7 @@ void main() {
     expect(rated, findsOneWidget);
     expect(checkedIn, findsOneWidget);
     expect(planning, findsOneWidget);
+    expect(find.text('in 3 hours'), findsOneWidget);
     expect(eventUpcoming, findsOneWidget);
     expect(find.text('3 people are going'), findsOneWidget);
     expect(find.textContaining('Here until'), findsOneWidget);
@@ -893,7 +894,7 @@ void main() {
     );
     await _pump(tester, feed);
 
-    expect(find.text('just now'), findsOneWidget);
+    expect(find.text('in 3 days'), findsOneWidget);
     expect(find.text('in 2 hours'), findsOneWidget);
     expect(find.text('in 1 week'), findsOneWidget);
 

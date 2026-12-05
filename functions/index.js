@@ -34,7 +34,7 @@ const {getStorage} = require("firebase-admin/storage");
 const yauzl = require("yauzl");
 const https = require("https");
 const path = require("path");
-const {downloadTextFromUrl} = require("./lib/download-text");
+const {downloadTextFromUrl, looksLikeIcs} = require("./lib/download-text");
 const countries = require("i18n-iso-countries");
 
 // Initialize Firebase Admin. v14 removed the namespaced root API.
@@ -70,7 +70,15 @@ const {
   API_CLIENTS_COLLECTION,
   SpotApiError,
   createSpotApi,
+  requireApiGrant,
 } = require("./lib/spot-api");
+const {createEventApi} = require("./lib/event-api");
+const {matchApiRoute} = require("./lib/api-routes");
+const {
+  DEFAULT_API_GRANTS,
+  grantsOfApiClient,
+  parseGrantsInput,
+} = require("./lib/api-grants");
 const {createMcpHandler} = require("./lib/mcp-server");
 const {
   applyHasImagesFilter,
@@ -99,6 +107,7 @@ const {
 } = require("./lib/training-plan-check-in-reminders");
 const {
   sendWebPushToTargets,
+  pushTargetFromSubscription,
   DEFAULT_NOTIFICATION_ICON_URL,
   DEFAULT_NOTIFICATION_BADGE_URL,
 } = require("./lib/send-web-push");
@@ -143,6 +152,12 @@ const {
   collectSpotListOutgoingLinks,
 } = require("./lib/http-link-check");
 const {
+  sleep: youtubeAvailabilitySleep,
+  normalizeYoutubeVideoId,
+  checkYoutubeVideoOembedAvailability,
+  fetchYoutubeVideoOembedMetaBatch,
+} = require("./lib/youtube-availability");
+const {
   pickSpotIdsForTitleSearch,
   buildSpotIdMatchCounts,
   spotHasSearchTerm,
@@ -179,7 +194,21 @@ const {
   naverSharePageUrl,
   fetchNaverBookmarkPlacemarks,
 } = require("./lib/naver-bookmarks");
-const {shouldRunSync} = require("./lib/sync-helpers");
+const {
+  SYNC_KIND_RESUME,
+  SYNC_KIND_FULL,
+  syncDeadlineMs,
+  syncFirstAvailableSource,
+} = require("./lib/spot-sync-schedule");
+const {
+  placemarksFingerprint,
+  comparableRunStartMs,
+  findRemovedSpots,
+} = require("./lib/spot-sync-removals");
+const {
+  selectDueEventSources,
+  syncDueSources,
+} = require("./lib/event-sync-schedule");
 const {
   SOURCE_KIND_SPOT,
   SOURCE_KIND_EVENT,
@@ -223,6 +252,7 @@ const {
   EVENT_SYNC_SOURCE_TYPE_MOMENCE_HOST_SCHEDULE,
   EVENT_SYNC_SOURCE_TYPE_EVENTBRITE_COLLECTION,
   EVENT_SYNC_SOURCE_TYPE_STREEM_PARKOUR,
+  EVENT_SYNC_SOURCE_TYPE_PARKOUR_SCORE,
   hasExternalEventAddressChanged,
   hasExternalEventContentChanges,
   hasExternalEventPlaceFields,
@@ -275,6 +305,13 @@ const {
   parseStreemParkourHtml,
   streemParkourPublicUrl,
 } = require("./lib/streem-parkour");
+const {
+  fetchParkourScoreEvents,
+  normalizeParkourScoreFeedUrl,
+  linkParkourScoreSpots,
+  parkourScorePublicUrl,
+  parseExternalEventsFromParkourScore,
+} = require("./lib/parkour-score");
 const {
   deleteEventMapPins,
   materializeEventLocationAndPins,
@@ -394,6 +431,37 @@ const {
   removeSpotListMember,
 } = require("./lib/spot-list-sharing");
 const {deliverNotifications} = require("./lib/deliver-notification");
+const {
+  buildPublicProfile,
+  publicProfilesEqual,
+} = require("./lib/public-profile");
+const {
+  backfillUserStats,
+  handleUserStatsSourceWrite,
+} = require("./lib/user-stats");
+const {buildYearReviewData} = require("./lib/year-review-data");
+const {renderYearReviewCard} = require("./lib/year-review-card");
+const {sendBrevoEmail} = require("./lib/brevo");
+const {
+  createYearReviewCampaign,
+  cancelCampaign: cancelEmailCampaignById,
+  prepareYearReviewMessage,
+  processDueCampaigns,
+} = require("./lib/email-campaigns");
+const {
+  verifyUnsubscribeParams,
+  setEmailCategory,
+} = require("./lib/email-preferences");
+const {unsubscribePageHtml} = require("./lib/year-review-email");
+const {resolveCardLocale, leadSentence} = require("./lib/year-review-copy");
+const {
+  parseReviewYear,
+  normalizeHandle: normalizeYearReviewHandle,
+  parseYearReviewCardRequest,
+  parseYearReviewPagePath,
+  yearReviewPath,
+  serializeYearReview,
+} = require("./lib/year-review-request");
 
 /** App description appended to spot, list, and user page meta descriptions */
 const APP_DESCRIPTION = "Discover, map, and share the best parkour spots worldwide with community photos, ratings, and local tips for your next training session.";
@@ -883,6 +951,35 @@ exports.userAndListPage = onRequest({region: "europe-west1"}, async (req, res) =
             url: `/user/${userIdOrUsername}/rated`,
           });
         }
+      }
+    }
+
+    // /year/:year/:user — the share preview shows the square card.
+    const yearReviewPage = parseYearReviewPagePath(pathSegments);
+    if (yearReviewPage) {
+      try {
+        const review = await buildYearReviewData(db, {
+          userIdOrUsername: yearReviewPage.handle,
+          year: yearReviewPage.year,
+        });
+        if (review) {
+          const locale = resolveCardLocale(review.preferredLocale);
+          const sentence = leadSentence({
+            locale,
+            year: review.year,
+            name: review.name,
+            kind: review.lead.kind,
+            count: review.lead.count,
+            places: review.places,
+          });
+          const name = review.name || siteName;
+          title = `${name} · ${review.year} - ${siteName}`;
+          description = `${sentence.before}${sentence.emphasis}${sentence.after}.`;
+          imageUrl = `https://${canonicalHost}${yearReviewPath(review, "square.jpg")}`;
+          breadcrumbs.push({name: `${name} · ${review.year}`, url: yearReviewPath(review)});
+        }
+      } catch (error) {
+        console.error("userAndListPage year review meta failed", error);
       }
     }
 
@@ -1868,6 +1965,394 @@ exports.onAuditLogCreatedForCommunityActivity = onDocumentCreated(
     },
 );
 
+// ========== User contribution stats (userStats/{uid}) ==========
+// Profile contributions and the yearly review. Each trigger recomputes the
+// affected user(s) only when a counted field changed; see lib/user-stats.js.
+
+/**
+ * @param {string} collection Source collection name.
+ * @return {function(Object): Promise<void>} Firestore trigger handler.
+ */
+function userStatsWriteHandler(collection) {
+  return async (event) => {
+    const before = event.data && event.data.before && event.data.before.exists ?
+      (event.data.before.data() || {}) :
+      null;
+    const after = event.data && event.data.after && event.data.after.exists ?
+      (event.data.after.data() || {}) :
+      null;
+    await handleUserStatsSourceWrite(db, FieldValue, collection, before, after);
+  };
+}
+
+/**
+ * Handler for create/delete-only triggers (spots, events): those collections
+ * see frequent sync updates that never change who created the document.
+ * @param {string} collection Source collection name.
+ * @param {"created"|"deleted"} change
+ * @return {function(Object): Promise<void>} Firestore trigger handler.
+ */
+function userStatsCreateDeleteHandler(collection, change) {
+  return async (event) => {
+    const data = event.data ? (event.data.data() || {}) : null;
+    await handleUserStatsSourceWrite(
+        db,
+        FieldValue,
+        collection,
+        change === "deleted" ? data : null,
+        change === "created" ? data : null,
+    );
+  };
+}
+
+exports.onSpotCreatedForUserStats = onDocumentCreated(
+    {document: "spots/{spotId}", region: "europe-west1"},
+    userStatsCreateDeleteHandler("spots", "created"),
+);
+
+exports.onSpotDeletedForUserStats = onDocumentDeleted(
+    {document: "spots/{spotId}", region: "europe-west1"},
+    userStatsCreateDeleteHandler("spots", "deleted"),
+);
+
+exports.onEventCreatedForUserStats = onDocumentCreated(
+    {document: "events/{eventId}", region: "europe-west1"},
+    userStatsCreateDeleteHandler("events", "created"),
+);
+
+exports.onEventDeletedForUserStats = onDocumentDeleted(
+    {document: "events/{eventId}", region: "europe-west1"},
+    userStatsCreateDeleteHandler("events", "deleted"),
+);
+
+exports.onRatingWrittenForUserStats = onDocumentWritten(
+    {document: "ratings/{ratingId}", region: "europe-west1"},
+    userStatsWriteHandler("ratings"),
+);
+
+exports.onSpotListWrittenForUserStats = onDocumentWritten(
+    {document: "spotLists/{listId}", region: "europe-west1"},
+    userStatsWriteHandler("spotLists"),
+);
+
+exports.onSpotCheckInWrittenForUserStats = onDocumentWritten(
+    {document: "spotCheckIns/{checkInId}", region: "europe-west1"},
+    userStatsWriteHandler("spotCheckIns"),
+);
+
+exports.onSpotReportWrittenForUserStats = onDocumentWritten(
+    {document: "spotReports/{reportId}", region: "europe-west1"},
+    userStatsWriteHandler("spotReports"),
+);
+
+exports.onEventReportWrittenForUserStats = onDocumentWritten(
+    {document: "eventReports/{reportId}", region: "europe-west1"},
+    userStatsWriteHandler("eventReports"),
+);
+
+// Admin: recompute userStats for every user and every year. Resumable — call
+// again with the returned nextCursor as startAfter until it is null.
+exports.backfillUserStats = onCall(
+    {region: "europe-west1", timeoutSeconds: 540, memory: "512MiB"},
+    async (request) => {
+      try {
+        await ensureAdmin(request);
+        const {startAfter = null} = request.data || {};
+        const result = await backfillUserStats(db, FieldValue, {
+          startAfter: typeof startAfter === "string" && startAfter ? startAfter : null,
+        });
+        console.log("backfillUserStats:", result);
+        return {success: true, ...result};
+      } catch (error) {
+        console.error("backfillUserStats error:", error);
+        throw new HttpsError("internal", error.message);
+      }
+    },
+);
+
+// Yearly review share card (JPEG). Public profiles only; 404 when the person
+// has no contributions that year. Served by Hosting at
+// /year/<year>/<@username|uid>/story.jpg and square.jpg; also callable
+// directly with ?user=&year=&format=story|square. Optional &locale=.
+exports.yearReviewCard = onRequest(
+    {region: "europe-west1", memory: "1GiB", timeoutSeconds: 60},
+    async (req, res) => {
+      // A public image: the review page fetches it to share as a file.
+      res.set("Access-Control-Allow-Origin", "*");
+      if (req.method !== "GET" && req.method !== "HEAD") {
+        res.set("Allow", "GET, HEAD").status(405).send("Method not allowed");
+        return;
+      }
+      const request = parseYearReviewCardRequest(req.path, req.query || {});
+      if (!request) {
+        res.status(400).send("Expected /year/<year>/<user>/story.jpg or square.jpg");
+        return;
+      }
+      const {handle, year, format} = request;
+      try {
+        const data = await buildYearReviewData(db, {userIdOrUsername: handle, year});
+        if (!data) {
+          res.set("Cache-Control", "public, max-age=300").status(404).send("No year review");
+          return;
+        }
+        const locale = resolveCardLocale(request.locale || data.preferredLocale);
+        const image = await renderYearReviewCard(data, {format, locale});
+        // Numbers change while the year is running; a finished year is final.
+        const finished = year < new Date().getUTCFullYear();
+        res.set("Content-Type", "image/jpeg");
+        res.set("Cache-Control", finished ?
+          "public, max-age=86400, s-maxage=604800" :
+          "public, max-age=900, s-maxage=3600");
+        res.status(200).send(image);
+      } catch (error) {
+        logger.error("yearReviewCard failed", {handle, year, format, error: error && error.message});
+        res.status(500).send("Could not render the card");
+      }
+    },
+);
+
+// Data for the yearly review page (/year/<year>/<user>). Public: anyone can
+// open a public profile's review. Returns {found: false} for private profiles
+// and empty years so the page can show its empty state.
+exports.getYearReview = onCall({region: "europe-west1"}, async (request) => {
+  const {user, year: rawYear} = request.data || {};
+  const handle = normalizeYearReviewHandle(user);
+  const year = parseReviewYear(rawYear);
+  if (!handle || !year) {
+    throw new HttpsError("invalid-argument", "Expected user and a valid year");
+  }
+  try {
+    const data = await buildYearReviewData(db, {userIdOrUsername: handle, year});
+    if (!data) return {found: false};
+    // Same language as the card image, which the sentence describes.
+    const parts = leadSentence({
+      locale: resolveCardLocale(data.preferredLocale),
+      year: data.year,
+      name: data.name,
+      kind: data.lead.kind,
+      count: data.lead.count,
+      places: data.places,
+    });
+    return {
+      found: true,
+      review: serializeYearReview(data, {sentence: `${parts.before}${parts.emphasis}${parts.after}`}),
+    };
+  } catch (error) {
+    logger.error("getYearReview failed", {handle, year, error: error && error.message});
+    throw new HttpsError("internal", "Could not load the year review");
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Email campaigns (Brevo). See lib/email-campaigns.js.
+//
+// Secrets: BREVO_API_KEY (Brevo → SMTP & API → API keys) and
+// EMAIL_UNSUBSCRIBE_SECRET (any long random string; changing it breaks the
+// unsubscribe links in emails already sent).
+// ---------------------------------------------------------------------------
+
+const EMAIL_SECRETS = ["BREVO_API_KEY", "EMAIL_UNSUBSCRIBE_SECRET"];
+
+/**
+ * @param {string} uid
+ * @return {Promise<Object>} Auth record fields the email queue needs.
+ */
+async function getAuthUserForEmail(uid) {
+  const record = await getAuth().getUser(uid);
+  return {
+    email: record.email || "",
+    emailVerified: record.emailVerified === true,
+    disabled: record.disabled === true,
+    displayName: record.displayName || "",
+  };
+}
+
+/**
+ * @param {Object} message `{to, subject, html, text, headers, tags}`
+ * @return {Promise<{messageId: string}>}
+ */
+function sendEmailViaBrevo(message) {
+  return sendBrevoEmail({apiKey: process.env.BREVO_API_KEY, ...message});
+}
+
+/** @return {string} */
+function emailUnsubscribeSecret() {
+  const secret = process.env.EMAIL_UNSUBSCRIBE_SECRET;
+  if (secret) return secret;
+  if (process.env.FUNCTIONS_EMULATOR === "true") return "emulator-unsubscribe-secret";
+  throw new Error("EMAIL_UNSUBSCRIBE_SECRET is not set");
+}
+
+// Admin: queue the yearly review email for everyone with contributions in
+// [year]. {year, sendAt?: ISO string, dailyLimit?: number}
+exports.createYearReviewEmailCampaign = onCall(
+    {region: "europe-west1", timeoutSeconds: 300, memory: "512MiB"},
+    async (request) => {
+      try {
+        await ensureAdmin(request);
+      } catch (error) {
+        throw new HttpsError("permission-denied", error.message);
+      }
+      const {year, sendAt, dailyLimit} = request.data || {};
+      try {
+        const result = await createYearReviewCampaign({
+          db,
+          FieldValue,
+          Timestamp,
+          year: Number(year),
+          sendAt,
+          dailyLimit,
+          createdBy: (request.auth && request.auth.uid) || null,
+        });
+        logger.info("createYearReviewEmailCampaign", result);
+        return {success: true, ...result};
+      } catch (error) {
+        throw new HttpsError("failed-precondition", error.message);
+      }
+    },
+);
+
+// Admin: stop a queued or sending campaign. {campaignId}
+exports.cancelEmailCampaign = onCall({region: "europe-west1"}, async (request) => {
+  try {
+    await ensureAdmin(request);
+  } catch (error) {
+    throw new HttpsError("permission-denied", error.message);
+  }
+  const campaignId = String((request.data || {}).campaignId || "");
+  if (!campaignId) throw new HttpsError("invalid-argument", "campaignId is required");
+  try {
+    await cancelEmailCampaignById(db, FieldValue, campaignId);
+    return {success: true};
+  } catch (error) {
+    throw new HttpsError("failed-precondition", error.message);
+  }
+});
+
+// Admin: send one person's yearly review to the calling admin's own address,
+// subject prefixed with [Test]. Unsubscribe links in it act on the admin.
+// {year, previewUserId?} (defaults to the admin).
+exports.sendYearReviewTestEmail = onCall(
+    {region: "europe-west1", secrets: EMAIL_SECRETS, timeoutSeconds: 60},
+    async (request) => {
+      try {
+        await ensureAdmin(request);
+      } catch (error) {
+        throw new HttpsError("permission-denied", error.message);
+      }
+      const adminUid = request.auth && request.auth.uid;
+      if (!adminUid) throw new HttpsError("unauthenticated", "Sign in as an admin");
+      const {year: rawYear, previewUserId} = request.data || {};
+      const year = Number(rawYear);
+      const uid = typeof previewUserId === "string" && previewUserId.trim() ?
+        previewUserId.trim() :
+        adminUid;
+      const admin = await getAuthUserForEmail(adminUid);
+      if (!admin.email) throw new HttpsError("failed-precondition", "Your account has no email address");
+      try {
+        // The preview person's own auth record decides nothing here: only
+        // their data is used, and the mail goes to the admin.
+        const prepared = await prepareYearReviewMessage({
+          db,
+          uid,
+          year,
+          getAuthUser: async (id) => ({...(await getAuthUserForEmail(id)), emailVerified: true, disabled: false, email: admin.email}),
+          unsubscribeSecret: emailUnsubscribeSecret(),
+          unsubscribeUid: adminUid,
+          checkPreference: false,
+        });
+        if (prepared.skip) {
+          return {success: false, reason: prepared.skip};
+        }
+        const {messageId} = await sendEmailViaBrevo({
+          ...prepared.message,
+          to: {email: admin.email, name: admin.displayName},
+          subject: `[Test] ${prepared.message.subject}`,
+          tags: [...prepared.message.tags, "test"],
+        });
+        return {success: true, sentTo: admin.email, locale: prepared.locale, messageId};
+      } catch (error) {
+        logger.error("sendYearReviewTestEmail failed", {uid, year, error: error && error.message});
+        throw new HttpsError("internal", error.message);
+      }
+    },
+);
+
+// Sends due campaign emails in small batches within each campaign's daily cap.
+exports.processEmailCampaignsScheduled = onSchedule(
+    {
+      schedule: "every 10 minutes",
+      region: "europe-west1",
+      timeZone: "Etc/UTC",
+      secrets: EMAIL_SECRETS,
+      timeoutSeconds: 540,
+      memory: "512MiB",
+    },
+    async () => {
+      const summary = await processDueCampaigns({
+        db,
+        FieldValue,
+        Timestamp,
+        send: sendEmailViaBrevo,
+        getAuthUser: getAuthUserForEmail,
+        unsubscribeSecret: emailUnsubscribeSecret(),
+      });
+      if (Object.keys(summary).length) {
+        logger.info("processEmailCampaignsScheduled", summary);
+      }
+    },
+);
+
+// Unsubscribe links (Hosting: /email/unsubscribe). GET shows a confirm
+// button; POST unsubscribes, either from that button or as an RFC 8058
+// one-click request from the mail client.
+exports.emailUnsubscribe = onRequest(
+    {region: "europe-west1", secrets: ["EMAIL_UNSUBSCRIBE_SECRET"]},
+    async (req, res) => {
+      res.set("Cache-Control", "no-store");
+      res.set("X-Robots-Tag", "noindex");
+      if (req.method !== "GET" && req.method !== "POST") {
+        res.set("Allow", "GET, POST").status(405).send("Method not allowed");
+        return;
+      }
+      const params = {...(req.query || {})};
+      let verified = null;
+      try {
+        verified = verifyUnsubscribeParams(params, emailUnsubscribeSecret());
+      } catch (error) {
+        logger.error("emailUnsubscribe: secret missing", {error: error.message});
+      }
+      let locale = null;
+      if (verified) {
+        const userSnap = await db.collection("users").doc(verified.uid).get();
+        locale = userSnap.exists ? (userSnap.data() || {}).preferredLanguageCode : null;
+      }
+      const send = (status, state) => {
+        res.status(status).type("html").send(unsubscribePageHtml({
+          locale,
+          state,
+          actionUrl: req.originalUrl || req.url,
+        }));
+      };
+      if (!verified) {
+        send(400, "invalid");
+        return;
+      }
+      if (req.method === "GET") {
+        send(200, "confirm");
+        return;
+      }
+      try {
+        await setEmailCategory(db, FieldValue, verified.uid, verified.category, false);
+        logger.info("emailUnsubscribe", verified);
+        send(200, "done");
+      } catch (error) {
+        logger.error("emailUnsubscribe failed", {...verified, error: error.message});
+        res.status(500).send("Could not unsubscribe. Please try again.");
+      }
+    },
+);
+
 exports.onSpotCheckInCreated = onDocumentCreated(
     {document: "spotCheckIns/{checkInId}", region: "europe-west1"},
     async (event) => {
@@ -2021,6 +2506,13 @@ exports.onSpotUpdated = onDocumentUpdated(
       const spotId = event.params.spotId;
       const beforeData = event.data.before.data();
       const afterData = event.data.after.data();
+
+      // Hiding or unhiding a spot changes its creator's contribution totals.
+      // Checked here (not in a separate trigger) so the many sync updates
+      // that never touch `hidden` cost nothing extra.
+      if ((beforeData && beforeData.hidden === true) !== (afterData && afterData.hidden === true)) {
+        await handleUserStatsSourceWrite(db, FieldValue, "spots", beforeData, afterData);
+      }
 
       const reviewUpdate = buildSpotDuplicateReviewUpdate(
           beforeData,
@@ -2746,6 +3238,7 @@ async function geocodeCoordinates(latitude, longitude, apiKey) {
  * @param {number} [startIndex=0] - The index to start processing from (for resuming)
  * @param {Object} [options={}] - Extra options
  * @param {string} [options.trigger] - manual | scheduled | resume
+ * @param {number} [options.deadlineMs] - When to stop and save progress
  * @return {Promise<Object>} Processing result with statistics
  */
 async function processSyncSource(
@@ -2762,11 +3255,10 @@ async function processSyncSource(
     (isResuming ? TRIGGER_RESUME : TRIGGER_MANUAL);
   console.log(`Processing source: ${source.name} (${sourceId}) with updateImagesForExistingSpots=${updateImagesForExistingSpots}${isResuming ? ` (resuming from index ${startIndex})` : ""}`);
 
-  // Timeout configuration - leave 5 minutes buffer
   const BATCH_SIZE = 25; // Process 25 spots per batch
-  const MIN_TIME_REMAINING = 5 * 60 * 1000; // 5 minutes in milliseconds
-  const timeoutMs = 55 * 60 * 1000; // 55 minutes (leave buffer before 1 hour timeout)
-  const startTime = Date.now();
+  const deadlineMs = typeof options.deadlineMs === "number" ?
+    options.deadlineMs :
+    syncDeadlineMs();
   const isOpenStreetMapSource = source.sourceType === SOURCE_TYPE_OPENSTREETMAP;
   const isNaverMapSource = source.sourceType === SOURCE_TYPE_NAVERMAP;
   const appliesPlacemarkAttributes =
@@ -2914,6 +3406,10 @@ async function processSyncSource(
     );
   }
 
+  const fingerprint = placemarksFingerprint(placemarks);
+  // Start of the resumed run, when spots seen earlier in it can be trusted.
+  let resumedRunStartMs = null;
+
   // Mark sync as in progress and open/resume a durable sync run
   let created = 0;
   let updated = 0;
@@ -2946,6 +3442,7 @@ async function processSyncSource(
           ...emptySpotStats(),
           total: placemarks.length,
         },
+        extraFields: {placemarksFingerprint: fingerprint},
       });
       const initialSyncProgress = {
         processedCount: 0,
@@ -2969,6 +3466,7 @@ async function processSyncSource(
       if (syncRunId) {
         const bumped = await bumpInvocation(db, FieldValue, syncRunId);
         if (bumped) {
+          resumedRunStartMs = comparableRunStartMs(bumped.data, fingerprint);
           const restored = restoreSpotProgressFromRun(bumped.data);
           created = restored.created;
           updated = restored.updated;
@@ -3057,11 +3555,8 @@ async function processSyncSource(
 
     // Process each placemark in batches
     for (let i = startIndex; i < placemarks.length; i++) {
-    // Check if we're running out of time before processing next batch
-      const elapsed = Date.now() - startTime;
-      const timeRemaining = timeoutMs - elapsed;
-
-      if (timeRemaining < MIN_TIME_REMAINING) {
+    // Check if we're running out of time before processing the next spot
+      if (Date.now() >= deadlineMs) {
         console.log(`Approaching timeout. Processed ${i - startIndex} spots (${i}/${placemarks.length} total). Saving progress...`);
 
         // Save progress
@@ -3556,26 +4051,21 @@ async function processSyncSource(
       }
     }
 
-    // Identify and label spots that were not present in this sync
-    // Only do this when we've processed ALL placemarks from the beginning
-    // (i.e., when startIndex === 0 and we completed the full sync)
-    // This prevents incorrectly marking spots as removed during multi-stage syncs
-    if (startIndex === 0) {
+    // Label spots that were not present in this sync. A resumed sync only
+    // knows that when its earlier invocations went through the same list.
+    if (startIndex === 0 || resumedRunStartMs !== null) {
       const sourceSpotsSnapshot = await db
           .collection("spots")
           .where("spotSource", "==", sourceId)
           .get();
 
-      for (const doc of sourceSpotsSnapshot.docs) {
-        if (processedSpotIds.has(doc.id)) {
-          continue;
-        }
-
+      const removedDocs = findRemovedSpots(
+          sourceSpotsSnapshot.docs,
+          processedSpotIds,
+          resumedRunStartMs,
+      );
+      for (const doc of removedDocs) {
         const spotRecord = doc.data() || {};
-        if (spotRecord.spotSourceRemoved === true) {
-          continue; // Already labeled as removed
-        }
-
         await doc.ref.update({
           spotSourceRemoved: true,
           spotSourceRemovedAt: FieldValue.serverTimestamp(),
@@ -3588,7 +4078,10 @@ async function processSyncSource(
         });
       }
     } else {
-      console.log(`Skipping removal check: sync resumed from index ${startIndex}, will check removals when sync completes from beginning`);
+      console.log(
+          `Skipping removal check: sync resumed from index ${startIndex} ` +
+          "and the list changed since it started, or isn't known",
+      );
     }
 
     const stats = buildCumulativeStats();
@@ -3747,63 +4240,9 @@ function throwSpotSyncCallableError(error, fallbackMessage) {
 async function ensureAdmin(request) {
   const auth = request.auth;
 
-  // For service account calls (no auth.uid), check if the request has a Bearer token
-  // Service account access tokens are OAuth2 tokens, not Firebase Auth ID tokens
-  // So request.auth will be null, but we can check the raw request headers
+  // Only signed-in Firebase users. Callables verify the ID token before this
+  // runs; Admin SDK scripts write to Firestore directly instead.
   if (!auth || !auth.uid) {
-    // Check if there's a Bearer token in the request (service account access token)
-    // Firebase callable functions expose the raw request in request.rawRequest
-    let authHeader = null;
-
-    // Try to get auth header from rawRequest
-    if (request.rawRequest && request.rawRequest.headers) {
-      authHeader = request.rawRequest.headers.authorization ||
-                   request.rawRequest.headers.Authorization;
-    }
-
-    // Also try to get from the request context if available
-    if (!authHeader && request.context && request.context.rawRequest) {
-      const rawReq = request.context.rawRequest;
-      if (rawReq.headers) {
-        authHeader = rawReq.headers.authorization || rawReq.headers.Authorization;
-      }
-    }
-
-    if (authHeader && authHeader.startsWith("Bearer ")) {
-      const token = authHeader.substring(7);
-
-      // Verify the OAuth2 access token by checking if it's from our service account
-      try {
-        // Use Google OAuth2 tokeninfo endpoint to verify the token
-        const tokenInfoUrl = `https://oauth2.googleapis.com/tokeninfo?access_token=${token}`;
-        const response = await new Promise((resolve, reject) => {
-          https.get(tokenInfoUrl, (res) => {
-            let data = "";
-            res.on("data", (chunk) => (data += chunk));
-            res.on("end", () => {
-              try {
-                resolve(JSON.parse(data));
-              } catch (e) {
-                reject(e);
-              }
-            });
-          }).on("error", reject);
-        });
-
-        // Check if the token is from our service account
-        const expectedEmail = "firebase-adminsdk-fbsvc@parkourspot-93c90.iam.gserviceaccount.com";
-        if (response.email === expectedEmail || response.email_verified === true) {
-          // Valid service account token
-          return;
-        }
-      } catch (error) {
-        // Token verification failed, but we'll still allow it if it's a Bearer token
-        // This is a fallback - in production you might want stricter verification
-        console.warn("Could not verify service account token:", error.message);
-        // Still allow it if we have a Bearer token (trust but verify approach)
-        return;
-      }
-    }
     throw new Error("Authentication required");
   }
 
@@ -3826,63 +4265,9 @@ async function ensureAdmin(request) {
 async function ensureModerator(request) {
   const auth = request.auth;
 
-  // For service account calls (no auth.uid), check if the request has a Bearer token
-  // Service account access tokens are OAuth2 tokens, not Firebase Auth ID tokens
-  // So request.auth will be null, but we can check the raw request headers
+  // Only signed-in Firebase users. Callables verify the ID token before this
+  // runs; Admin SDK scripts write to Firestore directly instead.
   if (!auth || !auth.uid) {
-    // Check if there's a Bearer token in the request (service account access token)
-    // Firebase callable functions expose the raw request in request.rawRequest
-    let authHeader = null;
-
-    // Try to get auth header from rawRequest
-    if (request.rawRequest && request.rawRequest.headers) {
-      authHeader = request.rawRequest.headers.authorization ||
-                   request.rawRequest.headers.Authorization;
-    }
-
-    // Also try to get from the request context if available
-    if (!authHeader && request.context && request.context.rawRequest) {
-      const rawReq = request.context.rawRequest;
-      if (rawReq.headers) {
-        authHeader = rawReq.headers.authorization || rawReq.headers.Authorization;
-      }
-    }
-
-    if (authHeader && authHeader.startsWith("Bearer ")) {
-      const token = authHeader.substring(7);
-
-      // Verify the OAuth2 access token by checking if it's from our service account
-      try {
-        // Use Google OAuth2 tokeninfo endpoint to verify the token
-        const tokenInfoUrl = `https://oauth2.googleapis.com/tokeninfo?access_token=${token}`;
-        const response = await new Promise((resolve, reject) => {
-          https.get(tokenInfoUrl, (res) => {
-            let data = "";
-            res.on("data", (chunk) => (data += chunk));
-            res.on("end", () => {
-              try {
-                resolve(JSON.parse(data));
-              } catch (e) {
-                reject(e);
-              }
-            });
-          }).on("error", reject);
-        });
-
-        // Check if the token is from our service account
-        const expectedEmail = "firebase-adminsdk-fbsvc@parkourspot-93c90.iam.gserviceaccount.com";
-        if (response.email === expectedEmail || response.email_verified === true) {
-          // Valid service account token
-          return;
-        }
-      } catch (error) {
-        // Token verification failed, but we'll still allow it if it's a Bearer token
-        // This is a fallback - in production you might want stricter verification
-        console.warn("Could not verify service account token:", error.message);
-        // Still allow it if we have a Bearer token (trust but verify approach)
-        return;
-      }
-    }
     throw new Error("Authentication required");
   }
 
@@ -4155,6 +4540,8 @@ exports.syncAllSources = onCall(
       secrets: ["GOOGLE_MAPS_API_KEY"],
     },
     async (request) => {
+      // Shared by all sources: they run in the same invocation.
+      const deadlineMs = syncDeadlineMs(3600);
       try {
         await ensureAdmin(request);
 
@@ -4195,20 +4582,24 @@ exports.syncAllSources = onCall(
           const sourceId = sourceDoc.id;
 
           try {
-          // Use the shared helper function
+            if (Date.now() >= deadlineMs) {
+              throw new Error("Not started: no time left in this run");
+            }
+            // Use the shared helper function
             const result = await processSyncSource(
                 source,
                 sourceId,
                 apiKey,
                 updateImagesForExistingSpots,
                 0,
-                {trigger: TRIGGER_MANUAL},
+                {trigger: TRIGGER_MANUAL, deadlineMs},
             );
 
             const sourceResult = {
               sourceId: result.sourceId,
               sourceName: result.sourceName,
               success: true,
+              partial: result.partial === true,
               stats: result.stats,
             };
 
@@ -4912,7 +5303,7 @@ function normalizeIcsUrl(value) {
  * @param {*} value
  * @param {"ics"|"boomTechPublishedCalendar"|"wixEventsCalendar"|
  *   "squarespaceCalendar"|"jumpEventsNl"|"momenceHostSchedule"|
- *   "eventbriteCollection"|"streemParkour"} sourceType
+ *   "eventbriteCollection"|"streemParkour"|"parkourScore"} sourceType
  * @return {string}
  */
 function normalizeEventSyncFeedUrl(value, sourceType) {
@@ -4934,6 +5325,9 @@ function normalizeEventSyncFeedUrl(value, sourceType) {
   }
   if (normalizedType === EVENT_SYNC_SOURCE_TYPE_STREEM_PARKOUR) {
     return normalizeStreemParkourFeedUrl(value);
+  }
+  if (normalizedType === EVENT_SYNC_SOURCE_TYPE_PARKOUR_SCORE) {
+    return normalizeParkourScoreFeedUrl(value);
   }
   if (normalizedType !== EVENT_SYNC_SOURCE_TYPE_BOOMTECH_PUBLISHED_CALENDAR) {
     return normalizeIcsUrl(value);
@@ -5211,6 +5605,46 @@ async function geocodeExternalEventAddress(address, options = {}) {
 }
 
 /**
+ * Writes sync-owned linked spots (when the source sets `spotIds`), the
+ * suggested event and the import's own ParkourScore id. A suggested event is
+ * never applied: `duplicateOf` stays with moderators. The id is added to
+ * `parkourScoreEventIds`, never removed.
+ * @param {Object} target Create or update payload.
+ * @param {Object} parsedEvent
+ * @param {Object|null} existingData Null on create.
+ */
+function applyExternalEventSuggestions(target, parsedEvent, existingData) {
+  if (Array.isArray(parsedEvent.spotIds)) {
+    target.spotIds = [...parsedEvent.spotIds];
+  }
+  for (const field of ["suggestedEventId"]) {
+    const value = typeof parsedEvent[field] === "string" ?
+      parsedEvent[field].trim() :
+      "";
+    if (value) {
+      target[field] = value;
+    } else if (existingData && existingData[field] != null) {
+      target[field] = FieldValue.delete();
+    }
+  }
+  const parkourScoreEventId =
+    typeof parsedEvent.parkourScoreEventId === "string" ?
+      parsedEvent.parkourScoreEventId.trim() :
+      "";
+  if (!parkourScoreEventId) return;
+  if (!existingData) {
+    target.parkourScoreEventIds = [parkourScoreEventId];
+    return;
+  }
+  const existingIds = Array.isArray(existingData.parkourScoreEventIds) ?
+    existingData.parkourScoreEventIds :
+    [];
+  if (!existingIds.includes(parkourScoreEventId)) {
+    target.parkourScoreEventIds = FieldValue.arrayUnion(parkourScoreEventId);
+  }
+}
+
+/**
  * Builds Firestore payload for newly imported external events.
  * @param {Object} parsedEvent
  * @param {Object=} options
@@ -5250,6 +5684,7 @@ async function buildExternalEventCreateData(parsedEvent, options = {}) {
   if (parsedEvent.externalEventRecurrenceId) {
     createData.externalEventRecurrenceId = parsedEvent.externalEventRecurrenceId;
   }
+  applyExternalEventSuggestions(createData, parsedEvent, null);
 
   const resolvedImages = await resolveExternalEventImages(parsedEvent, null);
   if (resolvedImages.externalImageUrl) {
@@ -5336,6 +5771,7 @@ async function buildExternalEventChangedUpdate(
   } else {
     updateData.timeZoneSource = FieldValue.delete();
   }
+  applyExternalEventSuggestions(updateData, parsedEvent, existingData);
 
   const resolvedImages = await resolveExternalEventImages(
       parsedEvent,
@@ -5519,6 +5955,7 @@ async function syncExternalEventSource(sourceDoc, options = {}) {
     });
     await sourceDoc.ref.update({
       currentSyncRunId: syncRunId,
+      lastSyncAttemptAt: FieldValue.serverTimestamp(),
       lastError: FieldValue.delete(),
     });
 
@@ -5622,10 +6059,44 @@ async function syncExternalEventSource(sourceDoc, options = {}) {
         sourceName,
         sourceDefaultTimeZone,
       });
+    } else if (sourceType === EVENT_SYNC_SOURCE_TYPE_PARKOUR_SCORE) {
+      const fetched = await fetchParkourScoreEvents(feedUrl, {
+        downloadText: downloadTextFromUrl,
+      });
+      feedBytes = fetched.items.length;
+      parsedEvents = parseExternalEventsFromParkourScore(fetched.items, {
+        sourceId,
+        sourceName,
+        sourceDefaultTimeZone,
+      });
+      const spotLinks = await linkParkourScoreSpots(parsedEvents, {
+        getSpot: async (spotId) => {
+          const snap = await db.collection("spots").doc(spotId).get();
+          return snap.exists ? (snap.data() || {}) : null;
+        },
+      });
+      if (spotLinks.skipped.length > 0) {
+        logger.warn("externalEventSync.parkourScoreSpotsSkipped", {
+          sourceId,
+          skipped: spotLinks.skipped,
+        });
+      }
     } else {
-      const feedText = await downloadTextFromUrl(feedUrl);
+      const isBoomTech =
+        sourceType === EVENT_SYNC_SOURCE_TYPE_BOOMTECH_PUBLISHED_CALENDAR;
+      const feedText = await downloadTextFromUrl(
+          feedUrl,
+          isBoomTech ?
+            {} :
+            {validateBody: looksLikeIcs, allowEmptyBody: true},
+      );
       feedBytes = feedText.length;
-      if (sourceType === EVENT_SYNC_SOURCE_TYPE_BOOMTECH_PUBLISHED_CALENDAR) {
+      if (!isBoomTech && feedBytes === 0) {
+        // Usually a calendar without upcoming events, but a firewall could
+        // answer like this too.
+        logger.warn("externalEventSync.emptyFeed", {sourceId, sourceName});
+      }
+      if (isBoomTech) {
         let payload;
         try {
           payload = JSON.parse(feedText);
@@ -5861,9 +6332,11 @@ async function syncExternalEventSource(sourceDoc, options = {}) {
         runId: syncRunId,
         sourceRef: sourceDoc.ref,
         stats,
+        sourceExtraUpdate: {syncFailureCount: FieldValue.delete()},
       });
     } else {
       await sourceDoc.ref.update({
+        syncFailureCount: FieldValue.delete(),
         lastSyncAt: FieldValue.serverTimestamp(),
         lastSyncStats: stats,
       });
@@ -5909,6 +6382,10 @@ async function syncExternalEventSource(sourceDoc, options = {}) {
       sourceRef: sourceDoc.ref,
       errorMessage,
       clearInProgress: true,
+      sourceExtraUpdate: {
+        syncFailureCount: FieldValue.increment(1),
+        lastSyncAttemptAt: FieldValue.serverTimestamp(),
+      },
     });
     await writeAuditLog(db, FieldValue, {
       action: "eventSourceSync",
@@ -5997,6 +6474,10 @@ exports.createEventSyncSource = onCall(
           normalizedSourceType === EVENT_SYNC_SOURCE_TYPE_STREEM_PARKOUR
         ) {
           sourceData.publicUrl = streemParkourPublicUrl(normalizedFeedUrl);
+        } else if (
+          normalizedSourceType === EVENT_SYNC_SOURCE_TYPE_PARKOUR_SCORE
+        ) {
+          sourceData.publicUrl = parkourScorePublicUrl(normalizedFeedUrl);
         }
         if (typeof syncSchedule === "string" && syncSchedule.trim().length > 0) {
           sourceData.syncSchedule = syncSchedule.trim();
@@ -6094,6 +6575,8 @@ exports.updateEventSyncSource = onCall(
               effectiveSourceType,
           );
           updateData.icsUrl = resolvedFeed.canonicalUrl;
+          // A corrected feed shouldn't wait out the old one's retry delay.
+          updateData.syncFailureCount = FieldValue.delete();
         }
         if (description !== undefined) {
           if (typeof description === "string" && description.trim().length > 0) {
@@ -6476,7 +6959,8 @@ exports.syncAllEventSources = onCall(
 /**
  * Scheduled function to check and run automated syncs for event sources.
  * Runs every hour to check which sources need syncing based on cron schedule.
- * Processes only one source per run to avoid timeout issues.
+ * Syncs all due sources, but starts no new one late in the run to avoid
+ * timeout issues (see lib/event-sync-schedule.js).
  */
 exports.checkAndRunEventAutoSyncs = onSchedule(
     {
@@ -6500,59 +6984,39 @@ exports.checkAndRunEventAutoSyncs = onSchedule(
             .where("isActive", "==", true)
             .get();
 
-        const now = new Date();
-        for (const sourceDoc of sourcesSnapshot.docs) {
-          const source = sourceDoc.data();
-          const sourceId = sourceDoc.id;
-
-          // Skip when auto-sync is disabled or no schedule is configured.
-          if (source.autoSyncEnabled !== true) continue;
-          if (typeof source.syncSchedule !== "string" ||
-              source.syncSchedule.trim().length === 0) {
-            continue;
-          }
-
-          const lastSync = source.lastSyncAt &&
-              typeof source.lastSyncAt.toDate === "function" ?
-              source.lastSyncAt.toDate() :
-              new Date(0);
-
-          const shouldRun = shouldRunSync(source.syncSchedule, lastSync, now);
-          if (!shouldRun) continue;
-
-          try {
-            console.log(
-                `Running scheduled event sync for source: ${source.name} (${sourceId})`,
-            );
-            const result = await syncExternalEventSource(sourceDoc, {
-              trigger: TRIGGER_SCHEDULED,
-            });
-            return {
-              success: true,
-              sourceId: result.sourceId,
-              sourceName: result.sourceName,
-              schedule: source.syncSchedule,
-              stats: result.stats,
-              message: "Processed 1 event source",
-            };
-          } catch (error) {
-            console.error(`Error running scheduled event sync for ${source.name}:`, error);
-            return {
-              success: false,
-              sourceId,
-              sourceName: source.name || sourceId,
-              schedule: source.syncSchedule,
-              error: error.message,
-              message: `Failed to process source: ${source.name || sourceId}`,
-            };
-          }
+        const dueDocs = selectDueEventSources(sourcesSnapshot.docs, new Date());
+        if (dueDocs.length === 0) {
+          console.log("Event auto-sync check completed. No sources needed syncing at this time.");
+          return {
+            success: true,
+            message: "No event sources needed syncing",
+            processed: 0,
+          };
         }
 
-        console.log("Event auto-sync check completed. No sources needed syncing at this time.");
+        const {synced, failures, remaining} = await syncDueSources(
+            dueDocs,
+            (sourceDoc) => {
+              console.log(
+                  "Running scheduled event sync for source: " +
+                  `${sourceDoc.data().name} (${sourceDoc.id})`,
+              );
+              return syncExternalEventSource(sourceDoc, {
+                trigger: TRIGGER_SCHEDULED,
+              });
+            },
+        );
+        console.log(
+            `Event auto-sync check completed. Due: ${dueDocs.length}, ` +
+            `synced: ${synced.length}, failed: ${failures.length}, ` +
+            `left for the next run: ${remaining}`,
+        );
         return {
-          success: true,
-          message: "No event sources needed syncing",
-          processed: 0,
+          success: failures.length === 0,
+          processed: synced.length + failures.length,
+          synced,
+          failures,
+          remaining,
         };
       } catch (error) {
         console.error("Error in event auto-sync check:", error);
@@ -6596,6 +7060,10 @@ exports.onEventWritten = onDocumentWritten(
         const beforeData = event.data.before.exists ?
           (event.data.before.data() || {}) :
           null;
+        // Hiding or unhiding an event changes its creator's contribution totals.
+        if (beforeData && (beforeData.hidden === true) !== (eventData.hidden === true)) {
+          await handleUserStatsSourceWrite(db, FieldValue, "events", beforeData, eventData);
+        }
         if (onlyResolvedLocationChanged(beforeData, eventData)) return;
         try {
           await handleEventDuplicateOfChanged(db, eventId, beforeData, eventData);
@@ -7650,6 +8118,27 @@ exports.makeProfilePicturesPublic = onCall(
 );
 
 /**
+ * Firestore trigger: mirror the public fields of `users/{uid}` into
+ * `publicProfiles/{uid}` (see lib/public-profile.js). The users collection is
+ * private to its owner and admins, so profile pages, username checks and rating
+ * names read the mirror instead.
+ */
+exports.onUserWrittenSyncPublicProfile = onDocumentWritten(
+    {document: "users/{userId}", region: "europe-west1"},
+    async (event) => {
+      const ref = db.collection("publicProfiles").doc(event.params.userId);
+      const next = buildPublicProfile(event.data?.after?.data());
+      if (next === null) {
+        await ref.delete();
+        return;
+      }
+      const before = buildPublicProfile(event.data?.before?.data());
+      if (publicProfilesEqual(before, next)) return;
+      await ref.set(next);
+    },
+);
+
+/**
  * Firestore trigger: when a user's displayName changes, propagate to spots
  * (createdByName and contributors[].userName).
  */
@@ -8258,6 +8747,222 @@ exports.rehostYoutubeCdnSpotImages = onCall(
         console.error("Error in rehostYoutubeCdnSpotImages:", error);
         throw new Error(
             `Failed to rehost YouTube CDN spot images: ${error.message}`,
+        );
+      }
+    },
+);
+
+/**
+ * Scans spot youtubeVideoIds and reports videos that no longer embed (oEmbed).
+ * Resumable: pass lastDocId and videoStatusCache from prior responses.
+ * Rate-limited: at most CHECKS_PER_INVOCATION oEmbed calls with delay between.
+ * Admin only.
+ */
+exports.findUnavailableYoutubeVideos = onCall(
+    {
+      region: "europe-west1",
+      memory: "512MiB",
+      timeoutSeconds: 540,
+    },
+    async (request) => {
+      try {
+        await ensureAdmin(request);
+
+        const SCAN_PAGE_SIZE = 60;
+        const CHECKS_PER_INVOCATION = 18;
+        const DELAY_BETWEEN_CHECKS_MS = 400;
+
+        const rawLastDocId = request.data && request.data.lastDocId;
+        let lastCompletedDocId =
+          typeof rawLastDocId === "string" && rawLastDocId.trim() ?
+            rawLastDocId.trim() :
+            null;
+
+        const rawCache =
+          request.data && request.data.videoStatusCache;
+        const videoStatusCache =
+          rawCache && typeof rawCache === "object" && !Array.isArray(rawCache) ?
+            {...rawCache} :
+            {};
+
+        const batchFindings = [];
+        let spotsScanned = 0;
+        let spotsWithYoutube = 0;
+        let oembedChecks = 0;
+        let videosSkippedCached = 0;
+        let hasMore = true;
+        let stopForBudget = false;
+        let rateLimited = false;
+
+        const cacheStatus = (videoId, status) => {
+          videoStatusCache[videoId] = status;
+        };
+
+        const getCachedStatus = (videoId) => {
+          const entry = videoStatusCache[videoId];
+          return typeof entry === "string" ? entry : null;
+        };
+
+        const recordFindingIfUnavailable = (spotId, spotName, videoId, detail) => {
+          const status = getCachedStatus(videoId);
+          if (status === "unavailable" || status === "invalid") {
+            batchFindings.push({
+              spotId,
+              spotName,
+              videoId,
+              reason: detail && detail.reason ? detail.reason : status,
+              statusCode: detail && detail.statusCode ? detail.statusCode : null,
+            });
+          }
+        };
+
+        while (hasMore && !stopForBudget && !rateLimited) {
+          let query = db.collection("spots")
+              .orderBy(FieldPath.documentId())
+              .limit(SCAN_PAGE_SIZE);
+          if (lastCompletedDocId) {
+            const startDoc = await db.collection("spots")
+                .doc(lastCompletedDocId)
+                .get();
+            if (!startDoc.exists) {
+              throw new Error(`lastDocId not found: ${lastCompletedDocId}`);
+            }
+            query = query.startAfter(startDoc);
+          }
+
+          const snapshot = await query.get();
+          if (snapshot.empty) {
+            hasMore = false;
+            break;
+          }
+
+          for (const doc of snapshot.docs) {
+            spotsScanned += 1;
+            const spotData = doc.data() || {};
+            const spotId = doc.id;
+            const spotName =
+              typeof spotData.name === "string" && spotData.name.trim() ?
+                spotData.name.trim() :
+                "Unnamed spot";
+            const rawIds = Array.isArray(spotData.youtubeVideoIds) ?
+              spotData.youtubeVideoIds :
+              [];
+            const videoIds = [];
+            const seen = new Set();
+            for (const raw of rawIds) {
+              const normalized = normalizeYoutubeVideoId(
+                  typeof raw === "string" ? raw : String(raw),
+              );
+              if (!normalized || seen.has(normalized)) continue;
+              seen.add(normalized);
+              videoIds.push(normalized);
+            }
+
+            if (videoIds.length === 0) {
+              lastCompletedDocId = spotId;
+              continue;
+            }
+
+            spotsWithYoutube += 1;
+
+            for (const videoId of videoIds) {
+              const cached = getCachedStatus(videoId);
+              if (cached) {
+                videosSkippedCached += 1;
+                recordFindingIfUnavailable(spotId, spotName, videoId, null);
+                continue;
+              }
+
+              if (oembedChecks >= CHECKS_PER_INVOCATION) {
+                stopForBudget = true;
+                hasMore = true;
+                break;
+              }
+
+              if (!isPlausibleYoutubeVideoId(videoId)) {
+                cacheStatus(videoId, "invalid");
+                batchFindings.push({
+                  spotId,
+                  spotName,
+                  videoId,
+                  reason: "invalid_video_id",
+                  statusCode: null,
+                });
+                continue;
+              }
+
+              const result = await checkYoutubeVideoOembedAvailability(videoId);
+              oembedChecks += 1;
+
+              if (result.rateLimited) {
+                rateLimited = true;
+                hasMore = true;
+                stopForBudget = true;
+                break;
+              }
+
+              if (result.available === true) {
+                cacheStatus(videoId, "available");
+              } else if (result.available === false) {
+                cacheStatus(videoId, "unavailable");
+                batchFindings.push({
+                  spotId,
+                  spotName,
+                  videoId,
+                  reason: result.reason || "unavailable",
+                  statusCode: result.statusCode || null,
+                });
+              } else {
+                cacheStatus(videoId, "unknown");
+              }
+
+              if (oembedChecks < CHECKS_PER_INVOCATION &&
+                  !stopForBudget && !rateLimited) {
+                await youtubeAvailabilitySleep(DELAY_BETWEEN_CHECKS_MS);
+              }
+            }
+
+            if (!stopForBudget && !rateLimited) {
+              lastCompletedDocId = spotId;
+            }
+
+            if (stopForBudget || rateLimited) {
+              break;
+            }
+          }
+
+          if (!stopForBudget && !rateLimited) {
+            hasMore = snapshot.size === SCAN_PAGE_SIZE;
+          }
+        }
+
+        const scanComplete = !hasMore && !stopForBudget && !rateLimited;
+
+        return {
+          success: true,
+          scanComplete,
+          hasMore: Boolean(hasMore && (!scanComplete)),
+          lastDocId: lastCompletedDocId,
+          rateLimited,
+          videoStatusCache,
+          findings: batchFindings,
+          stats: {
+            spotsScanned,
+            spotsWithYoutube,
+            oembedChecks,
+            videosSkippedCached,
+            findingsInBatch: batchFindings.length,
+          },
+          message: rateLimited ?
+            "YouTube rate limited this batch; wait and run again" :
+            stopForBudget ?
+              "Batch complete; more spots or videos remain" :
+              "Unavailable YouTube video scan complete",
+        };
+      } catch (error) {
+        console.error("Error in findUnavailableYoutubeVideos:", error);
+        throw new Error(
+            `Failed to find unavailable YouTube videos: ${error.message}`,
         );
       }
     },
@@ -9736,6 +10441,215 @@ exports.fetchYoutubeThumbnails = onCall(
     },
 );
 
+/**
+ * Resolves YouTube oEmbed title + channel for video IDs.
+ * Moderator or admin only. Used when links are added/approved.
+ */
+exports.fetchYoutubeVideoMeta = onCall(
+    {region: "europe-west1", memory: "256MiB", timeoutSeconds: 120},
+    async (request) => {
+      try {
+        await ensureModerator(request);
+        const {videoIds} = request.data || {};
+        if (!Array.isArray(videoIds) || videoIds.length === 0) {
+          return {success: true, videos: []};
+        }
+        const videos = await fetchYoutubeVideoOembedMetaBatch(videoIds, {
+          delayMs: 150,
+          limit: 20,
+        });
+        return {success: true, videos};
+      } catch (error) {
+        console.error("Error fetching YouTube video meta:", error);
+        return {
+          success: false,
+          error: error.message,
+          videos: [],
+        };
+      }
+    },
+);
+
+/**
+ * Backfills youtubeVideoMeta on spots that have youtubeVideoIds missing titles.
+ * Resumable via lastDocId (last *fully* processed spot; next call uses
+ * startAfter). Admin only.
+ */
+exports.backfillYoutubeVideoMeta = onCall(
+    {
+      region: "europe-west1",
+      memory: "512MiB",
+      timeoutSeconds: 540,
+    },
+    async (request) => {
+      try {
+        await ensureAdmin(request);
+
+        const SCAN_PAGE_SIZE = 40;
+        const CHECKS_PER_INVOCATION = 18;
+        const DELAY_BETWEEN_CHECKS_MS = 250;
+
+        const rawLastDocId = request.data && request.data.lastDocId;
+        let lastCompletedDocId =
+          typeof rawLastDocId === "string" && rawLastDocId.trim() ?
+            rawLastDocId.trim() :
+            null;
+
+        let spotsScanned = 0;
+        let spotsUpdated = 0;
+        let videosResolved = 0;
+        let oembedChecks = 0;
+        let hasMore = true;
+        let stopForBudget = false;
+        const rateLimited = false;
+
+        while (hasMore && !stopForBudget && !rateLimited) {
+          let query = db.collection("spots")
+              .orderBy(FieldPath.documentId())
+              .limit(SCAN_PAGE_SIZE);
+          if (lastCompletedDocId) {
+            const startDoc = await db.collection("spots")
+                .doc(lastCompletedDocId)
+                .get();
+            if (!startDoc.exists) {
+              throw new Error(`lastDocId not found: ${lastCompletedDocId}`);
+            }
+            query = query.startAfter(startDoc);
+          }
+          const snap = await query.get();
+          if (snap.empty) {
+            hasMore = false;
+            break;
+          }
+
+          for (const doc of snap.docs) {
+            spotsScanned += 1;
+            const data = doc.data() || {};
+            const rawIds = Array.isArray(data.youtubeVideoIds) ?
+              data.youtubeVideoIds :
+              [];
+            const ids = [];
+            const seen = new Set();
+            for (const raw of rawIds) {
+              const id = normalizeYoutubeVideoId(
+                  typeof raw === "string" ? raw : String(raw || ""),
+              );
+              if (!id || seen.has(id)) continue;
+              seen.add(id);
+              ids.push(id);
+            }
+            if (ids.length === 0) {
+              lastCompletedDocId = doc.id;
+              continue;
+            }
+
+            const existingMeta =
+              data.youtubeVideoMeta &&
+              typeof data.youtubeVideoMeta === "object" &&
+              !Array.isArray(data.youtubeVideoMeta) ?
+                {...data.youtubeVideoMeta} :
+                {};
+
+            const needing = ids.filter((id) => {
+              const entry = existingMeta[id];
+              const title = entry && typeof entry.title === "string" ?
+                entry.title.trim() :
+                "";
+              return !title;
+            });
+
+            // Defer this spot when the remaining oEmbed budget cannot cover
+            // every missing title (always process at least one check).
+            if (
+              needing.length > 0 &&
+              oembedChecks > 0 &&
+              oembedChecks + needing.length > CHECKS_PER_INVOCATION
+            ) {
+              stopForBudget = true;
+              hasMore = true;
+              break;
+            }
+
+            // Always prune stale keys even when nothing to fetch.
+            let changed = false;
+            const nextMeta = {};
+            for (const id of ids) {
+              if (existingMeta[id]) {
+                nextMeta[id] = existingMeta[id];
+              }
+            }
+            if (Object.keys(existingMeta).length !==
+                Object.keys(nextMeta).length) {
+              changed = true;
+            }
+
+            let spotFullyResolved = true;
+            for (const videoId of needing) {
+              if (oembedChecks >= CHECKS_PER_INVOCATION) {
+                stopForBudget = true;
+                spotFullyResolved = false;
+                hasMore = true;
+                break;
+              }
+              if (oembedChecks > 0) {
+                await youtubeAvailabilitySleep(DELAY_BETWEEN_CHECKS_MS);
+              }
+              oembedChecks += 1;
+              const batch = await fetchYoutubeVideoOembedMetaBatch(
+                  [videoId],
+                  {delayMs: 0, limit: 1},
+              );
+              if (batch.length === 1 && batch[0].title) {
+                nextMeta[videoId] = {
+                  title: batch[0].title,
+                  channelTitle: batch[0].channelTitle || "",
+                };
+                videosResolved += 1;
+                changed = true;
+              }
+            }
+
+            if (changed) {
+              await doc.ref.update({
+                youtubeVideoMeta: nextMeta,
+              });
+              spotsUpdated += 1;
+            }
+
+            // Only advance the resume cursor past spots that finished every
+            // missing title; otherwise the next batch re-includes this spot.
+            if (spotFullyResolved) {
+              lastCompletedDocId = doc.id;
+            }
+
+            if (stopForBudget) break;
+          }
+
+          if (!stopForBudget) {
+            hasMore = snap.size === SCAN_PAGE_SIZE;
+          }
+        }
+
+        return {
+          success: true,
+          spotsScanned,
+          spotsUpdated,
+          videosResolved,
+          oembedChecks,
+          hasMore: hasMore || stopForBudget,
+          lastDocId: lastCompletedDocId,
+          rateLimited,
+        };
+      } catch (error) {
+        console.error("Error backfilling YouTube video meta:", error);
+        return {
+          success: false,
+          error: error.message,
+        };
+      }
+    },
+);
+
 // Upload one event image (admin only; uses Admin SDK to avoid client Storage rules)
 exports.uploadEventImage = onCall(
     {region: "europe-west1", memory: "256MiB", timeoutSeconds: 60},
@@ -10533,7 +11447,8 @@ exports.geocodeMissingSpotAddresses = onCall(
 /**
  * Scheduled function to check and run automated syncs for spot sources
  * Runs every hour to check which sources need syncing based on their cron schedules
- * Processes only one source per run to avoid timeout issues
+ * Processes only one source per run to avoid timeout issues, but skips sources
+ * that are locked or fail (see lib/spot-sync-schedule.js)
  */
 exports.checkAndRunAutoSyncs = onSchedule(
     {
@@ -10545,6 +11460,8 @@ exports.checkAndRunAutoSyncs = onSchedule(
       secrets: ["GOOGLE_MAPS_API_KEY"],
     },
     async () => {
+      const startedAtMs = Date.now();
+      const deadlineMs = syncDeadlineMs(1800, startedAtMs);
       console.log("Auto-sync check started");
       const apiKey = process.env.GOOGLE_MAPS_API_KEY;
       if (!apiKey) {
@@ -10558,184 +11475,69 @@ exports.checkAndRunAutoSyncs = onSchedule(
             .where("isActive", "==", true)
             .get();
 
-        const now = new Date();
-        let processedSource = false;
+        const {result, failures} = await syncFirstAvailableSource(
+            sourcesSnapshot.docs,
+            async (sourceDoc, kind) => {
+              const sourceId = sourceDoc.id;
+              // Earlier sources may have taken a while: get the latest state.
+              const source = (await sourceDoc.ref.get()).data();
+              if (!source) throw new Error("Sync source not found");
+              const isResume = kind === SYNC_KIND_RESUME;
+              const isFullSync = isResume ?
+                source.syncType === "full" :
+                kind === SYNC_KIND_FULL;
+              const syncType = isFullSync ? "full" : "light";
+              const startIndex = isResume ?
+                source.syncProgress?.lastProcessedIndex || 0 :
+                0;
 
-        for (const sourceDoc of sourcesSnapshot.docs) {
-          const source = sourceDoc.data();
-          const sourceId = sourceDoc.id;
-
-          // Skip if auto-sync is disabled
-          if (source.autoSyncEnabled !== true) {
-            continue;
-          }
-
-          // PRIORITY 1: Check if there's a sync in progress - finish it first
-          if (source.syncInProgress === true) {
-            try {
-              const syncType = source.syncType || "light";
-              const startIndex = source.syncProgress?.lastProcessedIndex || 0;
-              const isFullSync = syncType === "full";
-
-              console.log(`Resuming in-progress ${syncType} sync for source: ${source.name} (${sourceId}) from index ${startIndex}`);
-
-              // Refresh source data to get latest state
-              const refreshedSourceDoc = await db.collection("syncSources").doc(sourceId).get();
-              const refreshedSource = refreshedSourceDoc.data();
-
-              const result = await processSyncSource(
-                  refreshedSource,
+              console.log(
+                  `Running ${kind} auto-sync (${syncType}) for source: ` +
+                  `${source.name} (${sourceId}) from index ${startIndex}`,
+              );
+              const syncResult = await processSyncSource(
+                  source,
                   sourceId,
                   apiKey,
                   isFullSync,
                   startIndex,
-                  {trigger: TRIGGER_RESUME},
+                  {
+                    trigger: isResume ? TRIGGER_RESUME : TRIGGER_SCHEDULED,
+                    deadlineMs,
+                  },
               );
 
-              // If sync completed (not partial), update timestamp and clear progress
-              if (!result.partial) {
-                const updateField = isFullSync ? "lastFullSyncAt" : "lastLightSyncAt";
-                await db.collection("syncSources").doc(sourceId).update({
-                  [updateField]: FieldValue.serverTimestamp(),
-                });
-                console.log(`Auto-sync completed: ${syncType} sync for ${source.name}`, result.stats);
+              if (syncResult.partial) {
+                console.log(`Auto-sync partial: ${syncType} sync for ${source.name} - ${syncResult.message}`);
               } else {
-                console.log(`Auto-sync partial: ${syncType} sync for ${source.name} - ${result.message}`);
-              }
-
-              processedSource = true;
-              return {
-                success: true,
-                sourceId,
-                sourceName: source.name,
-                syncType: syncType,
-                stats: result.stats,
-                resumed: true,
-                partial: result.partial,
-                message: result.partial ? result.message : `Resumed and completed ${syncType} sync`,
-              };
-            } catch (error) {
-              console.error(`Error resuming sync for ${source.name}:`, error);
-              processedSource = true;
-              return {
-                success: false,
-                sourceId,
-                sourceName: source.name,
-                syncType: source.syncType || "unknown",
-                error: error.message,
-                resumed: true,
-                message: `Failed to resume sync for ${source.name}`,
-              };
-            }
-          }
-
-          // PRIORITY 2: Check if a new sync is due (only if no sync in progress)
-          let shouldRunLightSync = false;
-          let shouldRunFullSync = false;
-
-          // Check light sync schedule
-          if (source.lightSyncSchedule) {
-            const lastLightSync = source.lastLightSyncAt?.toDate() || new Date(0);
-            shouldRunLightSync = shouldRunSync(source.lightSyncSchedule, lastLightSync, now);
-          }
-
-          // Check full sync schedule
-          if (source.fullSyncSchedule) {
-            const lastFullSync = source.lastFullSyncAt?.toDate() || new Date(0);
-            shouldRunFullSync = shouldRunSync(source.fullSyncSchedule, lastFullSync, now);
-          }
-
-          // Run full sync if scheduled (takes precedence)
-          if (shouldRunFullSync) {
-            try {
-              console.log(`Running scheduled full sync for source: ${source.name} (${sourceId})`);
-              const result = await processSyncSource(source, sourceId, apiKey, true, 0, {
-                trigger: TRIGGER_SCHEDULED,
-              });
-
-              // If sync completed (not partial), update timestamp
-              if (!result.partial) {
-                await db.collection("syncSources").doc(sourceId).update({
-                  lastFullSyncAt: FieldValue.serverTimestamp(),
+                await sourceDoc.ref.update({
+                  [isFullSync ? "lastFullSyncAt" : "lastLightSyncAt"]:
+                    FieldValue.serverTimestamp(),
                 });
-                console.log(`Auto-sync completed: Full sync for ${source.name}`, result.stats);
-              } else {
-                console.log(`Auto-sync partial: Full sync for ${source.name} - ${result.message}`);
+                console.log(`Auto-sync completed: ${syncType} sync for ${source.name}`, syncResult.stats);
               }
-
-              processedSource = true;
               return {
-                success: true,
                 sourceId,
                 sourceName: source.name,
-                syncType: "full",
-                stats: result.stats,
-                partial: result.partial,
-                message: result.partial ? result.message : `Processed 1 source (full sync)`,
+                syncType,
+                stats: syncResult.stats,
+                resumed: isResume,
+                partial: syncResult.partial === true,
               };
-            } catch (error) {
-              console.error(`Error running full sync for ${source.name}:`, error);
-              processedSource = true;
-              return {
-                success: false,
-                sourceId,
-                sourceName: source.name,
-                syncType: "full",
-                error: error.message,
-                message: `Failed to process source: ${source.name}`,
-              };
-            }
-          } else if (shouldRunLightSync) {
-            // Run light sync if scheduled (only if full sync wasn't needed)
-            try {
-              console.log(`Running scheduled light sync for source: ${source.name} (${sourceId})`);
-              const result = await processSyncSource(source, sourceId, apiKey, false, 0, {
-                trigger: TRIGGER_SCHEDULED,
-              });
+            },
+            {deadlineMs: startedAtMs + 10 * 60 * 1000},
+        );
 
-              // If sync completed (not partial), update timestamp
-              if (!result.partial) {
-                await db.collection("syncSources").doc(sourceId).update({
-                  lastLightSyncAt: FieldValue.serverTimestamp(),
-                });
-                console.log(`Auto-sync completed: Light sync for ${source.name}`, result.stats);
-              } else {
-                console.log(`Auto-sync partial: Light sync for ${source.name} - ${result.message}`);
-              }
-
-              processedSource = true;
-              return {
-                success: true,
-                sourceId,
-                sourceName: source.name,
-                syncType: "light",
-                stats: result.stats,
-                partial: result.partial,
-                message: result.partial ? result.message : `Processed 1 source (light sync)`,
-              };
-            } catch (error) {
-              console.error(`Error running light sync for ${source.name}:`, error);
-              processedSource = true;
-              return {
-                success: false,
-                sourceId,
-                sourceName: source.name,
-                syncType: "light",
-                error: error.message,
-                message: `Failed to process source: ${source.name}`,
-              };
-            }
-          }
-        }
-
-        if (!processedSource) {
+        if (!result && failures.length === 0) {
           console.log("Auto-sync check completed. No sources needed syncing at this time.");
-          return {
-            success: true,
-            message: "No sources needed syncing",
-            processed: 0,
-          };
+        } else {
+          console.log(
+              "Auto-sync check completed. Synced: " +
+              `${result ? result.sourceName : "none"}, ` +
+              `failed or locked: ${failures.length}`,
+          );
         }
+        return {success: failures.length === 0, result, failures};
       } catch (error) {
         console.error("Error in auto-sync check:", error);
         throw error;
@@ -12361,9 +13163,11 @@ const spotApi = createSpotApi({
   executeTopSpotsInBoundsQuery,
 });
 
+const eventApi = createEventApi({db, bucket});
+
 /**
- * Spot API - GET /api/v1/spots (search), GET /api/v1/spots/:spotId,
- * and GET /api/v1/spot-lists/:listId/spots.
+ * Public API - spots, spot lists and events under /api/v1. Routes and the
+ * grant each one needs are in lib/api-routes.js.
  * Requires X-API-Key or Authorization: Bearer.
  */
 exports.getSpotByApi = onRequest(
@@ -12379,36 +13183,31 @@ exports.getSpotByApi = onRequest(
         }
 
         const path = (req.path || req.url || "/").split("?")[0];
-        const listSpotsMatch = path.match(
-            /^\/api\/v1\/spot-lists\/([^/]+)\/spots$/,
-        );
-        const spotIdMatch = path.match(/^\/api\/v1\/spots\/([^/]+)$/);
-        const isSearchRequest = path === "/api/v1/spots" || path === "/api/v1/spots/";
-
-        if (!listSpotsMatch && !spotIdMatch && !isSearchRequest) {
+        const route = matchApiRoute(path);
+        if (!route) {
           res.status(404).json({error: "Not found"});
           return;
         }
 
-        const {clientId} = await spotApi.authenticateApiClient(req);
+        const {clientId, grants} = await spotApi.authenticateApiClient(req);
+        requireApiGrant(grants, route.grant);
 
-        if (listSpotsMatch) {
-          const result = await spotApi.listSpotsForSpotList(listSpotsMatch[1]);
-          await spotApi.recordApiClientUsage(clientId);
-          res.set("Content-Type", "application/json; charset=utf-8");
-          res.status(200).json(result);
-          return;
-        }
-
-        if (isSearchRequest) {
-          const q = req.query || {};
+        const q = req.query || {};
+        let result;
+        if (route.name === "listSpotListSpots") {
+          result = await spotApi.listSpotsForSpotList(route.id);
+        } else if (route.name === "getEvent") {
+          result = await eventApi.getEventForApi(route.id);
+        } else if (route.name === "searchEvents") {
+          result = await eventApi.searchEventsForApi(q);
+        } else if (route.name === "searchSpots") {
           const searchQ = typeof q.q === "string" ? q.q.trim() : "";
           const minLat = typeof q.minLat === "string" ? parseFloat(q.minLat) : NaN;
           const maxLat = typeof q.maxLat === "string" ? parseFloat(q.maxLat) : NaN;
           const minLng = typeof q.minLng === "string" ? parseFloat(q.minLng) : NaN;
           const maxLng = typeof q.maxLng === "string" ? parseFloat(q.maxLng) : NaN;
           const parsedLimit = Number(q.limit);
-          const result = await spotApi.searchSpotsForApi({
+          result = await spotApi.searchSpotsForApi({
             query: searchQ,
             limit: Number.isFinite(parsedLimit) ? parsedLimit :
               (searchQ.length >= 2 ? 20 : 100),
@@ -12417,17 +13216,13 @@ exports.getSpotByApi = onRequest(
             minLng,
             maxLng,
           });
-          await spotApi.recordApiClientUsage(clientId);
-          res.set("Content-Type", "application/json; charset=utf-8");
-          res.status(200).json(result);
-          return;
+        } else {
+          result = await spotApi.getSpotForApi(route.id);
         }
 
-        const spotId = spotIdMatch[1];
-        const out = await spotApi.getSpotForApi(spotId);
         await spotApi.recordApiClientUsage(clientId);
         res.set("Content-Type", "application/json; charset=utf-8");
-        res.status(200).json(out);
+        res.status(200).json(result);
       } catch (error) {
         if (error instanceof SpotApiError) {
           res.status(error.status).json({error: error.message});
@@ -12493,6 +13288,7 @@ exports.getApiClients = onCall({region: "europe-west1"}, async (request) => {
         id: doc.id,
         name: d.name || "",
         active: d.active !== false,
+        grants: grantsOfApiClient(d),
         createdAt: d.createdAt?.toDate?.()?.toISOString?.() || null,
         createdBy: d.createdBy || null,
         lastUsedAt: d.lastUsedAt?.toDate?.()?.toISOString?.() || null,
@@ -12622,7 +13418,10 @@ function serializePushSubscriptionForAdmin(docId, data) {
   if (!data) {
     return {id: docId};
   }
-  const token = typeof data.token === "string" ? data.token : "";
+  // Admin UI shows the tail of the send target (same preference as
+  // pushTargetFromSubscription: token, then FID).
+  const rawToken = typeof data.token === "string" ? data.token : "";
+  const token = rawToken || (typeof data.fid === "string" ? data.fid : "");
   const tokenSuffix = token.length >= 8 ? token.slice(-8) : (token.length > 0 ? token : null);
   return {
     id: docId,
@@ -12830,7 +13629,7 @@ exports.sendWebPushToUserSubscriptions = onCall(
             "notification image URL",
         );
 
-        /** @type {{id: string, token: string, platform?: *}[]} */
+        /** @type {{id: string, fid?: string, token?: string, platform?: *}[]} */
         const targets = [];
         /** @type {{id: string, reason: string}[]} */
         const skipped = [];
@@ -12853,12 +13652,12 @@ exports.sendWebPushToUserSubscriptions = onCall(
             skipped.push({id: sid, reason: "disabled"});
             continue;
           }
-          const token = data.token;
-          if (typeof token !== "string" || token.length < 10) {
+          const target = pushTargetFromSubscription(data);
+          if (!target) {
             skipped.push({id: sid, reason: "no_token"});
             continue;
           }
-          targets.push({id: sid, token, platform: data.platform});
+          targets.push({id: sid, ...target, platform: data.platform});
         }
 
         if (targets.length === 0) {
@@ -12877,6 +13676,7 @@ exports.sendWebPushToUserSubscriptions = onCall(
           uid: targetUid,
           targets: targets.map((t) => ({
             id: t.id,
+            fid: t.fid,
             token: t.token,
             title,
             body,
@@ -12917,10 +13717,13 @@ exports.sendWebPushToUserSubscriptions = onCall(
 exports.createApiClient = onCall({region: "europe-west1"}, async (request) => {
   try {
     await ensureAdmin(request);
-    const {name} = request.data || {};
+    const {name, grants: rawGrants} = request.data || {};
     if (!name || typeof name !== "string" || name.trim().length === 0) {
       throw new Error("name is required");
     }
+    const grants = rawGrants === undefined ?
+      [...DEFAULT_API_GRANTS] :
+      parseGrantsInput(rawGrants);
     const apiKey = generateApiKey();
     const apiKeyHash = hashApiKey(apiKey);
     const clientRef = db.collection(API_CLIENTS_COLLECTION).doc();
@@ -12929,6 +13732,7 @@ exports.createApiClient = onCall({region: "europe-west1"}, async (request) => {
       name: name.trim(),
       apiKeyHash,
       active: true,
+      grants,
       createdAt: FieldValue.serverTimestamp(),
       createdBy: request.auth?.uid || null,
     });
@@ -12941,6 +13745,7 @@ exports.createApiClient = onCall({region: "europe-west1"}, async (request) => {
       metadata: {
         clientId: clientRef.id,
         name: name.trim(),
+        grants,
       },
     });
 
@@ -12959,7 +13764,7 @@ exports.createApiClient = onCall({region: "europe-west1"}, async (request) => {
 exports.updateApiClient = onCall({region: "europe-west1"}, async (request) => {
   try {
     await ensureAdmin(request);
-    const {clientId, name, active} = request.data || {};
+    const {clientId, name, active, grants} = request.data || {};
     if (!clientId || typeof clientId !== "string") {
       throw new Error("clientId is required");
     }
@@ -12976,6 +13781,9 @@ exports.updateApiClient = onCall({region: "europe-west1"}, async (request) => {
       }
       updateData.active = active;
     }
+    if (grants !== undefined) {
+      updateData.grants = parseGrantsInput(grants);
+    }
     if (Object.keys(updateData).length === 0) {
       return {success: true};
     }
@@ -12989,6 +13797,7 @@ exports.updateApiClient = onCall({region: "europe-west1"}, async (request) => {
         clientId,
         name: updateData.name || null,
         active: updateData.active !== undefined ? updateData.active : null,
+        grants: updateData.grants || null,
       },
     });
     return {success: true};

@@ -105,6 +105,7 @@ async function createSyncRun(db, FieldValue, params) {
     syncType,
     trigger = TRIGGER_MANUAL,
     stats = null,
+    extraFields = {},
   } = params;
 
   const initialStats = stats || (
@@ -113,6 +114,7 @@ async function createSyncRun(db, FieldValue, params) {
 
   const ref = db.collection("syncRuns").doc();
   await ref.set({
+    ...extraFields,
     sourceKind,
     sourceId,
     sourceName: sourceName || sourceId,
@@ -262,6 +264,7 @@ async function failSyncRun(db, FieldValue, params) {
     sourceRef,
     errorMessage,
     clearInProgress = true,
+    sourceExtraUpdate = {},
     stats = null,
     added = null,
     updated = null,
@@ -298,6 +301,7 @@ async function failSyncRun(db, FieldValue, params) {
   }
 
   const sourceUpdate = {
+    ...sourceExtraUpdate,
     lastError: {
       message,
       at: FieldValue.serverTimestamp(),

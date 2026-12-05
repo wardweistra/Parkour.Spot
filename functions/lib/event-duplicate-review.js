@@ -11,6 +11,7 @@ const FIELD_GROUPS = Object.freeze([
   "location",
   "schedule",
   "website",
+  "parkourScoreIds",
 ]);
 
 /**
@@ -112,6 +113,7 @@ function buildDuplicateReviewSnapshot(data) {
     isDateOnly: source.isDateOnly === true,
     timeZone: toNonEmptyString(source.timeZone),
     timeZoneSource: toNonEmptyString(source.timeZoneSource),
+    parkourScoreEventIds: normalizeStringList(source.parkourScoreEventIds),
   };
 }
 
@@ -199,6 +201,15 @@ function diffDuplicateFieldGroups(baseline, current) {
     changed.push("schedule");
   }
   if (left.websiteUrl !== right.websiteUrl) changed.push("website");
+  // Baselines from before this group existed have no ids to compare against.
+  const baselineHasIds = Boolean(baseline) && typeof baseline === "object" &&
+    Object.prototype.hasOwnProperty.call(baseline, "parkourScoreEventIds");
+  if (
+    baselineHasIds &&
+    !stringSetsEqual(left.parkourScoreEventIds, right.parkourScoreEventIds)
+  ) {
+    changed.push("parkourScoreIds");
+  }
 
   return changed;
 }

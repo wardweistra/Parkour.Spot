@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 
@@ -93,6 +93,7 @@ class EventWhereSection extends StatelessWidget {
   final ValueChanged<EventWhereUiMode> onModeChanged;
   final List<Spot> mapDisplaySpots;
   final LatLng? currentLocation;
+
   /// True when an exact-location pin is set (not merely GPS map center).
   final bool hasSelectedPin;
   final bool isGettingLocation;

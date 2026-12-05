@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:parkour_spot/l10n/app_localizations.dart';
+import 'package:parkour_spot/utils/push_copy.dart';
 import 'package:parkour_spot/widgets/confirm_disable_push_dialog.dart';
 
 void main() {
@@ -29,10 +30,7 @@ void main() {
       find.text(l10n.profilePushNotificationsDisableTitle),
       findsOneWidget,
     );
-    expect(
-      find.text(l10n.profilePushNotificationsDisableMessage),
-      findsOneWidget,
-    );
+    expect(find.text(PushCopy(l10n).disableMessage), findsOneWidget);
 
     await tester.tap(find.text(l10n.profileCancel));
     await tester.pumpAndSettle();

@@ -25,6 +25,7 @@ const {
   EVENT_SYNC_SOURCE_TYPE_MOMENCE_HOST_SCHEDULE,
   EVENT_SYNC_SOURCE_TYPE_EVENTBRITE_COLLECTION,
   EVENT_SYNC_SOURCE_TYPE_STREEM_PARKOUR,
+  EVENT_SYNC_SOURCE_TYPE_PARKOUR_SCORE,
   parseExternalEventsFromWixEvents,
   parseExternalEventsFromJumpEvents,
 } = require("../lib/event-sync");
@@ -1369,6 +1370,11 @@ describe("event-sync helpers", () => {
     it("recognizes streemParkour", () => {
       expect(normalizeEventSyncSourceType("streemParkour"))
           .toBe(EVENT_SYNC_SOURCE_TYPE_STREEM_PARKOUR);
+    });
+
+    it("recognizes parkourScore", () => {
+      expect(normalizeEventSyncSourceType("parkourScore"))
+          .toBe(EVENT_SYNC_SOURCE_TYPE_PARKOUR_SCORE);
     });
   });
 

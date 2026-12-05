@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 
@@ -88,9 +88,8 @@ class SnackbarService {
         ],
       );
 
-      final closeTooltip = MaterialLocalizations.of(
-        overlayContext,
-      ).closeButtonTooltip;
+      final closeTooltip = MaterialLocalizations.of(overlayContext)
+          .closeButtonTooltip;
       final accent = theme.colorScheme.inversePrimary;
       final textActionStyle = TextButton.styleFrom(
         foregroundColor: accent,

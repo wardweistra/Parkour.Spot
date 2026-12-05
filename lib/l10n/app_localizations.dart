@@ -640,6 +640,12 @@ abstract class AppLocalizations {
   /// **'Get alerts on this browser'**
   String get notificationsPushPromptListTitle;
 
+  /// Native app variant (this device instead of this browser). Inbox list callout title when this browser is not subscribed to push
+  ///
+  /// In en, this message translates to:
+  /// **'Get alerts on this device'**
+  String get notificationsPushPromptListTitleDevice;
+
   /// Inbox list callout body when this browser is not subscribed to push
   ///
   /// In en, this message translates to:
@@ -651,6 +657,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Turn on alerts for this browser'**
   String get notificationsPushPromptTurnOnEmpty;
+
+  /// Native app variant (this device instead of this browser). Empty inbox primary CTA to subscribe this browser to push
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on alerts for this device'**
+  String get notificationsPushPromptTurnOnEmptyDevice;
 
   /// Inbox list callout primary CTA to subscribe this browser to push
   ///
@@ -670,17 +682,35 @@ abstract class AppLocalizations {
   /// **'Push notifications are blocked in this browser'**
   String get notificationsPushPromptBlockedTitle;
 
+  /// Native app variant (this device instead of this browser). Inbox prompt title when the browser has denied notification permission
+  ///
+  /// In en, this message translates to:
+  /// **'Push notifications are blocked on this device'**
+  String get notificationsPushPromptBlockedTitleDevice;
+
   /// Inbox prompt body when the browser has denied notification permission
   ///
   /// In en, this message translates to:
   /// **'Allow notifications for Parkour·Spot in your browser settings to get alerts when you\'re not in the app.'**
   String get notificationsPushPromptBlockedBody;
 
+  /// Native app variant (this device instead of this browser). Inbox prompt body when the browser has denied notification permission
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications for Parkour·Spot in your device settings to get alerts when you\'re not in the app.'**
+  String get notificationsPushPromptBlockedBodyDevice;
+
   /// Snack bar after push is successfully enabled from the notifications inbox
   ///
   /// In en, this message translates to:
   /// **'Alerts are on for this browser.'**
   String get notificationsPushPromptEnabledSnackbar;
+
+  /// Native app variant (this device instead of this browser). Snack bar after push is successfully enabled from the notifications inbox
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts are on for this device.'**
+  String get notificationsPushPromptEnabledSnackbarDevice;
 
   /// Fallback timestamp when createdAt is missing
   ///
@@ -916,6 +946,12 @@ abstract class AppLocalizations {
   /// **'Alerts stay on this browser. Other signed-in devices keep their own setting.'**
   String get profileNotificationSettingsThisDeviceGroupHelper;
 
+  /// Native app variant (this device instead of this browser). Account settings: explains that push subscription does not sync across devices
+  ///
+  /// In en, this message translates to:
+  /// **'Alerts stay on this device. Other signed-in devices keep their own setting.'**
+  String get profileNotificationSettingsThisDeviceGroupHelperDevice;
+
   /// Account settings: heading for account-wide notification preference toggles
   ///
   /// In en, this message translates to:
@@ -940,6 +976,12 @@ abstract class AppLocalizations {
   /// **'Push notifications are not supported on this browser.'**
   String get profilePushNotificationsUnsupported;
 
+  /// Native app variant (this device instead of this browser). Account settings: status text when push API/FCM is unavailable
+  ///
+  /// In en, this message translates to:
+  /// **'Push notifications are not supported on this device.'**
+  String get profilePushNotificationsUnsupportedDevice;
+
   /// Account settings: temporary status while push subscription state is loading
   ///
   /// In en, this message translates to:
@@ -952,11 +994,23 @@ abstract class AppLocalizations {
   /// **'Push permission is blocked in your browser settings for this site.'**
   String get profilePushNotificationsPermissionDenied;
 
+  /// Native app variant (this device instead of this browser). Account settings: status text when browser notification permission is denied
+  ///
+  /// In en, this message translates to:
+  /// **'Push permission is blocked in your device settings for this app.'**
+  String get profilePushNotificationsPermissionDeniedDevice;
+
   /// Account settings: status text before permission has been requested
   ///
   /// In en, this message translates to:
   /// **'Turn this on to ask for permission and subscribe this browser.'**
   String get profilePushNotificationsPermissionNotDetermined;
+
+  /// Native app variant (this device instead of this browser). Account settings: status text before permission has been requested
+  ///
+  /// In en, this message translates to:
+  /// **'Turn this on to ask for permission and subscribe this device.'**
+  String get profilePushNotificationsPermissionNotDeterminedDevice;
 
   /// Account settings: status text when current device is subscribed
   ///
@@ -964,11 +1018,23 @@ abstract class AppLocalizations {
   /// **'This browser is subscribed and can receive push alerts.'**
   String get profilePushNotificationsEnabled;
 
+  /// Native app variant (this device instead of this browser). Account settings: status text when current device is subscribed
+  ///
+  /// In en, this message translates to:
+  /// **'This device is subscribed and can receive push alerts.'**
+  String get profilePushNotificationsEnabledDevice;
+
   /// Account settings: status text when permission is granted but no active token/subscription
   ///
   /// In en, this message translates to:
   /// **'Permission is granted, but this browser is currently unsubscribed.'**
   String get profilePushNotificationsPermissionGrantedButOff;
+
+  /// Native app variant (this device instead of this browser). Account settings: status text when permission is granted but no active token/subscription
+  ///
+  /// In en, this message translates to:
+  /// **'Permission is granted, but this device is currently unsubscribed.'**
+  String get profilePushNotificationsPermissionGrantedButOffDevice;
 
   /// Account settings: fallback status text for unknown permission/subscription state
   ///
@@ -982,6 +1048,12 @@ abstract class AppLocalizations {
   /// **'We couldn\'t update push notifications on this browser. Please try again.'**
   String get profilePushNotificationsError;
 
+  /// Native app variant (this device instead of this browser). Account settings: generic error shown under push subscription toggle
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn\'t update push notifications on this device. Please try again.'**
+  String get profilePushNotificationsErrorDevice;
+
   /// Confirm dialog title when turning off this-browser push
   ///
   /// In en, this message translates to:
@@ -993,6 +1065,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You\'ll stop getting banners on this browser. In-app notifications will still appear.'**
   String get profilePushNotificationsDisableMessage;
+
+  /// Native app variant (this device instead of this browser). Confirm dialog body when turning off this-browser push
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll stop getting banners on this device. In-app notifications will still appear.'**
+  String get profilePushNotificationsDisableMessageDevice;
 
   /// Confirm dialog button to disable this-browser push
   ///
@@ -1095,6 +1173,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Get a reminder when your planned session has started and you haven’t checked in at that spot yet.'**
   String get profileTrainingPlanCheckInReminderSubtitle;
+
+  /// Account settings: group title for email preferences
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get profileNotificationSettingsEmailGroupTitle;
+
+  /// Account settings: names the address email goes to
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to {email}.'**
+  String profileNotificationSettingsEmailGroupHelper(String email);
+
+  /// Account settings: newsletter email opt-out toggle title
+  ///
+  /// In en, this message translates to:
+  /// **'Newsletter emails'**
+  String get profileEmailNewsletterTitle;
+
+  /// Account settings: explains what newsletter emails are
+  ///
+  /// In en, this message translates to:
+  /// **'Now and then, like your yearly review. No spam, and you can stop any time.'**
+  String get profileEmailNewsletterSubtitle;
 
   /// Account settings: saved locations subsection title
   ///
@@ -1263,6 +1365,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Contact us'**
   String get profileContactUs;
+
+  /// Memorial plaque mark on entity not-found shrine
+  ///
+  /// In en, this message translates to:
+  /// **'RIP'**
+  String get entityNotFoundShrineRip;
+
+  /// Memorial plaque name for Vauxhall Maze shrine
+  ///
+  /// In en, this message translates to:
+  /// **'Vauxhall Maze'**
+  String get entityNotFoundShrineName;
+
+  /// Memorial plaque meta for Vauxhall Maze shrine
+  ///
+  /// In en, this message translates to:
+  /// **'London · demolished 2015'**
+  String get entityNotFoundShrineMeta;
+
+  /// Accessibility label for Vauxhall Maze shrine photo
+  ///
+  /// In en, this message translates to:
+  /// **'Concrete ledges and walls of the former Vauxhall Maze spot in London, demolished in 2015.'**
+  String get entityNotFoundShrineAlt;
+
+  /// Shared lede under entity-specific not-found titles
+  ///
+  /// In en, this message translates to:
+  /// **'That link isn’t on Parkour·Spot—or never was. Keep exploring from here.'**
+  String get entityNotFoundLede;
+
+  /// Prefix before contact link on entity not-found views
+  ///
+  /// In en, this message translates to:
+  /// **'If this looks wrong, '**
+  String get entityNotFoundContactPrefix;
+
+  /// Inline contact link label on entity not-found views
+  ///
+  /// In en, this message translates to:
+  /// **'contact us'**
+  String get entityNotFoundContactLink;
+
+  /// Memorial plaque mark on event not-found shrine
+  ///
+  /// In en, this message translates to:
+  /// **'RIP'**
+  String get entityNotFoundEventShrineRip;
+
+  /// Memorial plaque name for 4TLOM event shrine
+  ///
+  /// In en, this message translates to:
+  /// **'4 The Love of Movement'**
+  String get entityNotFoundEventShrineName;
+
+  /// Memorial plaque meta for 4TLOM event shrine
+  ///
+  /// In en, this message translates to:
+  /// **'4TLOM · last held 2023'**
+  String get entityNotFoundEventShrineMeta;
+
+  /// Accessibility label for 4TLOM shrine image
+  ///
+  /// In en, this message translates to:
+  /// **'Thumbnail from 4 The Love of Movement, a parkour event last organized in 2023.'**
+  String get entityNotFoundEventShrineAlt;
 
   /// About section: GitHub issues button
   ///
@@ -1774,12 +1942,6 @@ abstract class AppLocalizations {
   /// **'Error getting location: {error}'**
   String exploreLocationError(String error);
 
-  /// Shown when centering map on user location
-  ///
-  /// In en, this message translates to:
-  /// **'This is your current location'**
-  String get exploreCurrentLocationSnackbar;
-
   /// Close button tooltip
   ///
   /// In en, this message translates to:
@@ -1893,6 +2055,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Center on my location'**
   String get exploreCenterOnMyLocation;
+
+  /// FAB tooltip: turn the map back to north-up and remove its tilt
+  ///
+  /// In en, this message translates to:
+  /// **'Reset map to north and flat'**
+  String get mapResetOrientation;
 
   /// Fullscreen filters panel title
   ///
@@ -5262,6 +5430,12 @@ abstract class AppLocalizations {
   /// **'We will contact you only about this suggestion.'**
   String get spotDetailSuggestEditEmailHelper;
 
+  /// Hint under YouTube links in Suggest an edit
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest one or more YouTube videos to add to this spot. Enter video IDs or URLs (e.g., dQw4w9WgXcQ or https://www.youtube.com/watch?v=dQw4w9WgXcQ). Drag to reorder.'**
+  String get spotDetailSuggestEditYoutubeHint;
+
   /// No description provided for @spotDetailMustBeLoggedInToRate.
   ///
   /// In en, this message translates to:
@@ -6838,6 +7012,12 @@ abstract class AppLocalizations {
   /// **'Public spot lists'**
   String get publicProfilePublicSpotLists;
 
+  /// Own profile, no public lists yet: what the Public spot lists section will show
+  ///
+  /// In en, this message translates to:
+  /// **'Lists you make public show up here for anyone visiting your profile, and so do the spots you added or rated if you choose to share them.'**
+  String get publicProfilePublicSpotListsEmpty;
+
   /// Link from own public profile to the My spots hub
   ///
   /// In en, this message translates to:
@@ -6994,17 +7174,323 @@ abstract class AppLocalizations {
   /// **'Failed to copy profile: {error}'**
   String publicProfileFailedToCopyProfile(String error);
 
-  /// Stats label for spots created
+  /// Year review page: app bar title
   ///
   /// In en, this message translates to:
-  /// **'Spots'**
-  String get publicProfileStatsSpots;
+  /// **'Year in review'**
+  String get yearReviewPageTitle;
 
-  /// Stats label for ratings given
+  /// Year review: shown on the card while its image renders
   ///
   /// In en, this message translates to:
-  /// **'Ratings'**
-  String get publicProfileStatsRatings;
+  /// **'Putting the card together…'**
+  String get yearReviewCardLoading;
+
+  /// Year review, visitor: heading introducing the app as made by its contributors
+  ///
+  /// In en, this message translates to:
+  /// **'A map made by people who train'**
+  String get yearReviewAboutTitle;
+
+  /// Year review, visitor: what the app is and an invitation to contribute, for people arriving from a shared card
+  ///
+  /// In en, this message translates to:
+  /// **'Parkour·Spot is a free, open map of parkour spots around the world. Every spot, photo and rating on it comes from people like {name}. Add the places you train, so others can find them too.'**
+  String yearReviewAboutBody(String name);
+
+  /// Year review, visitor: primary button that opens the add flow
+  ///
+  /// In en, this message translates to:
+  /// **'Add a spot you know'**
+  String get yearReviewAddSpot;
+
+  /// Year review, visitor: shown in December, while the year's numbers still update
+  ///
+  /// In en, this message translates to:
+  /// **'Add something before 31 December and you get your own {year} card.'**
+  String yearReviewOwnCardHint(String year);
+
+  /// Year review, visitor: link for the card's owner, who is signed out, to log in and get the share buttons
+  ///
+  /// In en, this message translates to:
+  /// **'Is this you? Log in'**
+  String get yearReviewIsThisYou;
+
+  /// Year review: primary button that shares the 9:16 card image
+  ///
+  /// In en, this message translates to:
+  /// **'Share to your story'**
+  String get yearReviewShareStory;
+
+  /// Year review: button that shares the 1:1 card image
+  ///
+  /// In en, this message translates to:
+  /// **'Share square image'**
+  String get yearReviewShareSquare;
+
+  /// Year review: copy the page link
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get yearReviewCopyLink;
+
+  /// Snackbar after copying the year review link
+  ///
+  /// In en, this message translates to:
+  /// **'Link copied'**
+  String get yearReviewLinkCopied;
+
+  /// Snackbar when the card image was downloaded instead of shared
+  ///
+  /// In en, this message translates to:
+  /// **'Image saved to your downloads'**
+  String get yearReviewImageSaved;
+
+  /// Year review: card image failed to load or share
+  ///
+  /// In en, this message translates to:
+  /// **'The image couldn\'t load. Try again in a moment.'**
+  String get yearReviewImageFailed;
+
+  /// Year review, visitor: primary button to Explore
+  ///
+  /// In en, this message translates to:
+  /// **'Open the map'**
+  String get yearReviewOpenMap;
+
+  /// Year review, visitor: button to the person's profile
+  ///
+  /// In en, this message translates to:
+  /// **'See {name}\'s profile'**
+  String yearReviewSeeProfile(String name);
+
+  /// Year review: heading above the list of spots
+  ///
+  /// In en, this message translates to:
+  /// **'Spots from {year}'**
+  String yearReviewSpotsTitle(String year);
+
+  /// Year review: count of spots beyond the list
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{And 1 more spot} other{And {count} more spots}}'**
+  String yearReviewMoreSpots(int count);
+
+  /// Year review, own and in December: the card is not final yet
+  ///
+  /// In en, this message translates to:
+  /// **'These numbers keep updating until 31 December. Add a spot before then and it shows up on your card.'**
+  String get yearReviewSoFarNote;
+
+  /// Year review: private profile or no contributions
+  ///
+  /// In en, this message translates to:
+  /// **'No year in review here'**
+  String get yearReviewNotFoundTitle;
+
+  /// Year review not found: explanation
+  ///
+  /// In en, this message translates to:
+  /// **'This profile is private, or has no contributions from {year}.'**
+  String yearReviewNotFoundBody(String year);
+
+  /// Year review: loading failed
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load this year in review. Check your connection and try again.'**
+  String get yearReviewLoadError;
+
+  /// Year review: retry after a load error
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get yearReviewRetry;
+
+  /// Year review spot row: the person added this spot
+  ///
+  /// In en, this message translates to:
+  /// **'Added'**
+  String get yearReviewKindSpotAdded;
+
+  /// Year review spot row: the person added photos
+  ///
+  /// In en, this message translates to:
+  /// **'Photos added'**
+  String get yearReviewKindPhotosAdded;
+
+  /// Year review spot row: the person improved this spot
+  ///
+  /// In en, this message translates to:
+  /// **'Improved'**
+  String get yearReviewKindSpotImproved;
+
+  /// Year review spot row: the person checked in here
+  ///
+  /// In en, this message translates to:
+  /// **'Trained here'**
+  String get yearReviewKindCheckIn;
+
+  /// Year review spot row: the person rated this spot
+  ///
+  /// In en, this message translates to:
+  /// **'Rated'**
+  String get yearReviewKindRated;
+
+  /// Own profile banner in December/January
+  ///
+  /// In en, this message translates to:
+  /// **'Your {year} on Parkour·Spot'**
+  String yearReviewBannerOwnTitle(String year);
+
+  /// Own profile banner body
+  ///
+  /// In en, this message translates to:
+  /// **'See the spots you shaped this year and share them.'**
+  String get yearReviewBannerOwnBody;
+
+  /// Other person's profile banner in December/January
+  ///
+  /// In en, this message translates to:
+  /// **'{name}\'s {year} on Parkour·Spot'**
+  String yearReviewBannerOtherTitle(String name, String year);
+
+  /// Visitor intro on a year review page whose owner has no name
+  ///
+  /// In en, this message translates to:
+  /// **'Parkour·Spot is a free, open map of parkour spots around the world. Every spot, photo and rating on it comes from people who train, like whoever made this card. Add the places you train, so others can find them too.'**
+  String get yearReviewAboutBodyNoName;
+
+  /// Link to the profile of a year review owner with no name
+  ///
+  /// In en, this message translates to:
+  /// **'See their profile'**
+  String get yearReviewSeeProfileNoName;
+
+  /// Visitor button sharing the year review card image
+  ///
+  /// In en, this message translates to:
+  /// **'Share this card'**
+  String get yearReviewShareThisCard;
+
+  /// Heading above the owner's share buttons on their year review
+  ///
+  /// In en, this message translates to:
+  /// **'Thanks for shaping the map in {year}'**
+  String yearReviewOwnThanks(String year);
+
+  /// Year review page title for a signed-in owner whose profile is private
+  ///
+  /// In en, this message translates to:
+  /// **'Your year is private'**
+  String get yearReviewOwnPrivateTitle;
+
+  /// Explains to a signed-in owner why their private year has no page
+  ///
+  /// In en, this message translates to:
+  /// **'Your profile is private, so your {year} has no public page or card. Make your profile public in Settings to get one you can share.'**
+  String yearReviewOwnPrivateBody(String year);
+
+  /// Button opening profile settings from the year review page
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get yearReviewOpenSettings;
+
+  /// Screen reader label for the card image
+  ///
+  /// In en, this message translates to:
+  /// **'Year in review card: {sentence}'**
+  String yearReviewCardImageLabel(String sentence);
+
+  /// Public profile: heading of the contributions section
+  ///
+  /// In en, this message translates to:
+  /// **'Contributions'**
+  String get profileContributionsTitle;
+
+  /// Public profile contributions: group of spots added, spots improved and photos
+  ///
+  /// In en, this message translates to:
+  /// **'Building the map'**
+  String get profileContributionsGroupMap;
+
+  /// Public profile contributions: group of events, check-ins and planned sessions
+  ///
+  /// In en, this message translates to:
+  /// **'Bringing people together'**
+  String get profileContributionsGroupPeople;
+
+  /// Public profile contributions: group of ratings and shared lists
+  ///
+  /// In en, this message translates to:
+  /// **'Guiding others'**
+  String get profileContributionsGroupGuide;
+
+  /// Public profile contributions: row label after the count
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{spot added} other{spots added}}'**
+  String profileContributionsSpotsAdded(int count);
+
+  /// Public profile contributions: row label after the count
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{spot improved} other{spots improved}}'**
+  String profileContributionsSpotsImproved(int count);
+
+  /// Public profile contributions: row label after the count
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{photo added} other{photos added}}'**
+  String profileContributionsPhotosAdded(int count);
+
+  /// Public profile contributions: row label after the count
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{event created} other{events created}}'**
+  String profileContributionsEventsCreated(int count);
+
+  /// Public profile contributions: row label after the count
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{event improved} other{events improved}}'**
+  String profileContributionsEventsImproved(int count);
+
+  /// Public profile contributions: row label after the count
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{check-in} other{check-ins}}'**
+  String profileContributionsCheckIns(int count);
+
+  /// Public profile contributions: row label after the count
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{spot rated} other{spots rated}}'**
+  String profileContributionsRatings(int count);
+
+  /// Public profile contributions: row label after the count
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{list shared} other{lists shared}}'**
+  String profileContributionsLists(int count);
+
+  /// Own profile, no contributions yet: title
+  ///
+  /// In en, this message translates to:
+  /// **'Your contributions show up here'**
+  String get profileContributionsEmptyTitle;
+
+  /// Own profile, no contributions yet: body
+  ///
+  /// In en, this message translates to:
+  /// **'Add a spot, share a photo or rate a spot you train at. Everything you add helps others find good places to train.'**
+  String get profileContributionsEmptyBody;
+
+  /// Own profile, no contributions yet: button that opens Add spot
+  ///
+  /// In en, this message translates to:
+  /// **'Add a spot'**
+  String get profileContributionsEmptyAction;
 
   /// Bottom sheet title for editing profile
   ///
@@ -7191,6 +7677,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Failed to update Instagram link'**
   String get publicProfileInstagramUpdateFailed;
+
+  /// Profile settings: bio section title
+  ///
+  /// In en, this message translates to:
+  /// **'Bio'**
+  String get publicProfileBioLabel;
+
+  /// Profile settings: bio text field hint
+  ///
+  /// In en, this message translates to:
+  /// **'What do you train, where do you explore?'**
+  String get publicProfileBioFieldHint;
+
+  /// Profile settings: bio character limit helper
+  ///
+  /// In en, this message translates to:
+  /// **'Up to {maxLength} characters'**
+  String publicProfileBioHelper(int maxLength);
+
+  /// Profile settings: fallback when bio is empty
+  ///
+  /// In en, this message translates to:
+  /// **'No bio yet'**
+  String get publicProfileNoBioSet;
+
+  /// Own profile card: title when bio is empty
+  ///
+  /// In en, this message translates to:
+  /// **'Introduce yourself'**
+  String get publicProfileBioEmptyTitle;
+
+  /// Own profile card: subtitle when bio is empty
+  ///
+  /// In en, this message translates to:
+  /// **'Share your style, home spots, or what you\'re working on.'**
+  String get publicProfileBioEmptySubtitle;
+
+  /// Own profile card: action to add bio
+  ///
+  /// In en, this message translates to:
+  /// **'Write bio'**
+  String get publicProfileBioAddAction;
+
+  /// Snackbar when bio is removed
+  ///
+  /// In en, this message translates to:
+  /// **'Bio removed'**
+  String get publicProfileBioRemoved;
+
+  /// Snackbar when bio update succeeds
+  ///
+  /// In en, this message translates to:
+  /// **'Bio updated successfully'**
+  String get publicProfileBioUpdated;
+
+  /// Error when bio update fails
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to update bio'**
+  String get publicProfileBioUpdateFailed;
 
   /// Profile settings: privacy section title
   ///
@@ -7894,6 +8440,12 @@ abstract class AppLocalizations {
   /// **'Website'**
   String get eventDetailMarkDuplicateWebsite;
 
+  /// Checkbox to add the duplicate's ParkourScore event ids to the original. ParkourScore is a product name.
+  ///
+  /// In en, this message translates to:
+  /// **'ParkourScore IDs'**
+  String get eventDetailMarkDuplicateParkourScoreIds;
+
   /// Snackbar after duplicate link saved
   ///
   /// In en, this message translates to:
@@ -8001,6 +8553,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} photos'**
   String eventDuplicateChangesPhotosValue(int count);
+
+  /// How many ParkourScore event ids an event carries. ParkourScore is a product name.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 ParkourScore ID} other{{count} ParkourScore IDs}}'**
+  String eventDuplicateChangesParkourScoreIdsValue(int count);
 
   /// Subtitle showing how many linked spots/lists changed
   ///
@@ -8692,6 +9250,36 @@ abstract class AppLocalizations {
   /// **'YouTube thumbnail'**
   String get editSpotYoutubeThumbnailSemanticLabel;
 
+  /// Moderator edit-suggestion review: explains that accepting a YouTube suggestion adds both the video link and a spot photo thumbnail
+  ///
+  /// In en, this message translates to:
+  /// **'Accepting adds the YouTube link to this spot and adds the video thumbnail to its photos.'**
+  String get editSuggestionYoutubeEffectHint;
+
+  /// Moderator edit-suggestion review: heading above newly suggested YouTube videos
+  ///
+  /// In en, this message translates to:
+  /// **'Videos to add'**
+  String get editSuggestionYoutubeToAddHeading;
+
+  /// Moderator edit-suggestion review: heading above YouTube videos already linked on the spot
+  ///
+  /// In en, this message translates to:
+  /// **'Already on this spot'**
+  String get editSuggestionYoutubeExistingHeading;
+
+  /// Moderator edit-suggestion review: per-video reminder of what accepting applies
+  ///
+  /// In en, this message translates to:
+  /// **'Adds video link and spot thumbnail'**
+  String get editSuggestionYoutubeOutcomes;
+
+  /// Moderator edit-suggestion review: button/tooltip to open the suggested video
+  ///
+  /// In en, this message translates to:
+  /// **'Open on YouTube'**
+  String get editSuggestionYoutubeOpenLink;
+
   /// Audit log filter chip: spot source sync entries
   ///
   /// In en, this message translates to:
@@ -8739,6 +9327,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'View sync run'**
   String get auditLogViewSyncRun;
+
+  /// Splash screen: random community slogan
+  ///
+  /// In en, this message translates to:
+  /// **'For those who start together and finish together'**
+  String get splashSloganStartTogether;
+
+  /// Splash screen: random stewardship slogan
+  ///
+  /// In en, this message translates to:
+  /// **'For those who leave their spot better than they found it'**
+  String get splashSloganLeaveSpotBetter;
+
+  /// Splash screen: random slogan from être fort pour être utile
+  ///
+  /// In en, this message translates to:
+  /// **'For those who are strong to be useful'**
+  String get splashSloganStrongToBeUseful;
+
+  /// Splash screen: random slogan from être et durer
+  ///
+  /// In en, this message translates to:
+  /// **'For those who train to last'**
+  String get splashSloganTrainToLast;
+
+  /// Splash screen: random slogan inspired by Yamakasi strong body/spirit
+  ///
+  /// In en, this message translates to:
+  /// **'For those who train a strong body and a strong mind'**
+  String get splashSloganStrongBodyStrongMind;
+
+  /// Splash screen: random obstacle-as-path slogan
+  ///
+  /// In en, this message translates to:
+  /// **'For those who turn obstacles into paths'**
+  String get splashSloganObstaclesIntoPaths;
+
+  /// Button or row label that opens the privacy policy on about.parkour.spot
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get legalPrivacyPolicy;
+
+  /// Link text inside legalSignInNotice; must appear verbatim in that sentence
+  ///
+  /// In en, this message translates to:
+  /// **'privacy policy'**
+  String get legalPrivacyPolicyLink;
+
+  /// Sign-in and sign-up screen: notice under the buttons; {terms} is the tappable legalTermsOfUseLink and {policy} the tappable legalPrivacyPolicyLink
+  ///
+  /// In en, this message translates to:
+  /// **'By continuing, you accept our {terms} and {policy}.'**
+  String legalSignInNotice(String terms, String policy);
+
+  /// Button or row label that opens the terms of use on about.parkour.spot
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of use'**
+  String get legalTermsOfUse;
+
+  /// Link text inside legalSignInNotice; must appear verbatim in that sentence
+  ///
+  /// In en, this message translates to:
+  /// **'terms of use'**
+  String get legalTermsOfUseLink;
+
+  /// Account settings: subtitle of the terms of use row
+  ///
+  /// In en, this message translates to:
+  /// **'The rules for using Parkour·Spot'**
+  String get settingsTermsOfUseSubtitle;
+
+  /// Account settings: card title for the terms, privacy and delete-account links
+  ///
+  /// In en, this message translates to:
+  /// **'Terms, privacy and your data'**
+  String get settingsPrivacyCardTitle;
+
+  /// Account settings: subtitle of the privacy policy row
+  ///
+  /// In en, this message translates to:
+  /// **'What we collect and who can see it'**
+  String get settingsPrivacyPolicySubtitle;
+
+  /// Account settings: row that opens the delete-account page
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get settingsDeleteAccountTitle;
+
+  /// Account settings: subtitle of the delete account row
+  ///
+  /// In en, this message translates to:
+  /// **'How to delete your account and data'**
+  String get settingsDeleteAccountSubtitle;
+
+  /// ParkourScore card on an event, before it starts
+  ///
+  /// In en, this message translates to:
+  /// **'Scores will be live on ParkourScore'**
+  String get parkourScoreCardUpcoming;
+
+  /// ParkourScore card on an event while it runs
+  ///
+  /// In en, this message translates to:
+  /// **'See live scores on ParkourScore'**
+  String get parkourScoreCardLive;
+
+  /// ParkourScore card on an event after it ended
+  ///
+  /// In en, this message translates to:
+  /// **'See results on ParkourScore'**
+  String get parkourScoreCardFinished;
+
+  /// Label on the ParkourScore card while the event runs
+  ///
+  /// In en, this message translates to:
+  /// **'Live'**
+  String get parkourScoreLiveLabel;
+
+  /// Link row for one of several ParkourScore competitions linked to an event
+  ///
+  /// In en, this message translates to:
+  /// **'Competition {number}'**
+  String parkourScoreCompetitionLabel(int number);
 }
 
 class _AppLocalizationsDelegate

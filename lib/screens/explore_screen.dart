@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart' show SystemNavigator;
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
@@ -366,9 +367,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   error,
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.onSurface.withValues(alpha: 0.9),
+                    color: Theme.of(context).colorScheme.onSurface
+                        .withValues(alpha: 0.9),
                   ),
                 ),
               ),
@@ -399,9 +399,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
               Text(
                 l10n.exploreLoadingProfile,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withValues(alpha: 0.7),
+                  color: Theme.of(context).colorScheme.onSurface
+                      .withValues(alpha: 0.7),
                 ),
               ),
             ],
@@ -425,7 +424,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    final scaffold = Scaffold(
       // On Explore tab (mobile): don't resize when keyboard opens - the bottom sheet
       // and search bar would be pushed around. Let the keyboard overlay instead.
       // On Add Spot/Account: keep default resize so text fields scroll into view.
@@ -457,49 +456,85 @@ class _ExploreScreenState extends State<ExploreScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           const PwaInstallPrompt(),
-          SafeArea(
-            child: StreamBuilder<int>(
-              initialData: Provider.of<UserNotificationService>(
-                context,
-                listen: false,
-              ).unreadCount,
-              stream: Provider.of<UserNotificationService>(
-                context,
-                listen: false,
-              ).watchUnreadCount(),
-              builder: (context, snapshot) {
-                final unread = snapshot.data ?? 0;
-                final l10n = AppLocalizations.of(context)!;
-                return BottomNavigationBar(
-                  type: BottomNavigationBarType.fixed,
-                  currentIndex: _currentIndex,
-                  onTap: _onTabTapped,
-                  selectedItemColor: Theme.of(context).colorScheme.primary,
-                  unselectedItemColor: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withValues(alpha: 0.6),
-                  backgroundColor: Theme.of(context).colorScheme.surface,
-                  elevation: 8,
-                  items: [
-                    BottomNavigationBarItem(
-                      icon: const Icon(Icons.explore),
-                      label: l10n.tabExplore,
-                    ),
-                    BottomNavigationBarItem(
-                      icon: const Icon(Icons.add),
-                      label: l10n.tabAdd,
-                    ),
-                    BottomNavigationBarItem(
-                      icon: _accountBottomNavIcon(context, unread),
-                      label: l10n.tabAccount,
-                    ),
-                  ],
-                );
-              },
+          // One surface for the bar and the system inset below it, so the
+          // shadow sits above the bar only.
+          Material(
+            color: Theme.of(context).colorScheme.surface,
+            elevation: 8,
+            child: SafeArea(
+              top: false,
+              child: StreamBuilder<int>(
+                initialData: Provider.of<UserNotificationService>(
+                  context,
+                  listen: false,
+                ).unreadCount,
+                stream: Provider.of<UserNotificationService>(
+                  context,
+                  listen: false,
+                ).watchUnreadCount(),
+                builder: (context, snapshot) {
+                  final unread = snapshot.data ?? 0;
+                  final l10n = AppLocalizations.of(context)!;
+                  return BottomNavigationBar(
+                    type: BottomNavigationBarType.fixed,
+                    currentIndex: _currentIndex,
+                    onTap: _onTabTapped,
+                    selectedItemColor: Theme.of(context).colorScheme.primary,
+                    unselectedItemColor: Theme.of(context).colorScheme.onSurface
+                        .withValues(alpha: 0.6),
+                    backgroundColor: Theme.of(context).colorScheme.surface,
+                    elevation: 0,
+                    items: [
+                      BottomNavigationBarItem(
+                        icon: const Icon(Icons.explore),
+                        label: l10n.tabExplore,
+                      ),
+                      BottomNavigationBarItem(
+                        icon: const Icon(Icons.add),
+                        label: l10n.tabAdd,
+                      ),
+                      BottomNavigationBarItem(
+                        icon: _accountBottomNavIcon(context, unread),
+                        label: l10n.tabAccount,
+                      ),
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         ],
       ),
     );
+
+    if (kIsWeb) return scaffold;
+
+    // Explore is the bottom of the stack, so system back would close the app
+    // from any tab. Unwind in-page state first, like the browser back button
+    // does on web.
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _onSystemBack();
+      },
+      child: scaffold,
+    );
+  }
+
+  void _onSystemBack() {
+    if (_currentIndex != 0) {
+      _onTabTapped(0);
+      return;
+    }
+    if (_searchKey.currentState?.handleSystemBack() ?? false) {
+      return;
+    }
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
+    } else {
+      SystemNavigator.pop();
+    }
   }
 }

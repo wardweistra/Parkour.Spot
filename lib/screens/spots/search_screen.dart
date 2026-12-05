@@ -1,19 +1,26 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
-import 'package:flutter/foundation.dart' show kIsWeb, debugPrint, listEquals;
+import 'package:flutter/foundation.dart'
+    show kIsWeb, debugPrint, listEquals, mapEquals, setEquals;
+
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
+
 import 'package:uuid/uuid.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
+
 import '../../services/event_map_service.dart';
 import '../../services/admin_events_service.dart';
 import '../../services/spot_service.dart';
 import '../../models/event_map_pin.dart';
+import '../../models/event_interest.dart';
+import '../../services/event_interest_service.dart';
+import '../../utils/event_interest_utils.dart';
 import '../../utils/explore_events_utils.dart';
 import '../../utils/explore_spots_utils.dart';
 import '../../widgets/event_card.dart';
@@ -38,11 +45,14 @@ import '../../models/spot_list.dart';
 import '../../widgets/custom_button.dart';
 import '../../widgets/spot_card.dart';
 import '../../widgets/linked_upcoming_event_panel.dart';
+import '../../widgets/map_orientation_reset_fab.dart';
 import '../../widgets/source_details_dialog.dart';
 import '../../config/app_config.dart';
 import '../../utils/marker_icon_utils.dart';
+import '../../utils/marker_tap_resolver.dart';
 import '../../utils/spot_rating_utils.dart';
 import '../../utils/map_bounds_utils.dart';
+import '../../utils/map_button_layout.dart';
 import '../../utils/map_camera_utils.dart';
 import '../../utils/location_permission_utils.dart';
 import '../../utils/upcoming_linked_events_utils.dart';
@@ -255,6 +265,9 @@ class ReliableIcon extends StatelessWidget {
 /// Selected explore pins stack above latitude-ordered pins but below overlays.
 const int _exploreSelectedMarkerZBase = 8000;
 
+/// Signed-in user's own relation to a spot, shown on Explore pins.
+enum _SpotTrackingStatus { wantToVisit, visited }
+
 /// Event artwork replaces the spot pin, including when that spot is selected
 /// and not in the active list.
 bool _exploreSpotDrawnAsEventPin({
@@ -300,6 +313,11 @@ class SearchScreenState extends State<SearchScreen>
   bool get wantKeepAlive => true;
 
   GoogleMapController? _mapController;
+  final MarkerTapResolver _markerTapResolver = MarkerTapResolver(
+    pinHeightDp: MarkerIconUtils.mapPinBrowseLogicalHeight,
+  );
+  final Map<String, LatLng> _markerTapPositions = {};
+  final Map<String, VoidCallback> _markerTapActions = {};
   final Completer<void> _mapReady = Completer<void>();
 
   /// True when the map was created while its tab was not yet activated (e.g.
@@ -330,13 +348,23 @@ class SearchScreenState extends State<SearchScreen>
   static const double _collapsedBottomSheetHeightFraction = 0.09;
   static const double _expandedBottomSheetHeightFraction = 0.75;
   Position? _currentPosition;
-  BitmapDescriptor? _userLocationIcon;
   BitmapDescriptor? _spotDefaultIcon;
   BitmapDescriptor? _spotSelectedIcon;
   BitmapDescriptor? _spotHighlightedIcon;
   BitmapDescriptor? _spotSelectedHighlightedIcon;
   BitmapDescriptor? _spotAboveAverageIcon;
+  BitmapDescriptor? _spotWantToVisitIcon;
+  BitmapDescriptor? _spotWantToVisitSelectedIcon;
+  BitmapDescriptor? _spotVisitedIcon;
+  BitmapDescriptor? _spotVisitedSelectedIcon;
+  BitmapDescriptor? _spotListWantToVisitIcon;
+  BitmapDescriptor? _spotListWantToVisitSelectedIcon;
+  BitmapDescriptor? _spotListVisitedIcon;
+  BitmapDescriptor? _spotListVisitedSelectedIcon;
   BitmapDescriptor? _addSpotPinIcon;
+  AuthService? _authServiceRef;
+  Set<String> _wantToVisitSpotIds = {};
+  Set<String> _visitedSpotIds = {};
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
   late final ExploreAutocompleteSession _autocompleteSession;
@@ -382,17 +410,31 @@ class SearchScreenState extends State<SearchScreen>
   int _communityLoadGeneration = 0;
   BitmapDescriptor? _eventIcon;
   BitmapDescriptor? _eventSelectedIcon;
+  BitmapDescriptor? _eventGoingIcon;
+  BitmapDescriptor? _eventGoingSelectedIcon;
+  BitmapDescriptor? _eventInterestedIcon;
+  BitmapDescriptor? _eventInterestedSelectedIcon;
+
+  /// Signed-in user's RSVPs, so Going / Interested event pins stay live.
+  StreamSubscription<List<EventInterest>>? _eventInterestSub;
+  String? _eventInterestUserId;
+  List<EventInterest> _myEventInterests = const [];
+
+  /// RSVP'd event id → native event id (duplicates have no map pins).
+  final Map<String, String> _interestNativeIdByEventId = {};
+  final Set<String> _interestIdsResolving = {};
+  Map<String, EventInterestStatus> _eventInterestByNativeId = const {};
   late AnimationController _bottomSheetAnimationController;
   late CurvedAnimation _bottomSheetAnimation;
   late PageController _imagePageController;
   double _dragStartY = 0.0;
   bool _isDragging = false;
   double _lastKnownZoom = 14.0;
+  final ValueNotifier<CameraPosition?> _cameraPosition = ValueNotifier(null);
   // Filters
   bool _hasImagesOnly = false;
   String? _filterArea; // "amenities" | "source" | null (default = amenities)
-  String?
-  _selectedSpotSource; // null = all sources, "" = native only, string = specific source ID
+  String? _selectedSpotSource; // null = all sources, "" = native only, string = specific source ID
   List<String> _spotAccess =
       []; // when amenities: ["public", "restricted", "paid"] for OR query
   bool? _spotFacilitiesCovered; // when amenities: true = "yes"
@@ -595,7 +637,6 @@ class SearchScreenState extends State<SearchScreen>
     // Set initial list ID - prioritize URL parameter, then fall back to stored value
     // Will be set from SearchStateService in post-frame callback if not provided via URL
 
-    _loadUserLocationIcon();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _loadSpotIcons();
@@ -673,6 +714,12 @@ class SearchScreenState extends State<SearchScreen>
         listen: false,
       );
       _syncSourceServiceRef!.addListener(_onSyncSourcesChanged);
+
+      // Listen to AuthService so want-to-visit / visited pins follow the
+      // signed-in user's profile (sign-in, sign-out, marking a spot).
+      _authServiceRef = Provider.of<AuthService>(context, listen: false);
+      _authServiceRef!.addListener(_onSpotTrackingChanged);
+      _onSpotTrackingChanged();
 
       unawaited(
         warmupExploreAutocomplete(
@@ -790,6 +837,7 @@ class SearchScreenState extends State<SearchScreen>
     _longPressTimer?.cancel();
     _locationPollingTimer?.cancel();
     _mapController = null;
+    _cameraPosition.dispose();
     _searchController.removeListener(_onSearchChanged);
     _searchFocusNode.removeListener(_onSearchFocusChanged);
     _autocompleteSession.removeListener(_onAutocompleteSessionChanged);
@@ -804,7 +852,137 @@ class SearchScreenState extends State<SearchScreen>
     _spotServiceRef?.removeListener(_onSpotsChanged);
     _syncSourceServiceRef?.removeListener(_onSyncSourcesChanged);
     _searchStateServiceRef?.removeListener(_onSearchStateChanged);
+    _authServiceRef?.removeListener(_onSpotTrackingChanged);
+    _eventInterestSub?.cancel();
     super.dispose();
+  }
+
+  /// Syncs the signed-in user's tracked spot IDs and rebuilds markers only
+  /// when they actually changed (AuthService notifies for many reasons).
+  void _onSpotTrackingChanged() {
+    if (!mounted) return;
+    _syncEventInterestSubscription();
+    final profile = _authServiceRef?.isAuthenticated == true
+        ? _authServiceRef?.userProfile
+        : null;
+    final wantToVisit = (profile?.wantToVisit ?? const <String>[]).toSet();
+    final visited = (profile?.visited ?? const <String>[]).toSet();
+    if (setEquals(wantToVisit, _wantToVisitSpotIds) &&
+        setEquals(visited, _visitedSpotIds)) {
+      return;
+    }
+    setState(() {
+      _wantToVisitSpotIds = wantToVisit;
+      _visitedSpotIds = visited;
+      _markers = _rebuildMarkers();
+    });
+  }
+
+  /// (Re)subscribes to the user's RSVPs when the signed-in user changes.
+  void _syncEventInterestSubscription() {
+    final String? userId = _authServiceRef?.isAuthenticated == true
+        ? _authServiceRef?.currentUser?.uid
+        : null;
+    if (userId == _eventInterestUserId && _eventInterestSub != null) return;
+    _eventInterestUserId = userId;
+    _eventInterestSub?.cancel();
+    _eventInterestSub = null;
+    if (userId == null) {
+      _applyEventInterests(const []);
+      return;
+    }
+    _eventInterestSub = context
+        .read<EventInterestService>()
+        .watchMyInterests()
+        .listen(
+          _applyEventInterests,
+          onError: (Object e, StackTrace st) {
+            debugPrint('Explore event interests stream failed: $e\n$st');
+          },
+        );
+  }
+
+  void _applyEventInterests(List<EventInterest> interests) {
+    if (!mounted) return;
+    _myEventInterests = interests;
+    _recomputeEventInterestStatuses();
+    unawaited(_resolveInterestNativeIds());
+  }
+
+  void _recomputeEventInterestStatuses() {
+    final next = eventInterestStatusByNativeEventId(
+      _myEventInterests,
+      _interestNativeIdByEventId,
+    );
+    if (mapEquals(next, _eventInterestByNativeId)) return;
+    setState(() {
+      _eventInterestByNativeId = next;
+      _markers = _rebuildMarkers();
+    });
+  }
+
+  /// Looks up RSVP'd events not already known to be native, so RSVPs on a
+  /// duplicate listing light up the native event's pin. Cached per session.
+  Future<void> _resolveInterestNativeIds() async {
+    final pinEventIds = _loadedEventPins.map((p) => p.eventId).toSet();
+    final unknown = _myEventInterests
+        .map((i) => i.eventId.trim())
+        .where(
+          (id) =>
+              id.isNotEmpty &&
+              !pinEventIds.contains(id) &&
+              !_interestNativeIdByEventId.containsKey(id) &&
+              !_interestIdsResolving.contains(id),
+        )
+        .toSet();
+    if (unknown.isEmpty) return;
+    _interestIdsResolving.addAll(unknown);
+    try {
+      final events = await context.read<EventInterestService>().getEventsByIds(
+        unknown,
+      );
+      for (final id in unknown) {
+        final event = events[id];
+        _interestNativeIdByEventId[id] = event == null
+            ? id
+            : (canonicalEventInterestEventId(event) ?? id);
+      }
+    } catch (e, st) {
+      debugPrint('Explore could not resolve RSVP event ids: $e\n$st');
+    } finally {
+      _interestIdsResolving.removeAll(unknown);
+    }
+    if (mounted) _recomputeEventInterestStatuses();
+  }
+
+  /// Event pin artwork, swapped for Going / Interested when the user RSVP'd.
+  BitmapDescriptor _eventMarkerIcon(
+    String eventId, {
+    required bool isSelected,
+  }) {
+    switch (_eventInterestByNativeId[eventId]) {
+      case EventInterestStatus.going:
+        final icon = isSelected ? _eventGoingSelectedIcon : _eventGoingIcon;
+        if (icon != null) return icon;
+      case EventInterestStatus.interested:
+        final icon = isSelected
+            ? _eventInterestedSelectedIcon
+            : _eventInterestedIcon;
+        if (icon != null) return icon;
+      case null:
+        break;
+    }
+    return (isSelected ? (_eventSelectedIcon ?? _eventIcon) : _eventIcon) ??
+        BitmapDescriptor.defaultMarker;
+  }
+
+  _SpotTrackingStatus? _trackingStatusFor(String? spotId) {
+    if (spotId == null) return null;
+    if (_visitedSpotIds.contains(spotId)) return _SpotTrackingStatus.visited;
+    if (_wantToVisitSpotIds.contains(spotId)) {
+      return _SpotTrackingStatus.wantToVisit;
+    }
+    return null;
   }
 
   void _onSearchChanged() {
@@ -1280,6 +1458,7 @@ class SearchScreenState extends State<SearchScreen>
     }
 
     // First, center on cached location if available
+    if (!mounted) return;
     final searchState = Provider.of<SearchStateService>(context, listen: false);
     final cachedLat = searchState.lastKnownUserLat;
     final cachedLng = searchState.lastKnownUserLng;
@@ -1738,9 +1917,8 @@ class SearchScreenState extends State<SearchScreen>
           Text(
             l10n.exploreFilterBy,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: Theme.of(
-                context,
-              ).colorScheme.onSurface.withValues(alpha: 0.7),
+              color: Theme.of(context).colorScheme.onSurface
+                  .withValues(alpha: 0.7),
             ),
           ),
           const SizedBox(height: 8),
@@ -1826,9 +2004,8 @@ class SearchScreenState extends State<SearchScreen>
           children: [
             Text(
               l10n.exploreSpotPhotosTitle,
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 4),
             SwitchListTile(
@@ -1862,9 +2039,8 @@ class SearchScreenState extends State<SearchScreen>
           children: [
             Text(
               l10n.exploreSpotAccessTitle,
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 12),
             Wrap(
@@ -1988,17 +2164,15 @@ class SearchScreenState extends State<SearchScreen>
           children: [
             Text(
               l10n.exploreSpotFacilitiesTitle,
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
             Text(
               l10n.exploreFacilitiesMatchAllHint,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(
-                  context,
-                ).colorScheme.onSurface.withValues(alpha: 0.7),
+                color: Theme.of(context).colorScheme.onSurface
+                    .withValues(alpha: 0.7),
               ),
             ),
             const SizedBox(height: 12),
@@ -2094,9 +2268,8 @@ class SearchScreenState extends State<SearchScreen>
             Text(
               l10n.exploreAttributesMatchAnyHint,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(
-                  context,
-                ).colorScheme.onSurface.withValues(alpha: 0.7),
+                color: Theme.of(context).colorScheme.onSurface
+                    .withValues(alpha: 0.7),
               ),
             ),
             const SizedBox(height: 12),
@@ -2185,9 +2358,8 @@ class SearchScreenState extends State<SearchScreen>
         Text(
           l10n.exploreSpotSourceLabel,
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Theme.of(
-              context,
-            ).colorScheme.onSurface.withValues(alpha: 0.7),
+            color: Theme.of(context).colorScheme.onSurface
+                .withValues(alpha: 0.7),
           ),
         ),
         const SizedBox(height: 8),
@@ -2208,9 +2380,8 @@ class SearchScreenState extends State<SearchScreen>
                 Expanded(
                   child: Text(
                     l10n.exploreSourcesLoadError,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: Theme.of(context).colorScheme.error),
                   ),
                 ),
                 TextButton(
@@ -2295,9 +2466,9 @@ class SearchScreenState extends State<SearchScreen>
                                     child: Icon(
                                       Icons.info_outline,
                                       size: 16,
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.primary,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
                                     ),
                                   ),
                                 ),
@@ -2337,17 +2508,17 @@ class SearchScreenState extends State<SearchScreen>
                                             }
                                           }
                                         },
-                                        selectedColor: Theme.of(
-                                          context,
-                                        ).colorScheme.primaryContainer,
-                                        checkmarkColor: Theme.of(
-                                          context,
-                                        ).colorScheme.onPrimaryContainer,
+                                        selectedColor: Theme.of(context)
+                                            .colorScheme
+                                            .primaryContainer,
+                                        checkmarkColor: Theme.of(context)
+                                            .colorScheme
+                                            .onPrimaryContainer,
                                         labelStyle: TextStyle(
                                           color: isAllSelected
-                                              ? Theme.of(
-                                                  context,
-                                                ).colorScheme.onPrimaryContainer
+                                              ? Theme.of(context)
+                                                    .colorScheme
+                                                    .onPrimaryContainer
                                               : null,
                                         ),
                                       );
@@ -2371,17 +2542,17 @@ class SearchScreenState extends State<SearchScreen>
                                           _loadMapDataForCurrentView();
                                         }
                                       },
-                                      selectedColor: Theme.of(
-                                        context,
-                                      ).colorScheme.primaryContainer,
-                                      checkmarkColor: Theme.of(
-                                        context,
-                                      ).colorScheme.onPrimaryContainer,
+                                      selectedColor: Theme.of(context)
+                                          .colorScheme
+                                          .primaryContainer,
+                                      checkmarkColor: Theme.of(context)
+                                          .colorScheme
+                                          .onPrimaryContainer,
                                       labelStyle: TextStyle(
                                         color: isFolderSelected
-                                            ? Theme.of(
-                                                context,
-                                              ).colorScheme.onPrimaryContainer
+                                            ? Theme.of(context)
+                                                  .colorScheme
+                                                  .onPrimaryContainer
                                             : null,
                                       ),
                                     );
@@ -2406,23 +2577,55 @@ class SearchScreenState extends State<SearchScreen>
     required bool isSelected,
     required bool isHighlighted,
     required bool hasEvent,
+    String? eventId,
+    _SpotTrackingStatus? trackingStatus,
   }) {
     if (_exploreSpotDrawnAsEventPin(
       isSelected: isSelected,
       isHighlighted: isHighlighted,
       hasEvent: hasEvent,
     )) {
+      if (eventId != null) {
+        return _eventMarkerIcon(eventId, isSelected: isSelected);
+      }
       return (isSelected ? _eventSelectedIcon : _eventIcon) ??
           BitmapDescriptor.defaultMarker;
     }
-    if (isSelected && isHighlighted) {
-      return _spotSelectedHighlightedIcon ?? BitmapDescriptor.defaultMarker;
+    if (isHighlighted) {
+      switch (trackingStatus) {
+        case _SpotTrackingStatus.visited:
+          final icon = isSelected
+              ? _spotListVisitedSelectedIcon
+              : _spotListVisitedIcon;
+          if (icon != null) return icon;
+        case _SpotTrackingStatus.wantToVisit:
+          final icon = isSelected
+              ? _spotListWantToVisitSelectedIcon
+              : _spotListWantToVisitIcon;
+          if (icon != null) return icon;
+        case null:
+          break;
+      }
+      return (isSelected
+              ? _spotSelectedHighlightedIcon
+              : _spotHighlightedIcon) ??
+          BitmapDescriptor.defaultMarker;
+    }
+    // The user's own status outranks the community rating star.
+    switch (trackingStatus) {
+      case _SpotTrackingStatus.visited:
+        final icon = isSelected ? _spotVisitedSelectedIcon : _spotVisitedIcon;
+        if (icon != null) return icon;
+      case _SpotTrackingStatus.wantToVisit:
+        final icon = isSelected
+            ? _spotWantToVisitSelectedIcon
+            : _spotWantToVisitIcon;
+        if (icon != null) return icon;
+      case null:
+        break;
     }
     if (isSelected) {
       return _spotSelectedIcon ?? BitmapDescriptor.defaultMarker;
-    }
-    if (isHighlighted) {
-      return _spotHighlightedIcon ?? BitmapDescriptor.defaultMarker;
     }
     if (aboveAverage) {
       return _spotAboveAverageIcon ??
@@ -2430,6 +2633,32 @@ class SearchScreenState extends State<SearchScreen>
           BitmapDescriptor.defaultMarker;
     }
     return _spotDefaultIcon ?? BitmapDescriptor.defaultMarker;
+  }
+
+  /// Explore spot/event marker tap. On Android the SDK's oversized hit boxes
+  /// often report a neighbouring pin, so re-pick the pin nearest the finger.
+  Future<void> _onExploreMarkerTap(String tappedId) async {
+    if (_isBottomSheetOpen || _showFiltersDialog) return;
+    var id = tappedId;
+    final controller = _mapController;
+    if (controller != null && MarkerTapResolver.isNeeded) {
+      final dpr = MediaQuery.devicePixelRatioOf(context);
+      id = await _markerTapResolver.resolve(
+        tappedId: tappedId,
+        positions: Map.of(_markerTapPositions),
+        controller: controller,
+        devicePixelRatio: dpr,
+      );
+      if (!mounted || _isBottomSheetOpen || _showFiltersDialog) return;
+    }
+    if (!_markerTapActions.containsKey(id)) id = tappedId;
+    _markerTapActions[id]?.call();
+    // Preserve the SDK's default "centre the tapped marker" on Android, which
+    // consumeTapEvents turned off, but for the pin we actually selected.
+    final target = _markerTapPositions[id];
+    if (controller != null && target != null && MarkerTapResolver.isNeeded) {
+      controller.animateCamera(CameraUpdate.newLatLng(target));
+    }
   }
 
   Set<Marker> _rebuildMarkers() {
@@ -2455,6 +2684,8 @@ class SearchScreenState extends State<SearchScreen>
         isSelected: isSelected,
         isHighlighted: isHighlighted,
         hasEvent: hasEvent,
+        eventId: eventPin?.eventId,
+        trackingStatus: _trackingStatusFor(spot.id),
       );
 
       if (hasEvent && spot.id != null) {
@@ -2465,22 +2696,30 @@ class SearchScreenState extends State<SearchScreen>
         _PendingExploreMarker(
           latitude: spot.latitude,
           isSelected: isSelected,
-          build: (zIndex) => Marker(
-            markerId: MarkerId(spot.id ?? spot.name),
-            position: LatLng(spot.latitude, spot.longitude),
-            icon: icon,
-            anchor: const Offset(0.5, 1.0),
-            zIndexInt: zIndex,
-            onTap: () {
-              if (_isBottomSheetOpen || _showFiltersDialog) return;
+          build: (zIndex) {
+            final id = spot.id ?? spot.name;
+            final position = LatLng(spot.latitude, spot.longitude);
+            _markerTapPositions[id] = position;
+            _markerTapActions[id] = () {
               setState(() {
                 _selectedSpot = spot;
                 _selectedEventPin = null;
                 _showListPreview = false;
                 _markers = _rebuildMarkers();
               });
-            },
-          ),
+            };
+            return Marker(
+              markerId: MarkerId(id),
+              position: position,
+              icon: icon,
+              anchor: const Offset(0.5, 1.0),
+              zIndexInt: zIndex,
+              // Android: we pan to the resolved pin ourselves instead of
+              // letting the SDK centre the (possibly wrong) hit marker.
+              consumeTapEvents: MarkerTapResolver.isNeeded,
+              onTap: () => _onExploreMarkerTap(id),
+            );
+          },
         ),
       );
     }
@@ -2497,29 +2736,33 @@ class SearchScreenState extends State<SearchScreen>
           ? 'event_venue_${pin.eventId}'
           : 'event_spot_${pin.id}';
       final isSelected = _selectedEventPin?.id == pin.id;
-      final icon =
-          (isSelected ? (_eventSelectedIcon ?? _eventIcon) : _eventIcon) ??
-          BitmapDescriptor.defaultMarker;
+      final icon = _eventMarkerIcon(pin.eventId, isSelected: isSelected);
 
       pending.add(
         _PendingExploreMarker(
           latitude: pin.latitude,
           isSelected: isSelected,
-          build: (zIndex) => Marker(
-            markerId: MarkerId(markerId),
-            position: LatLng(pin.latitude, pin.longitude),
-            icon: icon,
-            anchor: const Offset(0.5, 1.0),
-            zIndexInt: zIndex,
-            onTap: () {
-              if (_isBottomSheetOpen || _showFiltersDialog) return;
-              _selectEventPin(pin, focusMap: false);
-            },
-          ),
+          build: (zIndex) {
+            final position = LatLng(pin.latitude, pin.longitude);
+            _markerTapPositions[markerId] = position;
+            _markerTapActions[markerId] = () =>
+                _selectEventPin(pin, focusMap: false);
+            return Marker(
+              markerId: MarkerId(markerId),
+              position: position,
+              icon: icon,
+              anchor: const Offset(0.5, 1.0),
+              zIndexInt: zIndex,
+              consumeTapEvents: MarkerTapResolver.isNeeded,
+              onTap: () => _onExploreMarkerTap(markerId),
+            );
+          },
         ),
       );
     }
 
+    _markerTapPositions.clear();
+    _markerTapActions.clear();
     final ordered = MarkerIconUtils.sortByLatitudeNorthFirst(
       pending,
       (item) => item.latitude,
@@ -2528,33 +2771,6 @@ class SearchScreenState extends State<SearchScreen>
       final item = ordered[i];
       final zIndex = item.isSelected ? _exploreSelectedMarkerZBase + i : i;
       markers.add(item.build(zIndex));
-    }
-
-    if (_currentPosition != null) {
-      markers.add(
-        Marker(
-          markerId: const MarkerId('current_location'),
-          position: LatLng(
-            _currentPosition!.latitude,
-            _currentPosition!.longitude,
-          ),
-          icon:
-              _userLocationIcon ??
-              BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
-          zIndexInt: 9999,
-          onTap: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  AppLocalizations.of(context)!.exploreCurrentLocationSnackbar,
-                ),
-                duration: const Duration(seconds: 2),
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
-          },
-        ),
-      );
     }
 
     if (_longPressedLocation != null) {
@@ -2570,22 +2786,6 @@ class SearchScreenState extends State<SearchScreen>
     }
 
     return markers;
-  }
-
-  Future<void> _loadUserLocationIcon() async {
-    try {
-      final icon = await MarkerIconUtils.createUserLocationIcon(
-        size: 24,
-        fillColor: Colors.blue,
-      );
-      if (mounted) {
-        setState(() {
-          _userLocationIcon = icon;
-        });
-      }
-    } catch (_) {
-      // Ignore icon errors silently
-    }
   }
 
   Future<void> _loadSpotIcons() async {
@@ -2619,6 +2819,53 @@ class SearchScreenState extends State<SearchScreen>
             fallbackFill: MarkerIconUtils.mapPinNormalFallbackFill,
             logicalHeight: browsePinHeight,
           );
+      final BitmapDescriptor wantToVisitPin =
+          await MarkerIconUtils.loadMapPinPng(
+            MarkerIconUtils.mapPinWantToVisitAsset,
+            fallbackFill: MarkerIconUtils.mapPinNormalFallbackFill,
+            logicalHeight: browsePinHeight,
+          );
+      final BitmapDescriptor wantToVisitSelectedPin =
+          await MarkerIconUtils.loadMapPinPng(
+            MarkerIconUtils.mapPinWantToVisitSelectedAsset,
+            fallbackFill: MarkerIconUtils.mapPinNormalFallbackFill,
+            logicalHeight: browsePinHeight,
+          );
+      final BitmapDescriptor visitedPin = await MarkerIconUtils.loadMapPinPng(
+        MarkerIconUtils.mapPinBeenAsset,
+        fallbackFill: MarkerIconUtils.mapPinNormalFallbackFill,
+        logicalHeight: browsePinHeight,
+      );
+      final BitmapDescriptor visitedSelectedPin =
+          await MarkerIconUtils.loadMapPinPng(
+            MarkerIconUtils.mapPinBeenSelectedAsset,
+            fallbackFill: MarkerIconUtils.mapPinNormalFallbackFill,
+            logicalHeight: browsePinHeight,
+          );
+      final BitmapDescriptor listWantToVisitPin =
+          await MarkerIconUtils.loadMapPinPng(
+            MarkerIconUtils.mapPinListWantToVisitAsset,
+            fallbackFill: MarkerIconUtils.mapPinListFallbackFill,
+            logicalHeight: browsePinHeight,
+          );
+      final BitmapDescriptor listWantToVisitSelectedPin =
+          await MarkerIconUtils.loadMapPinPng(
+            MarkerIconUtils.mapPinListWantToVisitSelectedAsset,
+            fallbackFill: MarkerIconUtils.mapPinListFallbackFill,
+            logicalHeight: browsePinHeight,
+          );
+      final BitmapDescriptor listVisitedPin =
+          await MarkerIconUtils.loadMapPinPng(
+            MarkerIconUtils.mapPinListBeenAsset,
+            fallbackFill: MarkerIconUtils.mapPinListFallbackFill,
+            logicalHeight: browsePinHeight,
+          );
+      final BitmapDescriptor listVisitedSelectedPin =
+          await MarkerIconUtils.loadMapPinPng(
+            MarkerIconUtils.mapPinListBeenSelectedAsset,
+            fallbackFill: MarkerIconUtils.mapPinListFallbackFill,
+            logicalHeight: browsePinHeight,
+          );
       final BitmapDescriptor addPin = await MarkerIconUtils.loadMapPinPng(
         MarkerIconUtils.mapPinAddAsset,
         fallbackFill: MarkerIconUtils.mapPinAddFallbackFill,
@@ -2631,13 +2878,39 @@ class SearchScreenState extends State<SearchScreen>
           await MarkerIconUtils.loadEventSelectedMapPin(
             logicalHeight: browsePinHeight,
           );
+      final List<BitmapDescriptor> rsvpPins = await Future.wait(
+        [
+          MarkerIconUtils.mapPinEventGoingAsset,
+          MarkerIconUtils.mapPinEventGoingSelectedAsset,
+          MarkerIconUtils.mapPinEventInterestedAsset,
+          MarkerIconUtils.mapPinEventInterestedSelectedAsset,
+        ].map(
+          (asset) => MarkerIconUtils.loadMapPinPng(
+            asset,
+            fallbackFill: MarkerIconUtils.mapPinEventFallbackFill,
+            logicalHeight: browsePinHeight,
+          ),
+        ),
+      );
       if (mounted) {
         setState(() {
+          _eventGoingIcon = rsvpPins[0];
+          _eventGoingSelectedIcon = rsvpPins[1];
+          _eventInterestedIcon = rsvpPins[2];
+          _eventInterestedSelectedIcon = rsvpPins[3];
           _spotDefaultIcon = normalPin;
           _spotSelectedIcon = normalSelectedPin;
           _spotHighlightedIcon = listPin;
           _spotSelectedHighlightedIcon = listSelectedPin;
           _spotAboveAverageIcon = aboveAveragePin;
+          _spotWantToVisitIcon = wantToVisitPin;
+          _spotWantToVisitSelectedIcon = wantToVisitSelectedPin;
+          _spotVisitedIcon = visitedPin;
+          _spotVisitedSelectedIcon = visitedSelectedPin;
+          _spotListWantToVisitIcon = listWantToVisitPin;
+          _spotListWantToVisitSelectedIcon = listWantToVisitSelectedPin;
+          _spotListVisitedIcon = listVisitedPin;
+          _spotListVisitedSelectedIcon = listVisitedSelectedPin;
           _addSpotPinIcon = addPin;
           _eventIcon = eventPin;
           _eventSelectedIcon = eventSelectedPin;
@@ -2860,6 +3133,35 @@ class SearchScreenState extends State<SearchScreen>
     }
   }
 
+  /// Android system back: dismisses the topmost overlay on the map (filters,
+  /// expanded sheet, selected pin card, list preview, long-press marker).
+  /// Returns false when nothing was open, so the caller can leave the app.
+  bool handleSystemBack() {
+    if (_showFiltersDialog) {
+      _closeFiltersDialog();
+      return true;
+    }
+    if (_isBottomSheetOpen) {
+      _toggleBottomSheet();
+      return true;
+    }
+    if (_selectedSpot != null ||
+        _selectedEventPin != null ||
+        _showListPreview ||
+        _longPressedLocation != null) {
+      setState(() {
+        _selectedSpot = null;
+        _selectedEventPin = null;
+        _showListPreview = false;
+        _longPressedLocation = null;
+        _longPressHandled = false;
+        _markers = _rebuildMarkers();
+      });
+      return true;
+    }
+    return false;
+  }
+
   // Public API to check if spot detail is open
   bool get isSpotDetailOpen => _selectedSpot != null;
 
@@ -2899,6 +3201,9 @@ class SearchScreenState extends State<SearchScreen>
   Timer? _cameraMoveDebounce;
 
   void _onMapCameraMove(CameraPosition position) {
+    if (!mounted) return;
+    _cameraPosition.value = position;
+
     // Persist camera position
     final searchState = Provider.of<SearchStateService>(context, listen: false);
     searchState.saveMapCamera(
@@ -2993,18 +3298,17 @@ class SearchScreenState extends State<SearchScreen>
       }
     }
 
-    // Focus the spot with fluid zoom-in (no zoom-out). On small screens, the
-    // final pixel scroll keeps the marker visible above the detail card.
+    // Focus the spot with zoom-in (no zoom-out). On small screens the spot
+    // lands above the detail card. One update: chained ones cancel on Android.
     if (_mapController != null) {
-      final updates = selectedSpotCameraUpdates(
-        target: LatLng(spot.latitude, spot.longitude),
-        currentZoom: _lastKnownZoom,
-        viewportWidth: viewport.width,
-        viewportHeight: viewport.height,
+      await _mapController!.animateCamera(
+        selectedSpotCameraUpdate(
+          target: LatLng(spot.latitude, spot.longitude),
+          currentZoom: _lastKnownZoom,
+          viewportWidth: viewport.width,
+          viewportHeight: viewport.height,
+        ),
       );
-      for (final update in updates) {
-        await _mapController!.animateCamera(update);
-      }
     }
 
     // Select the spot and refresh markers to show detail card overlay
@@ -3029,16 +3333,12 @@ class SearchScreenState extends State<SearchScreen>
     }
 
     if (focusMap && _mapController != null) {
-      const double desiredZoom = 15.0;
-      final double targetZoom = _lastKnownZoom < desiredZoom
-          ? desiredZoom
-          : _lastKnownZoom;
       await _mapController!.animateCamera(
-        CameraUpdate.newLatLng(LatLng(pin.latitude, pin.longitude)),
+        focusCameraUpdate(
+          target: LatLng(pin.latitude, pin.longitude),
+          currentZoom: _lastKnownZoom,
+        ),
       );
-      if (_lastKnownZoom < targetZoom) {
-        await _mapController!.animateCamera(CameraUpdate.zoomTo(targetZoom));
-      }
     }
 
     if (mounted) {
@@ -3162,9 +3462,7 @@ class SearchScreenState extends State<SearchScreen>
     final authService = Provider.of<AuthService>(context, listen: false);
 
     if (!authService.isAuthenticated) {
-      context.go(
-        '/login?redirectTo=${Uri.encodeComponent(addUri.toString())}',
-      );
+      context.go('/login?redirectTo=${Uri.encodeComponent(addUri.toString())}');
     } else if (!authService.isProfileReady) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -3734,9 +4032,8 @@ class SearchScreenState extends State<SearchScreen>
                             _showListPreview = false;
                           });
                         },
-                        tooltip: AppLocalizations.of(
-                          context,
-                        )!.exploreCloseTooltip,
+                        tooltip: AppLocalizations.of(context)!
+                            .exploreCloseTooltip,
                       ),
                     ],
                   ),
@@ -3834,12 +4131,8 @@ class SearchScreenState extends State<SearchScreen>
                     mapType: _isSatelliteView ? MapType.hybrid : MapType.normal,
                     markers: _markers,
                     myLocationEnabled: true,
-                    myLocationButtonEnabled:
-                        !_isBottomSheetOpen &&
-                        _selectedSpot == null &&
-                        _selectedEventPin == null &&
-                        !_showListPreview &&
-                        !_showFiltersDialog, // Disable location button when expanded, map card is open, list preview is open, or filters dialog is open
+                    // The map has its own locate button; hide the SDK one.
+                    myLocationButtonEnabled: false,
                     zoomControlsEnabled: false,
                     zoomGesturesEnabled:
                         !_isBottomSheetOpen &&
@@ -3873,6 +4166,7 @@ class SearchScreenState extends State<SearchScreen>
                     compassEnabled: false,
                     onMapCreated: (GoogleMapController controller) {
                       _mapController = controller;
+                      _cameraPosition.value = null;
                       _mapCreatedOffScreen = !_mapTabActivatedBeforeMapCreated;
                       _mapTabActivatedBeforeMapCreated = false;
                       _lastKnownZoom = initialCameraPosition.zoom;
@@ -4023,13 +4317,25 @@ class SearchScreenState extends State<SearchScreen>
                     },
                   ),
 
+                  // Remembers where the finger lands so marker taps can be
+                  // resolved to the nearest pin (Android); never consumes.
+                  if (MarkerTapResolver.isNeeded)
+                    Positioned.fill(
+                      child: Listener(
+                        behavior: HitTestBehavior.translucent,
+                        onPointerDown: (PointerDownEvent e) =>
+                            _markerTapResolver.recordPointerDown(
+                              e.localPosition,
+                            ),
+                      ),
+                    ),
+
                   // Map clickable overlay when bottom sheet is expanded
                   if (_isBottomSheetOpen)
                     Positioned.fill(
                       child: PointerInterceptor(
                         child: GestureDetector(
-                          onTap:
-                              _toggleBottomSheet, // Collapse sheet when map is tapped
+                          onTap: _toggleBottomSheet, // Collapse sheet when map is tapped
                           child: Container(color: Colors.transparent),
                         ),
                       ),
@@ -4073,51 +4379,20 @@ class SearchScreenState extends State<SearchScreen>
                               _longPressHandled = true;
 
                               try {
-                                // Get the visible region to calculate the LatLng from screen coordinates
-                                final visibleRegion = await _mapController!
-                                    .getVisibleRegion();
-
-                                // Calculate the center of the visible region
-                                final centerLat =
-                                    (visibleRegion.northeast.latitude +
-                                        visibleRegion.southwest.latitude) /
-                                    2;
-                                final centerLng =
-                                    (visibleRegion.northeast.longitude +
-                                        visibleRegion.southwest.longitude) /
-                                    2;
-
-                                // Get the screen size
+                                // The overlay fills the map, so localPosition is
+                                // map-relative; on web logical px == CSS px,
+                                // which is what getLatLng expects. The plugin
+                                // uses the map's Mercator projection, so this is
+                                // exact anywhere on the map.
+                                final start = _longPressStartPosition!;
+                                final longPressLatLng = await _mapController!
+                                    .getLatLng(
+                                      ScreenCoordinate(
+                                        x: start.dx.round(),
+                                        y: start.dy.round(),
+                                      ),
+                                    );
                                 if (!mounted) return;
-                                final screenSize = MediaQuery.of(context).size;
-
-                                // Calculate the offset from center (in pixels)
-                                final offsetX =
-                                    _longPressStartPosition!.dx -
-                                    screenSize.width / 2;
-                                final offsetY =
-                                    _longPressStartPosition!.dy -
-                                    screenSize.height / 2;
-
-                                // Calculate the lat/lng range of the visible region
-                                final latRange =
-                                    visibleRegion.northeast.latitude -
-                                    visibleRegion.southwest.latitude;
-                                final lngRange =
-                                    visibleRegion.northeast.longitude -
-                                    visibleRegion.southwest.longitude;
-
-                                // Convert pixel offset to lat/lng offset
-                                // Note: Y is inverted (screen Y increases downward, but latitude increases upward)
-                                final latOffset =
-                                    -(offsetY / screenSize.height) * latRange;
-                                final lngOffset =
-                                    (offsetX / screenSize.width) * lngRange;
-
-                                final longPressLatLng = LatLng(
-                                  centerLat + latOffset,
-                                  centerLng + lngOffset,
-                                );
 
                                 // Clear timer and position after marking as handled
                                 _longPressTimer = null;
@@ -4194,9 +4469,8 @@ class SearchScreenState extends State<SearchScreen>
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
-                                  AppLocalizations.of(
-                                    context,
-                                  )!.exploreFindingLocation,
+                                  AppLocalizations.of(context)!
+                                      .exploreFindingLocation,
                                 ),
                               ],
                             ),
@@ -4420,9 +4694,9 @@ class SearchScreenState extends State<SearchScreen>
                                       children: [
                                         Text(
                                           'Add at this location',
-                                          style: Theme.of(
-                                            context,
-                                          ).textTheme.titleMedium,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleMedium,
                                         ),
                                         const SizedBox(height: 12),
                                         Row(
@@ -4438,9 +4712,8 @@ class SearchScreenState extends State<SearchScreen>
                                                 });
                                               },
                                               child: Text(
-                                                AppLocalizations.of(
-                                                  context,
-                                                )!.profileCancel,
+                                                AppLocalizations.of(context)!
+                                                    .profileCancel,
                                               ),
                                             ),
                                             const SizedBox(width: 8),
@@ -4608,9 +4881,9 @@ class SearchScreenState extends State<SearchScreen>
                                 child: Container(
                                   clipBehavior: Clip.hardEdge,
                                   decoration: BoxDecoration(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.surface,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .surface,
                                     borderRadius: const BorderRadius.vertical(
                                       top: Radius.circular(20),
                                     ),
@@ -4645,15 +4918,12 @@ class SearchScreenState extends State<SearchScreen>
                                                   ? l10n.exploreSpotCountShort(
                                                       _exploreSpotCountForHeader(),
                                                     )
-                                                  : l10n
-                                                        .exploreSpotsLoadingLabel,
+                                                  : l10n.exploreSpotsLoadingLabel,
                                               communityLabel: _hasLoadedMapData
-                                                  ? l10n
-                                                        .exploreCommunityCountShort(
-                                                          _exploreCommunityCountForHeader(),
-                                                        )
-                                                  : l10n
-                                                        .exploreCommunityLoadingLabel,
+                                                  ? l10n.exploreCommunityCountShort(
+                                                      _exploreCommunityCountForHeader(),
+                                                    )
+                                                  : l10n.exploreCommunityLoadingLabel,
                                               spotsLoading:
                                                   _isLoadingSpotsForView ||
                                                   !_hasLoadedMapData,
@@ -4721,11 +4991,7 @@ class SearchScreenState extends State<SearchScreen>
                             ? (screenWidth - 1200) / 2 + 16
                             : 16.0;
                         return Positioned(
-                          top:
-                              MediaQuery.of(context).padding.top +
-                              16 +
-                              64 +
-                              8, // Below search bar (16 top padding + 16 margin + ~64 search bar height + 8 spacing)
+                          top: MediaQuery.of(context).padding.top + 16 + 64 + 8, // Below search bar (16 top padding + 16 margin + ~64 search bar height + 8 spacing)
                           right: rightPosition,
                           child: PointerInterceptor(
                             child: InkWell(
@@ -4756,9 +5022,9 @@ class SearchScreenState extends State<SearchScreen>
                               child: Chip(
                                 label: Text(_selectedListName!),
                                 avatar: Icon(Icons.list, size: 18),
-                                backgroundColor: Theme.of(
-                                  context,
-                                ).colorScheme.surface,
+                                backgroundColor: Theme.of(context)
+                                    .colorScheme
+                                    .surface,
                                 elevation: 2,
                                 onDeleted: () {
                                   _clearSpotListSelection();
@@ -4778,6 +5044,41 @@ class SearchScreenState extends State<SearchScreen>
                       },
                     ),
 
+                  // Reset Orientation Button - only on native apps, where the
+                  // map can be turned and tilted
+                  if (!kIsWeb &&
+                      !_isBottomSheetOpen &&
+                      _selectedSpot == null &&
+                      _selectedEventPin == null &&
+                      !_showListPreview)
+                    Builder(
+                      builder: (context) {
+                        final screenWidth = MediaQuery.of(context).size.width;
+                        final rightPosition = screenWidth > 1200
+                            ? (screenWidth - 1200) / 2 + 16
+                            : 16.0;
+                        // Above the refresh button, or on short screens left
+                        // of the map/satellite button
+                        final twoColumns = useTwoMapButtonColumns(context);
+                        return Positioned(
+                          right:
+                              rightPosition +
+                              (twoColumns ? mapButtonColumnOffset : 0),
+                          bottom:
+                              _collapsedBottomSheetHeight(
+                                MediaQuery.sizeOf(context).height,
+                              ) +
+                              (twoColumns ? 80 : 208),
+                          child: MapOrientationResetFab(
+                            camera: _cameraPosition,
+                            onReset: (update) =>
+                                _mapController?.animateCamera(update),
+                            heroTag: 'resetOrientationFab',
+                          ),
+                        );
+                      },
+                    ),
+
                   // Refresh Spots Button - Floating Action Button
                   if (!_isBottomSheetOpen &&
                       _selectedSpot == null &&
@@ -4789,13 +5090,18 @@ class SearchScreenState extends State<SearchScreen>
                         final rightPosition = screenWidth > 1200
                             ? (screenWidth - 1200) / 2 + 16
                             : 16.0;
+                        // Above the map/satellite button, or on short screens
+                        // left of the location button
+                        final twoColumns = useTwoMapButtonColumns(context);
                         return Positioned(
-                          right: rightPosition,
+                          right:
+                              rightPosition +
+                              (twoColumns ? mapButtonColumnOffset : 0),
                           bottom:
                               _collapsedBottomSheetHeight(
                                 MediaQuery.sizeOf(context).height,
                               ) +
-                              144, // Position above map/satellite button
+                              (twoColumns ? 16 : 144),
                           child: PointerInterceptor(
                             child: FloatingActionButton(
                               onPressed: _isLoadingMapData
@@ -4805,9 +5111,8 @@ class SearchScreenState extends State<SearchScreen>
                                     },
                               heroTag: 'refreshSpotsFab',
                               mini: true,
-                              tooltip: AppLocalizations.of(
-                                context,
-                              )!.exploreRefreshMapTooltip,
+                              tooltip: AppLocalizations.of(context)!
+                                  .exploreRefreshMapTooltip,
                               child: _isLoadingMapData
                                   ? const SizedBox(
                                       width: 20,
@@ -4861,12 +5166,10 @@ class SearchScreenState extends State<SearchScreen>
                               heroTag: 'mapTypeToggleFab',
                               mini: true,
                               tooltip: _isSatelliteView
-                                  ? AppLocalizations.of(
-                                      context,
-                                    )!.exploreSwitchToMap
-                                  : AppLocalizations.of(
-                                      context,
-                                    )!.exploreSwitchToSatellite,
+                                  ? AppLocalizations.of(context)!
+                                        .exploreSwitchToMap
+                                  : AppLocalizations.of(context)!
+                                        .exploreSwitchToSatellite,
                               child: ReliableIcon(
                                 icon: _isSatelliteView
                                     ? Icons.map
@@ -4902,12 +5205,10 @@ class SearchScreenState extends State<SearchScreen>
                               heroTag: 'currentLocationFab',
                               mini: true,
                               tooltip: _isLocationPermissionDenied
-                                  ? AppLocalizations.of(
-                                      context,
-                                    )!.exploreLocationPermissionDenied
-                                  : AppLocalizations.of(
-                                      context,
-                                    )!.exploreCenterOnMyLocation,
+                                  ? AppLocalizations.of(context)!
+                                        .exploreLocationPermissionDenied
+                                  : AppLocalizations.of(context)!
+                                        .exploreCenterOnMyLocation,
                               child: _isGettingLocation
                                   ? const SizedBox(
                                       width: 20,
@@ -4948,9 +5249,9 @@ class SearchScreenState extends State<SearchScreen>
                               children: [
                                 Container(
                                   decoration: BoxDecoration(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.surface,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .surface,
                                     borderRadius: BorderRadius.circular(12),
                                     boxShadow: [
                                       BoxShadow(
@@ -4978,9 +5279,8 @@ class SearchScreenState extends State<SearchScreen>
                                       controller: _searchController,
                                       focusNode: _searchFocusNode,
                                       decoration: InputDecoration(
-                                        hintText: AppLocalizations.of(
-                                          context,
-                                        )!.exploreSearchHint,
+                                        hintText: AppLocalizations.of(context)!
+                                            .exploreSearchHint,
                                         prefixIcon: const Padding(
                                           padding: EdgeInsets.only(left: 6),
                                           child: Icon(Icons.search),
@@ -5003,9 +5303,9 @@ class SearchScreenState extends State<SearchScreen>
                                                         AlwaysStoppedAnimation<
                                                           Color
                                                         >(
-                                                          Theme.of(
-                                                            context,
-                                                          ).colorScheme.primary,
+                                                          Theme.of(context)
+                                                              .colorScheme
+                                                              .primary,
                                                         ),
                                                   ),
                                                 ),
@@ -5169,9 +5469,9 @@ class SearchScreenState extends State<SearchScreen>
                             children: [
                               Text(
                                 l10n.exploreFiltersDialogTitle,
-                                style: Theme.of(
-                                  context,
-                                ).textTheme.headlineSmall,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineSmall,
                               ),
                               IconButton(
                                 onPressed: _closeFiltersDialog,

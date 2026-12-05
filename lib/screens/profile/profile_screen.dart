@@ -1,15 +1,17 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:parkour_spot/utils/browser_location.dart';
+
 import '../../services/auth_service.dart';
 import '../../services/admin_events_service.dart';
 import '../../services/event_report_service.dart';
 import '../../services/spot_report_service.dart';
 import '../../services/spot_service.dart';
 import '../../services/url_service.dart';
+import '../../utils/external_launch.dart';
 import '../../services/user_notification_service.dart';
 import '../../services/mobile_detection_service.dart';
 import '../../widgets/about_site_button.dart';
@@ -143,9 +145,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                       Icon(
                         Icons.person_outline,
                         size: 48,
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.primary.withValues(alpha: 0.6),
+                        color: Theme.of(context).colorScheme.primary
+                            .withValues(alpha: 0.6),
                       ),
                       const SizedBox(height: 16),
                       Text(
@@ -158,9 +159,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                         l10n.profileSignInSubtitle,
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.onSurface.withValues(alpha: 0.7),
+                          color: Theme.of(context).colorScheme.onSurface
+                              .withValues(alpha: 0.7),
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -184,9 +184,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                         children: [
                           Expanded(
                             child: Divider(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.outline.withValues(alpha: 0.3),
+                              color: Theme.of(context).colorScheme.outline
+                                  .withValues(alpha: 0.3),
                             ),
                           ),
                           Padding(
@@ -204,9 +203,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                           ),
                           Expanded(
                             child: Divider(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.outline.withValues(alpha: 0.3),
+                              color: Theme.of(context).colorScheme.outline
+                                  .withValues(alpha: 0.3),
                             ),
                           ),
                         ],
@@ -284,9 +282,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                               CircleAvatar(
                                 key: ValueKey(user?.photoURL ?? 'no-photo'),
                                 radius: 36,
-                                backgroundColor: Theme.of(
-                                  context,
-                                ).colorScheme.primary,
+                                backgroundColor: Theme.of(context)
+                                    .colorScheme
+                                    .primary,
                                 backgroundImage:
                                     user != null &&
                                         user.photoURL != null &&
@@ -318,9 +316,9 @@ class _ProfileScreenState extends State<ProfileScreen>
                                           l10n.profileDefaultDisplayName,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: Theme.of(
-                                        context,
-                                      ).textTheme.titleMedium,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium,
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
@@ -344,9 +342,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                               Icon(
                                 Icons.arrow_forward_ios,
                                 size: 16,
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurface.withValues(alpha: 0.5),
+                                color: Theme.of(context).colorScheme.onSurface
+                                    .withValues(alpha: 0.5),
                               ),
                             ],
                           ),
@@ -355,9 +352,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                       const SizedBox(height: 8),
                       Divider(
                         height: 1,
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.outlineVariant.withValues(alpha: 0.5),
+                        color: Theme.of(context).colorScheme.outlineVariant
+                            .withValues(alpha: 0.5),
                       ),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -455,23 +451,27 @@ class _ProfileScreenState extends State<ProfileScreen>
                                               context,
                                               listen: false,
                                             ).watchDuplicatePendingChangesCount(),
-                                            builder:
-                                                (context, spotDupSnapshot) {
+                                            builder: (context, spotDupSnapshot) {
                                               final spotDup =
                                                   spotDupSnapshot.data ?? 0;
                                               return StreamBuilder<int>(
-                                                initialData: Provider.of<
-                                                    AdminEventsService>(
-                                                  context,
-                                                  listen: false,
-                                                ).duplicatePendingChangesCount,
-                                                stream: Provider.of<
-                                                    AdminEventsService>(
-                                                  context,
-                                                  listen: false,
-                                                ).watchDuplicatePendingChangesCount(),
-                                                builder:
-                                                    (context, eventDupSnapshot) {
+                                                initialData:
+                                                    Provider.of<
+                                                          AdminEventsService
+                                                        >(
+                                                          context,
+                                                          listen: false,
+                                                        )
+                                                        .duplicatePendingChangesCount,
+                                                stream:
+                                                    Provider.of<
+                                                          AdminEventsService
+                                                        >(
+                                                          context,
+                                                          listen: false,
+                                                        )
+                                                        .watchDuplicatePendingChangesCount(),
+                                                builder: (context, eventDupSnapshot) {
                                                   final totalNew =
                                                       spotNew +
                                                       eventReportNew +
@@ -482,10 +482,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                                                   return _buildActionTile(
                                                     context,
                                                     Icons.shield,
-                                                    l10n
-                                                        .profileModeratorToolsTitle,
-                                                    l10n
-                                                        .profileModeratorToolsSubtitle,
+                                                    l10n.profileModeratorToolsTitle,
+                                                    l10n.profileModeratorToolsSubtitle,
                                                     () {
                                                       // Use go (not push) so Explore/SearchScreen dispose and
                                                       // release Firestore listeners before moderator flows.
@@ -619,6 +617,19 @@ class _ProfileScreenState extends State<ProfileScreen>
           url: 'https://github.com/wardweistra/Parkour.Spot/issues',
           label: l10n.profileReportIssue,
         ),
+        const SizedBox(height: 4),
+        TextButton.icon(
+          onPressed: () =>
+              launchExternalUri(context, Uri.parse(UrlService.aboutPrivacyUrl)),
+          icon: const Icon(Icons.privacy_tip_outlined, size: 20),
+          label: Text(l10n.legalPrivacyPolicy),
+        ),
+        TextButton.icon(
+          onPressed: () =>
+              launchExternalUri(context, Uri.parse(UrlService.aboutTermsUrl)),
+          icon: const Icon(Icons.gavel_outlined, size: 20),
+          label: Text(l10n.legalTermsOfUse),
+        ),
       ],
     );
   }
@@ -626,9 +637,8 @@ class _ProfileScreenState extends State<ProfileScreen>
   Widget _buildAboutSection(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
-    final textStyle = Theme.of(context).textTheme.bodyLarge?.copyWith(
-      color: scheme.onSurfaceVariant,
-    );
+    final textStyle = Theme.of(context).textTheme.bodyLarge
+        ?.copyWith(color: scheme.onSurfaceVariant);
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -841,9 +851,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                       Text(
                         l10n.profileInstallBannerSubtitle,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.onSurface.withValues(alpha: 0.7),
+                          color: Theme.of(context).colorScheme.onSurface
+                              .withValues(alpha: 0.7),
                         ),
                       ),
                     ],
@@ -852,9 +861,8 @@ class _ProfileScreenState extends State<ProfileScreen>
                 Icon(
                   Icons.arrow_forward_ios,
                   size: 16,
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withValues(alpha: 0.5),
+                  color: Theme.of(context).colorScheme.onSurface
+                      .withValues(alpha: 0.5),
                 ),
               ],
             ),

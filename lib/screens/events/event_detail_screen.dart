@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import '../../config/app_config.dart';
 import '../../constants/spot_detail_ui.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/entity_not_found_view.dart';
 import '../../models/parkour_event.dart';
 import '../../models/spot.dart';
 import '../../models/spot_list.dart';
@@ -58,10 +59,13 @@ import '../../widgets/event_duplicate_changes_dialog.dart';
 import '../../widgets/moderator_action_fields.dart';
 import '../../services/url_service.dart';
 import '../../widgets/detail_duplicate_relationship.dart';
+import '../../utils/parkour_score_links.dart';
+import '../../widgets/parkour_score_card.dart';
 import '../../widgets/detail_external_link_tile.dart';
 import '../../widgets/spot_detail_quick_action_chip.dart';
 import '../../widgets/resized_spot_image.dart';
 import '../../utils/web_meta_utils.dart';
+import '../../widgets/system_back_handler.dart';
 
 /// Event detail page; loads the document from Firestore by [eventId].
 class EventDetailScreen extends StatefulWidget {
@@ -467,9 +471,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     onTap: _shareEvent,
                     child: SpotDetailQuickActionChip(
                       icon: Icons.share_outlined,
-                      iconColor: Theme.of(
-                        context,
-                      ).colorScheme.onSurface.withValues(alpha: 0.75),
+                      iconColor: Theme.of(context).colorScheme.onSurface
+                          .withValues(alpha: 0.75),
                       label: l10n.spotDetailQuickActionShare,
                     ),
                   ),
@@ -852,6 +855,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           builder: (c) => EventDuplicateTransferDialog(
             duplicateEvent: event,
             originalTitle: origEvent.title,
+            originalEvent: origEvent,
           ),
         );
         if (transferResult == null || !context.mounted) return;
@@ -871,6 +875,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           overwriteLocation: transferResult.overwriteLocation,
           overwriteSchedule: transferResult.overwriteSchedule,
           overwriteWebsite: transferResult.overwriteWebsite,
+          transferParkourScoreIds: transferResult.transferParkourScoreIds,
           userId: userId,
           userName: userName,
           reportId: transferResult.reportId,
@@ -934,6 +939,10 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return SystemBackHandler(onBack: _goBack, child: _buildPage(context));
+  }
+
+  Widget _buildPage(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
 
     if (_loading) {
@@ -969,23 +978,11 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     final event = _event;
     if (event == null) {
       return Scaffold(
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.event_busy_outlined, size: 64),
-              const SizedBox(height: 16),
-              Text(
-                l10n.eventDetailRouteNotFound,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: () => context.go('/explore'),
-                child: Text(l10n.eventDetailRouteGoToExplore),
-              ),
-            ],
-          ),
+        body: EntityNotFoundView(
+          title: l10n.eventDetailRouteNotFound,
+          primaryActionLabel: l10n.eventDetailRouteGoToExplore,
+          onPrimaryAction: () => context.go('/explore'),
+          shrine: NotFoundShrine.event4tlom(l10n),
         ),
       );
     }
@@ -1061,9 +1058,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                             Expanded(
                               child: SelectableText(
                                 event.title,
-                                style: Theme.of(
-                                  context,
-                                ).textTheme.headlineMedium,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineMedium,
                               ),
                             ),
                           ],
@@ -1121,9 +1118,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                   .withValues(alpha: 0.5),
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.error.withValues(alpha: 0.6),
+                                color: Theme.of(context).colorScheme.error
+                                    .withValues(alpha: 0.6),
                                 width: 1,
                               ),
                             ),
@@ -1142,9 +1138,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                         .textTheme
                                         .bodyMedium
                                         ?.copyWith(
-                                          color: Theme.of(
-                                            context,
-                                          ).colorScheme.onErrorContainer,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onErrorContainer,
                                         ),
                                   ),
                                 ),
@@ -1196,9 +1192,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   Widget _detailSectionHeading(BuildContext context, String label) {
     return Text(
       label,
-      style: Theme.of(
-        context,
-      ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+      style: Theme.of(context).textTheme.titleSmall
+          ?.copyWith(fontWeight: FontWeight.w600),
     );
   }
 
@@ -1207,8 +1202,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     ParkourEvent event,
     AppLocalizations l10n,
   ) {
+    final hasParkourScore = parkourScoreIdsOf(event).isNotEmpty;
     final websiteUrl = event.websiteUrl?.trim();
-    final hasWebsite = websiteUrl != null && websiteUrl.isNotEmpty;
+    final hasWebsite = showsEventWebsiteLink(event);
     final hasDescription = event.description?.trim().isNotEmpty == true;
     final hasLocation = event.latitude != null && event.longitude != null;
     final hasAddress = event.address?.trim().isNotEmpty == true;
@@ -1218,7 +1214,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         hasLinkedSpots || hasLinkedSpotLists || hasLocation || hasAddress;
 
     final hostLabel = hasWebsite
-        ? UrlService.displayHttpUrlHost(websiteUrl)
+        ? UrlService.displayHttpUrlHost(websiteUrl!)
         : null;
 
     final widgets = <Widget>[
@@ -1248,15 +1244,26 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       ]);
     }
 
-    if (hasWebsite) {
+    if (hasParkourScore) {
       widgets.addAll([
         SizedBox(
           height: hasDescription
               ? SpotDetailUi.detailSubsectionGap
               : SpotDetailUi.detailSectionGap,
         ),
+        ParkourScoreCard(event: event),
+      ]);
+    }
+
+    if (hasWebsite) {
+      widgets.addAll([
+        SizedBox(
+          height: hasDescription || hasParkourScore
+              ? SpotDetailUi.detailSubsectionGap
+              : SpotDetailUi.detailSectionGap,
+        ),
         DetailExternalLinkTile(
-          url: websiteUrl,
+          url: websiteUrl!,
           caption: l10n.detailExternalLinkCaption,
           openSemanticsLabel: l10n.detailExternalLinkOpenSemantics(hostLabel!),
         ),
@@ -1366,10 +1373,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
             onTap: () => _copyAddressToClipboard(event.address!.trim()),
             child: SelectableText(
               event.address!.trim(),
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                color: colors.onSurface,
-                height: 1.4,
-              ),
+              style: Theme.of(context).textTheme.bodyLarge
+                  ?.copyWith(color: colors.onSurface, height: 1.4),
             ),
           ),
         ),
@@ -1950,6 +1955,7 @@ class _SuggestEventPhotoDialogState extends State<_SuggestEventPhotoDialog> {
       _error = null;
     });
     await yieldToUi();
+    if (!mounted) return;
 
     try {
       final eventService = context.read<EventReportService>();
@@ -3939,9 +3945,8 @@ class _LinkedSpotListsSectionState extends State<_LinkedSpotListsSection> {
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text(
               widget.emptyLabel,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: colors.onSurface.withValues(alpha: 0.65),
-              ),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: colors.onSurface.withValues(alpha: 0.65)),
             ),
           );
         }
@@ -4016,9 +4021,8 @@ class _EventSpotListCard extends StatelessWidget {
                   children: [
                     Text(
                       list.name,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: Theme.of(context).textTheme.titleSmall
+                          ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -4181,9 +4185,8 @@ class _LinkedSpotsSectionState extends State<_LinkedSpotsSection> {
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text(
               widget.emptyLabel,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: colors.onSurface.withValues(alpha: 0.65),
-              ),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: colors.onSurface.withValues(alpha: 0.65)),
             ),
           );
         }
@@ -4296,9 +4299,8 @@ class _EventLinkedSpotCard extends StatelessWidget {
                   children: [
                     Text(
                       spot.name,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: Theme.of(context).textTheme.titleSmall
+                          ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                     if (locationLine != null) ...[
                       const SizedBox(height: 4),

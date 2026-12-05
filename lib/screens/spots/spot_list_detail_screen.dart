@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/gestures.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
+
 import '../../models/spot_list.dart';
 import '../../models/spot.dart';
 import '../../services/spot_list_service.dart';
@@ -24,6 +25,7 @@ import '../../services/user_profile_service.dart';
 import '../../services/admin_events_service.dart';
 import '../../constants/spot_detail_ui.dart';
 import '../../widgets/page_scaffold.dart';
+import '../../widgets/entity_not_found_view.dart';
 import '../../widgets/spot_detail_quick_action_chip.dart';
 import '../../widgets/spot_list_save_button.dart';
 import '../../widgets/spot_list_access_sheet.dart';
@@ -32,7 +34,9 @@ import '../../widgets/linked_upcoming_event_panel.dart';
 import '../../widgets/detail_external_link_tile.dart';
 import '../../widgets/explore_entity_picker/explore_entity_picker_config.dart';
 import '../../widgets/explore_entity_picker/explore_entity_picker_screen.dart';
+
 import 'package:flutter/services.dart';
+
 import '../../models/spot_list_edit_draft.dart';
 import 'spot_list_detail_edit_body.dart';
 import '../../l10n/app_localizations.dart';
@@ -62,6 +66,10 @@ class _SpotListDetailScreenState extends State<SpotListDetailScreen> {
   GoogleMapController? _mapController;
   BitmapDescriptor? _spotHighlightedIcon;
   BitmapDescriptor? _spotSelectedHighlightedIcon;
+  BitmapDescriptor? _spotWantToVisitIcon;
+  BitmapDescriptor? _spotWantToVisitSelectedIcon;
+  BitmapDescriptor? _spotVisitedIcon;
+  BitmapDescriptor? _spotVisitedSelectedIcon;
   Spot? _selectedSpot; // Currently selected/highlighted spot
   final ScrollController _scrollController = ScrollController();
   String? _creatorName;
@@ -105,10 +113,37 @@ class _SpotListDetailScreenState extends State<SpotListDetailScreen> {
             fallbackFill: MarkerIconUtils.mapPinListFallbackFill,
             logicalHeight: h,
           );
+      final BitmapDescriptor wantToVisitPin =
+          await MarkerIconUtils.loadMapPinPng(
+            MarkerIconUtils.mapPinListWantToVisitAsset,
+            fallbackFill: MarkerIconUtils.mapPinListFallbackFill,
+            logicalHeight: h,
+          );
+      final BitmapDescriptor wantToVisitSelectedPin =
+          await MarkerIconUtils.loadMapPinPng(
+            MarkerIconUtils.mapPinListWantToVisitSelectedAsset,
+            fallbackFill: MarkerIconUtils.mapPinListFallbackFill,
+            logicalHeight: h,
+          );
+      final BitmapDescriptor visitedPin = await MarkerIconUtils.loadMapPinPng(
+        MarkerIconUtils.mapPinListBeenAsset,
+        fallbackFill: MarkerIconUtils.mapPinListFallbackFill,
+        logicalHeight: h,
+      );
+      final BitmapDescriptor visitedSelectedPin =
+          await MarkerIconUtils.loadMapPinPng(
+            MarkerIconUtils.mapPinListBeenSelectedAsset,
+            fallbackFill: MarkerIconUtils.mapPinListFallbackFill,
+            logicalHeight: h,
+          );
       if (mounted) {
         setState(() {
           _spotHighlightedIcon = listPin;
           _spotSelectedHighlightedIcon = listSelectedPin;
+          _spotWantToVisitIcon = wantToVisitPin;
+          _spotWantToVisitSelectedIcon = wantToVisitSelectedPin;
+          _spotVisitedIcon = visitedPin;
+          _spotVisitedSelectedIcon = visitedSelectedPin;
         });
       }
     } catch (_) {
@@ -127,11 +162,13 @@ class _SpotListDetailScreenState extends State<SpotListDetailScreen> {
       listen: false,
     );
     final list = await spotListService.getSpotListById(widget.listId);
+    if (!mounted) return;
 
     if (list == null) {
+      // Keep `_list` null so the memorial not-found body can render.
       setState(() {
         _isLoading = false;
-        _error = _l10n.spotListDetailListNotFoundOrNotAccessible;
+        _error = null;
       });
       return;
     }
@@ -344,26 +381,23 @@ class _SpotListDetailScreenState extends State<SpotListDetailScreen> {
             Icon(
               Icons.location_off,
               size: 64,
-              color: Theme.of(
-                context,
-              ).colorScheme.onSurface.withValues(alpha: 0.3),
+              color: Theme.of(context).colorScheme.onSurface
+                  .withValues(alpha: 0.3),
             ),
             const SizedBox(height: 16),
             Text(
               _l10n.spotListDetailNoSpotsInThisList,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: Theme.of(
-                  context,
-                ).colorScheme.onSurface.withValues(alpha: 0.6),
+                color: Theme.of(context).colorScheme.onSurface
+                    .withValues(alpha: 0.6),
               ),
             ),
             const SizedBox(height: 8),
             Text(
               _l10n.publicProfileAddSpotsFromSpotDetailPages,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(
-                  context,
-                ).colorScheme.onSurface.withValues(alpha: 0.5),
+                color: Theme.of(context).colorScheme.onSurface
+                    .withValues(alpha: 0.5),
               ),
             ),
           ],
@@ -655,7 +689,10 @@ class _SpotListDetailScreenState extends State<SpotListDetailScreen> {
     }
 
     setState(() => _isUpdatingFeatured = true);
-    final spotListService = Provider.of<SpotListService>(context, listen: false);
+    final spotListService = Provider.of<SpotListService>(
+      context,
+      listen: false,
+    );
     final ok = await spotListService.setSpotListFeatured(
       list.id!,
       featured: makeFeatured,
@@ -853,15 +890,47 @@ class _SpotListDetailScreenState extends State<SpotListDetailScreen> {
     return calculateBoundsForSpots(_mapSpots);
   }
 
-  Set<Marker> _buildMarkers() {
+  /// List pin for [spot], swapped for the been / want-to-visit list variant
+  /// when the signed-in user tracks it (visited wins, matching Explore).
+  BitmapDescriptor _listSpotMarkerIcon({
+    required Spot spot,
+    required bool isSelected,
+    required Set<String> visitedIds,
+    required Set<String> wantToVisitIds,
+  }) {
+    final String? id = spot.id;
+    if (id != null && visitedIds.contains(id)) {
+      final icon = isSelected ? _spotVisitedSelectedIcon : _spotVisitedIcon;
+      if (icon != null) return icon;
+    } else if (id != null && wantToVisitIds.contains(id)) {
+      final icon = isSelected
+          ? _spotWantToVisitSelectedIcon
+          : _spotWantToVisitIcon;
+      if (icon != null) return icon;
+    }
+    return (isSelected ? _spotSelectedHighlightedIcon : _spotHighlightedIcon) ??
+        BitmapDescriptor.defaultMarker;
+  }
+
+  Set<Marker> _buildMarkers(AuthService authService) {
+    final profile = authService.isAuthenticated
+        ? authService.userProfile
+        : null;
+    final Set<String> visitedIds = (profile?.visited ?? const <String>[])
+        .toSet();
+    final Set<String> wantToVisitIds =
+        (profile?.wantToVisit ?? const <String>[]).toSet();
     return MarkerIconUtils.sortSpotsForMapDrawOrder(_mapSpots).map((spot) {
       final bool isSelected = _selectedSpot?.id != null
           ? _selectedSpot!.id == spot.id
           : _selectedSpot?.name == spot.name;
 
-      final BitmapDescriptor icon = isSelected
-          ? (_spotSelectedHighlightedIcon ?? BitmapDescriptor.defaultMarker)
-          : (_spotHighlightedIcon ?? BitmapDescriptor.defaultMarker);
+      final BitmapDescriptor icon = _listSpotMarkerIcon(
+        spot: spot,
+        isSelected: isSelected,
+        visitedIds: visitedIds,
+        wantToVisitIds: wantToVisitIds,
+      );
 
       return Marker(
         markerId: MarkerId(spot.id ?? spot.name),
@@ -975,7 +1044,7 @@ class _SpotListDetailScreenState extends State<SpotListDetailScreen> {
               key: ValueKey(_mapMembershipKey),
               initialCameraPosition: initialCameraPosition,
               mapType: _isSatelliteView ? MapType.hybrid : MapType.normal,
-              markers: _buildMarkers(),
+              markers: _buildMarkers(context.watch<AuthService>()),
               onMapCreated: (GoogleMapController controller) {
                 _mapController = controller;
                 // Fit bounds after map is created
@@ -1122,9 +1191,7 @@ class _SpotListDetailScreenState extends State<SpotListDetailScreen> {
                         ),
                         onTap: _isUpdatingFeatured ? null : _toggleFeatured,
                         child: SpotDetailQuickActionChip(
-                          icon: isFeatured
-                              ? Icons.star
-                              : Icons.star_outline,
+                          icon: isFeatured ? Icons.star : Icons.star_outline,
                           iconColor: Theme.of(context).colorScheme.primary,
                           label: actionLabel,
                           showSpinner: _isUpdatingFeatured,
@@ -1243,9 +1310,8 @@ class _SpotListDetailScreenState extends State<SpotListDetailScreen> {
                 },
                 child: SpotDetailQuickActionChip(
                   icon: Icons.edit_outlined,
-                  iconColor: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withValues(alpha: 0.75),
+                  iconColor: Theme.of(context).colorScheme.onSurface
+                      .withValues(alpha: 0.75),
                   label: _l10n.spotDetailQuickActionEdit,
                 ),
               ),
@@ -1273,9 +1339,8 @@ class _SpotListDetailScreenState extends State<SpotListDetailScreen> {
                     onTap: _copyListToClipboard,
                     child: SpotDetailQuickActionChip(
                       icon: Icons.share_outlined,
-                      iconColor: Theme.of(
-                        context,
-                      ).colorScheme.onSurface.withValues(alpha: 0.75),
+                      iconColor: Theme.of(context).colorScheme.onSurface
+                          .withValues(alpha: 0.75),
                       label: _l10n.spotDetailQuickActionShare,
                     ),
                   ),
@@ -1373,7 +1438,11 @@ class _SpotListDetailScreenState extends State<SpotListDetailScreen> {
         title: _l10n.spotListDetailPageTitle,
         onBack: _handleBack,
         scrollable: false,
-        body: Center(child: Text(_l10n.spotListDetailListNotFound)),
+        body: EntityNotFoundView(
+          title: _l10n.spotListDetailListNotFoundOrNotAccessible,
+          primaryActionLabel: _l10n.spotDetailRouteGoToExplore,
+          onPrimaryAction: _handleBack,
+        ),
       );
     }
 
@@ -1406,6 +1475,7 @@ class _SpotListDetailScreenState extends State<SpotListDetailScreen> {
       child: PageScaffold(
         title: _isEditing ? editingTitle : _list!.name,
         onBack: _handleBack,
+        handleSystemBack: !_isEditing,
         scrollable: false,
         actions: _isEditing
             ? [

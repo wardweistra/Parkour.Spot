@@ -1,9 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' as gmaps;
 import 'package:provider/provider.dart';
 import 'package:sealed_countries/sealed_countries.dart';
+
+import '../utils/app_link_paths.dart';
 import '../utils/browser_location.dart';
 import '../screens/splash_screen.dart';
 import '../screens/explore_screen.dart';
@@ -20,6 +22,7 @@ import '../screens/admin/event_data_screen.dart';
 import '../screens/admin/outgoing_links_screen.dart';
 import '../screens/admin/event_sync_sources_screen.dart';
 import '../screens/admin/admin_push_subscriptions_screen.dart';
+import '../screens/admin/email_campaigns_screen.dart';
 import '../screens/admin/user_activity_metrics_screen.dart';
 import '../screens/admin/audit_log_viewer_screen.dart';
 import '../screens/admin/duplicate_images_screen.dart';
@@ -28,6 +31,7 @@ import '../screens/admin/duplicate_spots_screen.dart';
 import '../screens/admin/duplicate_spots_results_screen.dart';
 import '../screens/admin/duplicate_spots_pair_review_screen.dart';
 import '../screens/admin/device_detection_screen.dart';
+import '../screens/admin/firebase_connectivity_screen.dart';
 import '../screens/debug/support_debug_screen.dart';
 import '../screens/admin/api_clients_screen.dart';
 import '../screens/moderator/moderator_tools_screen.dart';
@@ -40,6 +44,7 @@ import '../screens/events/add_event_report_screen.dart';
 import '../screens/spots/spot_detail_screen.dart';
 import '../screens/events/event_detail_screen.dart';
 import '../l10n/app_localizations.dart';
+import '../widgets/entity_not_found_view.dart';
 import '../screens/spots/add_spot_screen.dart';
 import '../screens/spots/edit_spot_screen.dart';
 import '../screens/spots/spot_list_detail_screen.dart';
@@ -52,6 +57,7 @@ import '../screens/profile/account_settings_screen.dart';
 import '../screens/profile/notifications_screen.dart';
 import '../screens/profile/spot_lists_hub_screen.dart';
 import '../screens/profile/public_profile_screen.dart';
+import '../screens/profile/year_review_screen.dart';
 import '../models/spot.dart';
 import '../services/spot_service.dart';
 import '../services/auth_service.dart';
@@ -224,6 +230,14 @@ class AppRouter {
       initialLocation: '/',
       observers: [_titleObserver, _gaObserver],
       redirect: (context, state) {
+        // Native: App Links deliver every parkour.spot URL, including ones the
+        // app has no screen for (auth email actions, API, calendar feeds).
+        // main.dart opens those in a web view; keep the router on Explore
+        // instead of showing "Page not found" behind it.
+        if (!kIsWeb && isNonAppLinkPath(state.uri.path)) {
+          return '/explore';
+        }
+
         // If we're already on a spot detail page, don't redirect
         if (_isSpotUrl(state.matchedLocation)) {
           return null;
@@ -445,6 +459,21 @@ class AppRouter {
             return SpotListDetailScreen(listId: listId);
           },
         ),
+        // Yearly review: /year/2026/@noor (or a uid). Declared before the
+        // three-segment /:countryCode/:city/:spotId route it would match.
+        GoRoute(
+          path: '/year/:year/:userIdOrUsername',
+          redirect: (context, state) {
+            final year = int.tryParse(state.pathParameters['year']!);
+            return year == null || year < 2025 ? '/explore' : null;
+          },
+          builder: (context, state) => YearReviewScreen(
+            year: int.parse(state.pathParameters['year']!),
+            userIdOrUsername: state.pathParameters['userIdOrUsername']!,
+            // ?share (from the yearly email) leads with the share buttons.
+            shareFirst: state.uri.queryParameters.containsKey('share'),
+          ),
+        ),
         GoRoute(
           path: '/user/:userIdOrUsername',
           builder: (context, state) {
@@ -537,6 +566,10 @@ class AppRouter {
           builder: (context, state) => const AdminPushSubscriptionsScreen(),
         ),
         GoRoute(
+          path: '/admin/email-campaigns',
+          builder: (context, state) => const EmailCampaignsScreen(),
+        ),
+        GoRoute(
           path: '/admin/user-activity-metrics',
           builder: (context, state) => const UserActivityMetricsScreen(),
         ),
@@ -555,6 +588,10 @@ class AppRouter {
         GoRoute(
           path: '/admin/device-detection',
           builder: (context, state) => const DeviceDetectionScreen(),
+        ),
+        GoRoute(
+          path: '/admin/firebase-connectivity',
+          builder: (context, state) => const FirebaseConnectivityScreen(),
         ),
         GoRoute(
           path: '/admin/api-clients',
@@ -919,24 +956,10 @@ class _SpotDetailRouteState extends State<SpotDetailRoute> {
             if (!snapshot.hasData || snapshot.data == null) {
               final l10n = AppLocalizations.of(context)!;
               return Scaffold(
-                body: Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(
-                        Icons.location_off,
-                        size: 64,
-                        color: Colors.grey,
-                      ),
-                      const SizedBox(height: 16),
-                      Text(l10n.spotDetailRouteNotFound),
-                      const SizedBox(height: 24),
-                      ElevatedButton(
-                        onPressed: () => context.go('/explore'),
-                        child: Text(l10n.spotDetailRouteGoToExplore),
-                      ),
-                    ],
-                  ),
+                body: EntityNotFoundView(
+                  title: l10n.spotDetailRouteNotFound,
+                  primaryActionLabel: l10n.spotDetailRouteGoToExplore,
+                  onPrimaryAction: () => context.go('/explore'),
                 ),
               );
             }
@@ -1062,25 +1085,12 @@ class _EditSpotRouteContentState extends State<_EditSpotRouteContent> {
             }
 
             if (!snapshot.hasData || snapshot.data == null) {
+              final l10n = AppLocalizations.of(context)!;
               return Scaffold(
-                body: Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(
-                        Icons.location_off,
-                        size: 64,
-                        color: Colors.grey,
-                      ),
-                      const SizedBox(height: 16),
-                      const Text('Spot not found'),
-                      const SizedBox(height: 24),
-                      ElevatedButton(
-                        onPressed: () => context.go('/explore'),
-                        child: const Text('Go to Explore'),
-                      ),
-                    ],
-                  ),
+                body: EntityNotFoundView(
+                  title: l10n.spotDetailRouteNotFound,
+                  primaryActionLabel: l10n.spotDetailRouteGoToExplore,
+                  onPrimaryAction: () => context.go('/explore'),
                 ),
               );
             }

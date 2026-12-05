@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import '../../services/auth_service.dart';
 import '../../services/mobile_detection_service.dart';
 import '../../services/url_service.dart';
@@ -220,8 +221,7 @@ class _DuplicateSpotsResultsScreenState
         final spot2 = firestoreMap(pair['spot2']);
         final distanceMeters = firestoreInt(pair['distanceMeters']);
         final isResolved = isPairResolvedToNative(pairResolutions, index);
-        final isChecked =
-            firestoreCollapsedPairs.contains(index) || isResolved;
+        final isChecked = firestoreCollapsedPairs.contains(index) || isResolved;
         final colorScheme = Theme.of(context).colorScheme;
 
         return Card(
@@ -239,17 +239,20 @@ class _DuplicateSpotsResultsScreenState
                       onChanged: isResolved
                           ? null
                           : (value) {
-                        final newCollapsedPairs = Set<int>.from(
-                          firestoreCollapsedPairs,
-                        );
-                        if (value == true) {
-                          newCollapsedPairs.add(index);
-                        } else {
-                          newCollapsedPairs.remove(index);
-                        }
+                              final newCollapsedPairs = Set<int>.from(
+                                firestoreCollapsedPairs,
+                              );
+                              if (value == true) {
+                                newCollapsedPairs.add(index);
+                              } else {
+                                newCollapsedPairs.remove(index);
+                              }
 
-                        _updateCollapsedPairs(widget.runId, newCollapsedPairs);
-                      },
+                              _updateCollapsedPairs(
+                                widget.runId,
+                                newCollapsedPairs,
+                              );
+                            },
                     ),
                     Expanded(
                       child: Container(

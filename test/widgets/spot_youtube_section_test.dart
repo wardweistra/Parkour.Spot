@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:parkour_spot/l10n/app_localizations.dart';
 import 'package:parkour_spot/widgets/spot_form/youtube_section.dart';
@@ -37,11 +37,7 @@ Future<void> pumpYoutubeSection(
 void main() {
   testWidgets('shows empty state and add button', (tester) async {
     var addCount = 0;
-    await pumpYoutubeSection(
-      tester,
-      controllers: [],
-      onAdd: () => addCount++,
-    );
+    await pumpYoutubeSection(tester, controllers: [], onAdd: () => addCount++);
 
     expect(find.text('YouTube links'), findsOneWidget);
     expect(

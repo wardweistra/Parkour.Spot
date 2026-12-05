@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -14,6 +14,7 @@ import '../../services/user_notification_service.dart';
 import '../../services/web_push_subscription_service.dart';
 import '../../utils/user_notification_localization.dart';
 import '../../widgets/page_scaffold.dart';
+import '../../utils/push_copy.dart';
 
 /// Corner radius for notification rows (matches common controls in the app).
 const BorderRadius _kNotificationRowRadius = BorderRadius.all(
@@ -141,14 +142,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (!context.mounted) return;
     if (ok) {
       messenger.showSnackBar(
-        SnackBar(content: Text(l10n.notificationsPushPromptEnabledSnackbar)),
+        SnackBar(content: Text(PushCopy(l10n).promptEnabledSnackbar)),
       );
       return;
     }
     if (push.permissionState != WebPushPermissionState.denied) {
-      messenger.showSnackBar(
-        SnackBar(content: Text(l10n.profilePushNotificationsError)),
-      );
+      messenger.showSnackBar(SnackBar(content: Text(PushCopy(l10n).error)));
     }
   }
 
@@ -178,9 +177,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   SelectableText(
                     err.toString(),
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.onSurface.withValues(alpha: 0.65),
+                      color: Theme.of(context).colorScheme.onSurface
+                          .withValues(alpha: 0.65),
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -225,9 +223,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 Icon(
                   Icons.notifications_none_outlined,
                   size: 56,
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.onSurface.withValues(alpha: 0.45),
+                  color: Theme.of(context).colorScheme.onSurface
+                      .withValues(alpha: 0.45),
                 ),
                 const SizedBox(height: 16),
                 Text(
@@ -239,9 +236,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 Text(
                   l10n.notificationsEmptyBody,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.onSurface.withValues(alpha: 0.7),
+                    color: Theme.of(context).colorScheme.onSurface
+                        .withValues(alpha: 0.7),
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -249,17 +245,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   const SizedBox(height: 20),
                   if (pushBlocked) ...[
                     Text(
-                      l10n.notificationsPushPromptBlockedTitle,
+                      PushCopy(l10n).promptBlockedTitle,
                       style: Theme.of(context).textTheme.titleSmall,
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      l10n.notificationsPushPromptBlockedBody,
+                      PushCopy(l10n).promptBlockedBody,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.onSurface.withValues(alpha: 0.7),
+                        color: Theme.of(context).colorScheme.onSurface
+                            .withValues(alpha: 0.7),
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -267,9 +262,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     Text(
                       l10n.notificationsPushPromptEmptyHelper,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(
-                          context,
-                        ).colorScheme.onSurface.withValues(alpha: 0.7),
+                        color: Theme.of(context).colorScheme.onSurface
+                            .withValues(alpha: 0.7),
                       ),
                       textAlign: TextAlign.center,
                     ),
@@ -287,7 +281,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     child: Text(
                       pushBlocked
                           ? l10n.profileNotificationSettingsTitle
-                          : l10n.notificationsPushPromptTurnOnEmpty,
+                          : PushCopy(l10n).promptTurnOnEmpty,
                     ),
                   ),
                   TextButton(
@@ -336,9 +330,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                               Icon(
                                 Icons.mark_email_read_outlined,
                                 size: 56,
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurface.withValues(alpha: 0.45),
+                                color: Theme.of(context).colorScheme.onSurface
+                                    .withValues(alpha: 0.45),
                               ),
                               const SizedBox(height: 16),
                               Text(
@@ -400,8 +393,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                   l10n,
                                 ),
                                 inviteStatus: status,
-                                onOpen: () =>
-                                    _openNotification(context, item),
+                                onOpen: () => _openNotification(context, item),
                                 onAcceptInvite: pending
                                     ? () => unawaited(
                                         _respondSpotListInvite(
@@ -422,10 +414,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                     : null,
                                 onLongPress: item.read
                                     ? () => unawaited(
-                                        _markNotificationUnread(
-                                          context,
-                                          item,
-                                        ),
+                                        _markNotificationUnread(context, item),
                                       )
                                     : () => unawaited(
                                         _markNotificationReadOnly(
@@ -602,10 +591,10 @@ class _InboxPushListCallout extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final title = blocked
-        ? l10n.notificationsPushPromptBlockedTitle
-        : l10n.notificationsPushPromptListTitle;
+        ? PushCopy(l10n).promptBlockedTitle
+        : PushCopy(l10n).promptListTitle;
     final body = blocked
-        ? l10n.notificationsPushPromptBlockedBody
+        ? PushCopy(l10n).promptBlockedBody
         : l10n.notificationsPushPromptListBody;
     final actionLabel = blocked
         ? l10n.profileNotificationSettingsTitle
@@ -792,8 +781,7 @@ class _NotificationListTile extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final isUnread = !item.read;
-    final showInviteActions =
-        onAcceptInvite != null && onDeclineInvite != null;
+    final showInviteActions = onAcceptInvite != null && onDeclineInvite != null;
     final resolvedBody = _inviteBody(l10n) ?? copy.body;
     final statusLabel = _inviteStatusLabel(l10n);
 

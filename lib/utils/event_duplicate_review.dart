@@ -1,5 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/parkour_event.dart';
@@ -14,6 +14,7 @@ enum EventDuplicateFieldGroup {
   location,
   schedule,
   website,
+  parkourScoreIds,
 }
 
 extension EventDuplicateFieldGroupX on EventDuplicateFieldGroup {
@@ -33,6 +34,8 @@ extension EventDuplicateFieldGroupX on EventDuplicateFieldGroup {
         return 'schedule';
       case EventDuplicateFieldGroup.website:
         return 'website';
+      case EventDuplicateFieldGroup.parkourScoreIds:
+        return 'parkourScoreIds';
     }
   }
 
@@ -52,6 +55,8 @@ extension EventDuplicateFieldGroupX on EventDuplicateFieldGroup {
         return l10n.eventDetailMarkDuplicateSchedule;
       case EventDuplicateFieldGroup.website:
         return l10n.eventDetailMarkDuplicateWebsite;
+      case EventDuplicateFieldGroup.parkourScoreIds:
+        return l10n.eventDetailMarkDuplicateParkourScoreIds;
     }
   }
 }
@@ -72,6 +77,8 @@ EventDuplicateFieldGroup? eventDuplicateFieldGroupFromString(String value) {
       return EventDuplicateFieldGroup.schedule;
     case 'website':
       return EventDuplicateFieldGroup.website;
+    case 'parkourScoreIds':
+      return EventDuplicateFieldGroup.parkourScoreIds;
     default:
       return null;
   }
@@ -154,6 +161,12 @@ List<EventDuplicateFieldGroup> changedEventDuplicateFieldGroups({
   if (!_nullableStringsEqual(previous.websiteUrl, current.websiteUrl)) {
     changed.add(EventDuplicateFieldGroup.website);
   }
+  if (!_stringSetsEqual(
+    previous.parkourScoreEventIds,
+    current.parkourScoreEventIds,
+  )) {
+    changed.add(EventDuplicateFieldGroup.parkourScoreIds);
+  }
   return changed;
 }
 
@@ -183,6 +196,7 @@ Map<String, dynamic> buildEventDuplicateReviewBaseline(ParkourEvent event) {
       'timeZone': event.timeZone!.trim(),
     if (event.timeZoneSource != null && event.timeZoneSource!.trim().isNotEmpty)
       'timeZoneSource': event.timeZoneSource!.trim(),
+    'parkourScoreEventIds': List<String>.from(event.parkourScoreEventIds),
   };
 }
 
@@ -248,6 +262,10 @@ String formatEventDuplicateFieldGroupValue({
     case EventDuplicateFieldGroup.website:
       final website = event.websiteUrl?.trim() ?? '';
       return website.isEmpty ? l10n.eventDuplicateChangesNoValue : website;
+    case EventDuplicateFieldGroup.parkourScoreIds:
+      return l10n.eventDuplicateChangesParkourScoreIdsValue(
+        event.parkourScoreEventIds.length,
+      );
   }
 }
 
@@ -453,6 +471,31 @@ List<DuplicateChangeLine> _eventChangeLines({
           to: _eventSummary(context, current, group, l10n),
           native: _nativeText(
             native == null ? null : _eventSummary(context, native, group, l10n),
+          ),
+        ),
+      ];
+    case EventDuplicateFieldGroup.parkourScoreIds:
+      return [
+        _countLine(
+          from: l10n.eventDuplicateChangesParkourScoreIdsValue(
+            previous.parkourScoreEventIds.length,
+          ),
+          to: l10n.eventDuplicateChangesParkourScoreIdsValue(
+            current.parkourScoreEventIds.length,
+          ),
+          native: _nativeText(
+            native == null
+                ? null
+                : l10n.eventDuplicateChangesParkourScoreIdsValue(
+                    native.parkourScoreEventIds.length,
+                  ),
+          ),
+          sameCount:
+              previous.parkourScoreEventIds.length ==
+              current.parkourScoreEventIds.length,
+          contentsEqual: _stringSetsEqual(
+            previous.parkourScoreEventIds,
+            current.parkourScoreEventIds,
           ),
         ),
       ];

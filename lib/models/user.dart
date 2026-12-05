@@ -5,6 +5,7 @@ class User {
   final String? photoURL;
   final String? username;
   final String? instagramUrl;
+  final String? bio;
   final bool isPublicProfile;
 
   /// When true, the built-in "added by you" list is listed on the public profile.
@@ -28,6 +29,12 @@ class User {
   final bool notifyTrainingPlansNearby;
   final bool notifyEventsNearby;
   final bool notifyTrainingPlanCheckInReminders;
+
+  /// Newsletter-style email (the yearly review). Stored as
+  /// `emailPrefs.newsletter`; missing means on. Not written by [toMap]: the
+  /// unsubscribe link changes it server-side and a profile save must not
+  /// switch it back on.
+  final bool emailNewsletter;
   final String? preferredLanguageCode;
   final bool isLanguageExplicitlySet;
 
@@ -38,6 +45,7 @@ class User {
     this.photoURL,
     this.username,
     this.instagramUrl,
+    this.bio,
     this.isPublicProfile = true,
     this.isAddedSpotsListPublic = false,
     this.isRatedSpotsListPublic = false,
@@ -57,6 +65,7 @@ class User {
     this.notifyTrainingPlansNearby = true,
     this.notifyEventsNearby = true,
     this.notifyTrainingPlanCheckInReminders = true,
+    this.emailNewsletter = true,
     this.preferredLanguageCode,
     this.isLanguageExplicitlySet = false,
   });
@@ -69,6 +78,7 @@ class User {
       photoURL: map['photoURL'],
       username: map['username'],
       instagramUrl: map['instagramUrl'],
+      bio: map['bio'] as String?,
       isPublicProfile: map['isPublicProfile'] ?? true,
       isAddedSpotsListPublic: map['isAddedSpotsListPublic'] == true,
       isRatedSpotsListPublic: map['isRatedSpotsListPublic'] == true,
@@ -110,6 +120,7 @@ class User {
           map['notifyTrainingPlanCheckInReminders'] is bool
           ? map['notifyTrainingPlanCheckInReminders'] as bool
           : true,
+      emailNewsletter: _emailPref(map, 'newsletter', defaultValue: true),
       preferredLanguageCode: map['preferredLanguageCode'] as String?,
       isLanguageExplicitlySet: map['isLanguageExplicitlySet'] is bool
           ? map['isLanguageExplicitlySet'] as bool
@@ -125,6 +136,7 @@ class User {
       'photoURL': photoURL,
       'username': username,
       'instagramUrl': instagramUrl,
+      'bio': bio,
       'isPublicProfile': isPublicProfile,
       'isAddedSpotsListPublic': isAddedSpotsListPublic,
       'isRatedSpotsListPublic': isRatedSpotsListPublic,
@@ -149,6 +161,16 @@ class User {
     };
   }
 
+  static bool _emailPref(
+    Map<String, dynamic> map,
+    String key, {
+    required bool defaultValue,
+  }) {
+    final prefs = map['emailPrefs'];
+    if (prefs is Map && prefs[key] is bool) return prefs[key] as bool;
+    return defaultValue;
+  }
+
   static const _omit = Object();
 
   User copyWith({
@@ -158,6 +180,7 @@ class User {
     Object? photoURL = _omit,
     String? username,
     Object? instagramUrl = _omit,
+    Object? bio = _omit,
     bool? isPublicProfile,
     bool? isAddedSpotsListPublic,
     bool? isRatedSpotsListPublic,
@@ -177,6 +200,7 @@ class User {
     bool? notifyTrainingPlansNearby,
     bool? notifyEventsNearby,
     bool? notifyTrainingPlanCheckInReminders,
+    bool? emailNewsletter,
     Object? preferredLanguageCode = _omit,
     bool? isLanguageExplicitlySet,
   }) {
@@ -189,6 +213,7 @@ class User {
       instagramUrl: instagramUrl == _omit
           ? this.instagramUrl
           : instagramUrl as String?,
+      bio: bio == _omit ? this.bio : bio as String?,
       isPublicProfile: isPublicProfile ?? this.isPublicProfile,
       isAddedSpotsListPublic:
           isAddedSpotsListPublic ?? this.isAddedSpotsListPublic,
@@ -215,6 +240,7 @@ class User {
       notifyTrainingPlanCheckInReminders:
           notifyTrainingPlanCheckInReminders ??
           this.notifyTrainingPlanCheckInReminders,
+      emailNewsletter: emailNewsletter ?? this.emailNewsletter,
       preferredLanguageCode: preferredLanguageCode == _omit
           ? this.preferredLanguageCode
           : preferredLanguageCode as String?,

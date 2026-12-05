@@ -163,6 +163,23 @@ void main() {
       expect(event.spotListIds, isEmpty);
     });
 
+    test('reads and writes ParkourScore ids', () {
+      final event = ParkourEvent.fromMap({
+        'title': 'Qualifier',
+        'startAt': Timestamp.fromDate(DateTime.utc(2026, 1, 1)),
+        'parkourScoreEventIds': [' ps1 ', '', 7, 'ps2'],
+      });
+      expect(event.parkourScoreEventIds, ['ps1', 'ps2']);
+      expect(event.toFirestore()['parkourScoreEventIds'], ['ps1', 'ps2']);
+      expect(
+        event
+            .copyWith(parkourScoreEventIds: const <String>[])
+            .toFirestore()
+            .containsKey('parkourScoreEventIds'),
+        isFalse,
+      );
+    });
+
     test('toFirestore includes duplicateOf when non-empty', () {
       final event = ParkourEvent(
         title: 'Dup',

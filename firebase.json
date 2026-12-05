@@ -68,6 +68,22 @@
           "function": "serveSitemap"
         },
         {
+          "source": "/email/unsubscribe",
+          "function": "emailUnsubscribe"
+        },
+        {
+          "source": "/year/*/*/story.jpg",
+          "function": "yearReviewCard"
+        },
+        {
+          "source": "/year/*/*/square.jpg",
+          "function": "yearReviewCard"
+        },
+        {
+          "source": "/year/**",
+          "function": "userAndListPage"
+        },
+        {
           "source": "/user/**",
           "function": "userAndListPage"
         },
