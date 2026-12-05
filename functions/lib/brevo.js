@@ -73,7 +73,13 @@ async function sendBrevoEmail({
   const body = {
     sender,
     replyTo,
-    to: [to.name ? {email: to.email, name: to.name.slice(0, 70)} : {email: to.email}],
+    // We never ask for tracking consent, so tell Brevo not to track opens or
+    // clicks for this recipient (per-contact pixel tracking consent).
+    to: [{
+      email: to.email,
+      ...(to.name ? {name: to.name.slice(0, 70)} : {}),
+      contactPixelTrackingConsent: false,
+    }],
     subject,
     htmlContent: html,
     textContent: text,
