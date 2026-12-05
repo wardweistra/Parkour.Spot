@@ -52,8 +52,8 @@ class AccountSettingsScreen extends StatelessWidget {
     );
   }
 
-  /// Links to the privacy policy and the account deletion page on the About
-  /// site (both required by Google Play).
+  /// Links to the terms of use, the privacy policy and the account deletion
+  /// page on the About site (the last two are required by Google Play).
   Widget _buildPrivacyCard(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     void open(String url) => launchExternalUri(context, Uri.parse(url));
@@ -70,6 +70,13 @@ class AccountSettingsScreen extends StatelessWidget {
                 l10n.settingsPrivacyCardTitle,
                 style: Theme.of(context).textTheme.titleLarge,
               ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.gavel_outlined),
+              title: Text(l10n.legalTermsOfUse),
+              subtitle: Text(l10n.settingsTermsOfUseSubtitle),
+              trailing: const Icon(Icons.open_in_new, size: 20),
+              onTap: () => open(UrlService.aboutTermsUrl),
             ),
             ListTile(
               leading: const Icon(Icons.privacy_tip_outlined),

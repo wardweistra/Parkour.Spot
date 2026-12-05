@@ -6163,18 +6163,33 @@
   "@legalPrivacyPolicyLink": {
     "description": "Link text inside legalSignInNotice; must appear verbatim in that sentence"
   },
-  "legalSignInNotice": "By continuing, you accept our {policy}.",
+  "legalSignInNotice": "By continuing, you accept our {terms} and {policy}.",
   "@legalSignInNotice": {
-    "description": "Sign-in and sign-up screen: notice under the buttons; {policy} is the tappable legalPrivacyPolicyLink",
+    "description": "Sign-in and sign-up screen: notice under the buttons; {terms} is the tappable legalTermsOfUseLink and {policy} the tappable legalPrivacyPolicyLink",
     "placeholders": {
+      "terms": {
+        "type": "String"
+      },
       "policy": {
         "type": "String"
       }
     }
   },
-  "settingsPrivacyCardTitle": "Privacy and your data",
+  "legalTermsOfUse": "Terms of use",
+  "@legalTermsOfUse": {
+    "description": "Button or row label that opens the terms of use on about.parkour.spot"
+  },
+  "legalTermsOfUseLink": "terms of use",
+  "@legalTermsOfUseLink": {
+    "description": "Link text inside legalSignInNotice; must appear verbatim in that sentence"
+  },
+  "settingsTermsOfUseSubtitle": "The rules for using Parkour·Spot",
+  "@settingsTermsOfUseSubtitle": {
+    "description": "Account settings: subtitle of the terms of use row"
+  },
+  "settingsPrivacyCardTitle": "Terms, privacy and your data",
   "@settingsPrivacyCardTitle": {
-    "description": "Account settings: card title for privacy links"
+    "description": "Account settings: card title for the terms, privacy and delete-account links"
   },
   "settingsPrivacyPolicySubtitle": "What we collect and who can see it",
   "@settingsPrivacyPolicySubtitle": {

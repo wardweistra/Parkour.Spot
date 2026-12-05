@@ -1,0 +1,355 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import {SITE_NAME} from "../lib/brand";
+import {
+  CONTACT_EMAIL,
+  OPEN_SOURCE_URL,
+  aboutDeleteAccountPath,
+  aboutPrivacyPath,
+  aboutSpotSourcesPath,
+} from "../lib/urls";
+
+const pageTitle = "Terms of use";
+const lastUpdated = "5 December 2026";
+const lede =
+  `The rules for using ${SITE_NAME}: what you can expect from us, what we ` +
+  "expect from you, and what happens to the spots and photos you add.";
+
+const sections = [
+  {id: "about", title: "About these terms"},
+  {id: "summary", title: "In short"},
+  {id: "account", title: "Your account"},
+  {id: "safety", title: "Train safely"},
+  {id: "content", title: "What you add"},
+  {id: "rules", title: "Community rules"},
+  {id: "moderation", title: "Moderation and reports"},
+  {id: "others", title: "Other people's content"},
+  {id: "api", title: "API and open source"},
+  {id: "service", title: "The service"},
+  {id: "liability", title: "Liability"},
+  {id: "law", title: "Law and disputes"},
+  {id: "changes", title: "Changes and contact"},
+];
+const mailto = `mailto:${CONTACT_EMAIL}`;
+---
+
+<BaseLayout
+  title={pageTitle}
+  description={lede}
+  canonicalPath="/terms"
+>
+  <h1 class="page-title">{pageTitle}</h1>
+  <p class="page-lede">{lede}</p>
+  <p class="muted policy-updated">Last updated {lastUpdated}</p>
+
+  <nav class="chip-row on-this-page" aria-label="On this page">
+    {sections.map((s) => <a class="chip" href={`#${s.id}`}>{s.title}</a>)}
+  </nav>
+
+  <div class="prose policy">
+    <section class="section" id="about">
+      <h2 class="section__title">About these terms</h2>
+      <p>
+        {SITE_NAME} is a community map of parkour spots and events. It is run
+        by Ward Weistra, a private individual in the Netherlands, as a
+        non-commercial project ("we", "us").
+      </p>
+      <p>
+        These terms apply to the {SITE_NAME} app on Android, the web app at
+        parkour.spot, this site (about.parkour.spot) and our API. By using
+        {SITE_NAME} you agree to them. How we handle your personal data is
+        described separately in our
+        <a href={aboutPrivacyPath()}>privacy policy</a>.
+      </p>
+    </section>
+
+    <section class="section" id="summary">
+      <h2 class="section__title">In short</h2>
+      <ul>
+        <li>{SITE_NAME} is free. You can browse the map without an account.</li>
+        <li>
+          Parkour has risks. Spot information comes from the community and can
+          be wrong or out of date. Check a spot yourself and train within your
+          ability.
+        </li>
+        <li>
+          Respect the places you train, the people around them and the local
+          rules. A spot on the map is not permission to train there.
+        </li>
+        <li>
+          What you add stays yours. You let us show it on the map, also after
+          you delete your account.
+        </li>
+        <li>
+          Only add things you're allowed to share, and be kind. We remove
+          content and accounts that break these rules.
+        </li>
+      </ul>
+    </section>
+
+    <section class="section" id="account">
+      <h2 class="section__title">Your account</h2>
+      <ul>
+        <li>
+          To create an account you need to be at least 16, or have permission
+          from a parent or guardian.
+        </li>
+        <li>
+          Give a real email address and keep your sign-in details to yourself.
+          You're responsible for what happens with your account. If you think
+          someone else is using it, email us.
+        </li>
+        <li>
+          One person per account. Don't create accounts to get around a ban,
+          or pretend to be someone else.
+        </li>
+        <li>
+          You can stop using {SITE_NAME} at any time and
+          <a href={aboutDeleteAccountPath()}>delete your account</a>.
+        </li>
+      </ul>
+    </section>
+
+    <section class="section" id="safety">
+      <h2 class="section__title">Train safely</h2>
+      <p>
+        Parkour can lead to injuries. You decide where and how you train, and
+        you do so at your own risk.
+      </p>
+      <ul>
+        <li>
+          Spots, photos, ratings and descriptions are added by the community.
+          We don't visit or check spots. A spot may be unsafe, changed, gone or
+          described wrongly. Look at it yourself before you train.
+        </li>
+        <li>
+          Train within your ability, warm up, and take care of the people
+          around you.
+        </li>
+        <li>
+          A spot being on the map does not mean you're allowed to train there.
+          Follow local laws and the rules of the owner. Don't trespass, and
+          leave when you're asked to.
+        </li>
+        <li>
+          Leave no trace: don't damage spots, and take your rubbish with you.
+          Good behavior keeps spots open for everyone.
+        </li>
+        <li>
+          Events on the map are organized by others, not by us. Check the
+          details with the organizer.
+        </li>
+      </ul>
+    </section>
+
+    <section class="section" id="content">
+      <h2 class="section__title">What you add</h2>
+      <p>
+        Spots, photos, descriptions, ratings, events, lists and edits you add
+        remain yours. To run the map, you give us permission to use them:
+      </p>
+      <ul>
+        <li>
+          You give us a free, worldwide, non-exclusive license to store, show,
+          adapt (for example resize or crop photos, or translate text) and
+          share what you add, as part of {SITE_NAME}. This includes our API,
+          link previews on other sites, and posts that promote {SITE_NAME} or
+          the spots on it.
+        </li>
+        <li>
+          We may pass this license on to partners we work with, such as other
+          parkour apps and community tools, so they can show what you added
+          too. We may also transfer it to whoever takes over {SITE_NAME} (see
+          <a href="#service">The service</a>).
+        </li>
+        <li>
+          This license continues after you delete your account, because the
+          community relies on the map. We then remove your name from what you
+          added, as explained in our <a href={aboutPrivacyPath()}>privacy
+          policy</a>. If you want something specific removed, email us.
+        </li>
+        <li>
+          Other people can edit and improve spots you add, and moderators can
+          change, merge or remove them.
+        </li>
+      </ul>
+      <p>When you add something, you confirm that:</p>
+      <ul>
+        <li>
+          You took the photo or wrote the text yourself, or you have permission
+          to share it.
+        </li>
+        <li>
+          People who are clearly recognizable in your photos are fine with it
+          being shared.
+        </li>
+        <li>It's accurate as far as you know.</li>
+      </ul>
+    </section>
+
+    <section class="section" id="rules">
+      <h2 class="section__title">Community rules</h2>
+      <p>Don't use {SITE_NAME} to:</p>
+      <ul>
+        <li>
+          Harass, threaten or insult people, or post hateful, sexual or violent
+          content.
+        </li>
+        <li>
+          Share someone's personal information, such as a private address,
+          without their permission. Don't add private homes or gardens as
+          spots.
+        </li>
+        <li>
+          Post content that is illegal, or that infringes someone else's
+          copyright or other rights.
+        </li>
+        <li>
+          Add fake or misleading spots, events or ratings, or rate your own
+          spot or gym to push it up.
+        </li>
+        <li>
+          Advertise or spam. Gyms, coaches and event organizers are welcome to
+          add their spot or event, with accurate information.
+        </li>
+        <li>
+          Encourage dangerous or illegal behavior at spots.
+        </li>
+        <li>
+          Break or overload the service, get around its security, access other
+          people's accounts, or scrape it in bulk. For data, use our API.
+        </li>
+      </ul>
+    </section>
+
+    <section class="section" id="moderation">
+      <h2 class="section__title">Moderation and reports</h2>
+      <p>
+        Volunteer moderators from the community help keep the map in order.
+        We may edit, hide or remove content, merge duplicate spots, and limit,
+        suspend or close accounts that break these terms or the law.
+        Event proposals are reviewed by moderators before they appear.
+      </p>
+      <p>
+        See something wrong or illegal? Use <em>Report spot</em> in the app,
+        or email <a href={mailto}>{CONTACT_EMAIL}</a> with a link to the
+        content and what's wrong with it. We look at every report.
+      </p>
+      <p>
+        If we remove your content or restrict your account, we tell you why,
+        unless the law doesn't allow it or it's obvious spam. If you disagree,
+        email us and we'll take another look.
+      </p>
+    </section>
+
+    <section class="section" id="others">
+      <h2 class="section__title">Other people's content</h2>
+      <p>
+        Most of what you see on {SITE_NAME} is added by others. Some spots and
+        events come from lists shared by local communities and crews (see
+        <a href={aboutSpotSourcesPath()}>spot sources</a>). We also link to
+        and show content from other services, such as YouTube videos and
+        Instagram profiles. We're not responsible for content from other
+        people or services, but we do act on reports.
+      </p>
+      <p>
+        Do you think something on {SITE_NAME} infringes your copyright, or
+        would you like your community's list removed or credited differently?
+        Email us and we'll sort it out.
+      </p>
+    </section>
+
+    <section class="section" id="api">
+      <h2 class="section__title">API and open source</h2>
+      <p>
+        Public spot and event information is available through our API, for
+        example for AI assistants and community tools. Please use it fairly:
+        don't overload it, and mention {SITE_NAME} as the source and link back
+        where you show our data. We may limit or block use that harms the
+        service.
+      </p>
+      <p>
+        The app's source code is open source under the MIT License, on
+        <a href={OPEN_SOURCE_URL}>GitHub</a>. That license covers the code,
+        not the content on the map or the {SITE_NAME} name and logo.
+      </p>
+    </section>
+
+    <section class="section" id="service">
+      <h2 class="section__title">The service</h2>
+      <p>
+        {SITE_NAME} is free, and the map will stay free to browse. It's run
+        with care, but without guarantees: it may sometimes be unavailable,
+        contain mistakes or lose data. Keep your own copy of anything
+        important. We may change, add or remove features, and we may stop
+        {SITE_NAME}. If we stop, we'll try to tell you in advance and give you
+        a chance to get your data.
+      </p>
+      <p>
+        {SITE_NAME} may be taken over by another person or organization, for
+        example if it's sold or handed over to a community foundation. We may
+        then transfer these terms, your account and the license to what you
+        added to them. We'll tell you in advance. If you don't want to
+        continue with the new owner, you can delete your account.
+      </p>
+    </section>
+
+    <section class="section" id="liability">
+      <h2 class="section__title">Liability</h2>
+      <p>
+        {SITE_NAME} is provided "as is". To the extent the law allows, we're
+        not liable for injuries, damage or loss resulting from using
+        {SITE_NAME}, from visiting or training at spots or events on the map,
+        or from content added by others.
+      </p>
+      <p>
+        Nothing in these terms limits liability that can't be limited by law,
+        such as for damage caused intentionally or through gross negligence,
+        or your rights as a consumer.
+      </p>
+    </section>
+
+    <section class="section" id="law">
+      <h2 class="section__title">Law and disputes</h2>
+      <p>
+        Dutch law applies to these terms. If you live in the European Union,
+        you also keep the protection of the mandatory consumer law of your
+        country, and you can go to court there. Otherwise, disputes go to the
+        competent court in the Netherlands. If you have a problem, please
+        email us first. Most things are easier to sort out together.
+      </p>
+    </section>
+
+    <section class="section" id="changes">
+      <h2 class="section__title">Changes and contact</h2>
+      <p>
+        When these terms change we'll update the date at the top of this
+        page. If a change significantly affects you, we'll also tell you in
+        the app before it takes effect. If you don't agree with a change, you
+        can delete your account.
+      </p>
+      <p>
+        Questions about these terms: <a href={mailto}>{CONTACT_EMAIL}</a>.
+      </p>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .policy-updated {
+    margin: calc(-1 * var(--space-md)) 0 var(--space-lg);
+  }
+
+  .policy ul {
+    margin: 0 0 var(--space-md);
+    padding-left: 1.25rem;
+  }
+
+  .policy li {
+    margin-bottom: var(--space-xs);
+  }
+
+  .policy .section:first-child {
+    margin-top: var(--space-lg);
+  }
+</style>

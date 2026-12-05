@@ -21,6 +21,9 @@ class UrlService {
   /// Privacy policy (also linked from the Play Store listing).
   static String get aboutPrivacyUrl => '$aboutOrigin/privacy';
 
+  /// Terms of use.
+  static String get aboutTermsUrl => '$aboutOrigin/terms';
+
   /// How to request account deletion (also the Play Data safety deletion URL).
   static String get aboutDeleteAccountUrl => '$aboutOrigin/delete-account';
 

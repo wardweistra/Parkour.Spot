@@ -21,6 +21,10 @@ export function aboutPrivacyPath(): string {
   return "/privacy";
 }
 
+export function aboutTermsPath(): string {
+  return "/terms";
+}
+
 export function aboutDeleteAccountPath(): string {
   return "/delete-account";
 }
