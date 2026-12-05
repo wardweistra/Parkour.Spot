@@ -166,6 +166,13 @@ class AdminHomeScreen extends StatelessWidget {
                 onTap: () => context.push('/admin/device-detection'),
               ),
               AdminToolTile(
+                icon: Icons.link_outlined,
+                title: 'Outgoing links',
+                subtitle:
+                    'Check event and spot list links that no longer respond',
+                onTap: () => context.push('/admin/outgoing-links'),
+              ),
+              AdminToolTile(
                 icon: Icons.wifi_tethering_error,
                 title: 'Firebase connectivity',
                 subtitle: 'Auth, Firestore, and callable probes for idle/resume issues',
