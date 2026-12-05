@@ -624,6 +624,12 @@ class _ProfileScreenState extends State<ProfileScreen>
           icon: const Icon(Icons.privacy_tip_outlined, size: 20),
           label: Text(l10n.legalPrivacyPolicy),
         ),
+        TextButton.icon(
+          onPressed: () =>
+              launchExternalUri(context, Uri.parse(UrlService.aboutTermsUrl)),
+          icon: const Icon(Icons.gavel_outlined, size: 20),
+          label: Text(l10n.legalTermsOfUse),
+        ),
       ],
     );
   }

@@ -5,6 +5,7 @@ import {
   CONTACT_EMAIL,
   OPEN_SOURCE_URL,
   aboutDeleteAccountPath,
+  aboutTermsPath,
 } from "../lib/urls";
 
 const pageTitle = "Privacy policy";
@@ -287,6 +288,15 @@ const mailto = `mailto:${CONTACT_EMAIL}`;
         for example in the United States. Where that happens, they do so under
         the EU Standard Contractual Clauses or the EU-U.S. Data Privacy
         Framework. We may also disclose data if the law requires it.
+      </p>
+      <p>
+        Partners we work with, such as other parkour apps and community tools,
+        may show spots, photos and events you added, as described in our
+        <a href={aboutTermsPath()}>terms of use</a>. They only get what is
+        already public on the map. If {SITE_NAME} is taken over by another
+        person or organization, your account and data move to the new owner,
+        who must keep following this policy. We'll tell you in advance, so you
+        can delete your account if you prefer.
       </p>
     </section>
 
