@@ -9376,16 +9376,34 @@ abstract class AppLocalizations {
   /// **'privacy policy'**
   String get legalPrivacyPolicyLink;
 
-  /// Sign-in and sign-up screen: notice under the buttons; {policy} is the tappable legalPrivacyPolicyLink
+  /// Sign-in and sign-up screen: notice under the buttons; {terms} is the tappable legalTermsOfUseLink and {policy} the tappable legalPrivacyPolicyLink
   ///
   /// In en, this message translates to:
-  /// **'By continuing, you accept our {policy}.'**
-  String legalSignInNotice(String policy);
+  /// **'By continuing, you accept our {terms} and {policy}.'**
+  String legalSignInNotice(String terms, String policy);
 
-  /// Account settings: card title for privacy links
+  /// Button or row label that opens the terms of use on about.parkour.spot
   ///
   /// In en, this message translates to:
-  /// **'Privacy and your data'**
+  /// **'Terms of use'**
+  String get legalTermsOfUse;
+
+  /// Link text inside legalSignInNotice; must appear verbatim in that sentence
+  ///
+  /// In en, this message translates to:
+  /// **'terms of use'**
+  String get legalTermsOfUseLink;
+
+  /// Account settings: subtitle of the terms of use row
+  ///
+  /// In en, this message translates to:
+  /// **'The rules for using Parkour·Spot'**
+  String get settingsTermsOfUseSubtitle;
+
+  /// Account settings: card title for the terms, privacy and delete-account links
+  ///
+  /// In en, this message translates to:
+  /// **'Terms, privacy and your data'**
   String get settingsPrivacyCardTitle;
 
   /// Account settings: subtitle of the privacy policy row

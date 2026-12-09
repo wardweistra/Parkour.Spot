@@ -5,10 +5,11 @@ import {
   CONTACT_EMAIL,
   OPEN_SOURCE_URL,
   aboutDeleteAccountPath,
+  aboutTermsPath,
 } from "../lib/urls";
 
 const pageTitle = "Privacy policy";
-const lastUpdated = "22 November 2026";
+const lastUpdated = "5 December 2026";
 const lede =
   `How ${SITE_NAME} handles your data: what we collect, what other people can see, ` +
   "who helps us run the service, and how to get your data or delete your account.";
@@ -73,6 +74,10 @@ const mailto = `mailto:${CONTACT_EMAIL}`;
           nearby alerts turned on. You can turn that off at any time.
         </li>
         <li>
+          With an account we email you now and then, for example your yearly
+          review. You can stop these emails at any time.
+        </li>
+        <li>
           We don't sell your data, don't show ads and don't use your data for
           advertising.
         </li>
@@ -135,8 +140,19 @@ const mailto = `mailto:${CONTACT_EMAIL}`;
           moderators. We also record when you last signed in and were active.
         </li>
         <li>
-          <strong>Settings.</strong> Language, notification preferences and
-          privacy choices.
+          <strong>Settings.</strong> Language, notification and email
+          preferences (including whether you get newsletter emails, and when
+          you last changed that), and privacy choices.
+        </li>
+        <li>
+          <strong>Emails we send you.</strong> Now and then we email account
+          holders, for example a yearly review of what you added to the map.
+          These emails are personalized with your display name and your
+          activity. For each email we keep a short record: whether it was sent
+          or skipped, when, and in which language. Our email provider records
+          whether the email was delivered. Opens and link clicks are only
+          counted anonymously, to check that our emails arrive, and are not
+          linked to you.
         </li>
         <li>
           <strong>Nearby alerts and your location.</strong> When you're signed
@@ -178,6 +194,14 @@ const mailto = `mailto:${CONTACT_EMAIL}`;
           the location and notification permissions you grant on your device
           (consent). You can withdraw consent at any time in your device
           settings or in Account settings.
+        </li>
+        <li>
+          Newsletter emails such as your yearly review, which tell
+          contributors about their own activity on the map (our legitimate
+          interest in keeping in touch with our community). You choose at
+          sign-up whether you want them, and you can stop them at any time in
+          Settings → Notifications or with the unsubscribe link in every
+          email.
         </li>
       </ul>
     </section>
@@ -244,6 +268,13 @@ const mailto = `mailto:${CONTACT_EMAIL}`;
           Play.
         </li>
         <li>
+          <strong>Brevo (Sendinblue SAS, France):</strong> sends our emails.
+          Brevo receives your email address, display name and the content of
+          the email to send it, but doesn't keep a copy of the content. It
+          logs whether each email was delivered, and counts opens and link
+          clicks anonymously, without linking them to you.
+        </li>
+        <li>
           <strong>YouTube:</strong> video thumbnails on spots load from YouTube,
           and videos open on YouTube under YouTube's own privacy policy.
         </li>
@@ -257,6 +288,15 @@ const mailto = `mailto:${CONTACT_EMAIL}`;
         for example in the United States. Where that happens, they do so under
         the EU Standard Contractual Clauses or the EU-U.S. Data Privacy
         Framework. We may also disclose data if the law requires it.
+      </p>
+      <p>
+        Partners we work with, such as other parkour apps and community tools,
+        may show spots, photos and events you added, as described in our
+        <a href={aboutTermsPath()}>terms of use</a>. They only get what is
+        already public on the map. If {SITE_NAME} is taken over by another
+        person or organization, your account and data move to the new owner,
+        who must keep following this policy. We'll tell you in advance, so you
+        can delete your account if you prefer.
       </p>
     </section>
 
@@ -272,6 +312,10 @@ const mailto = `mailto:${CONTACT_EMAIL}`;
         </li>
         <li>
           Usage statistics: kept by Google Analytics for at most 14 months.
+        </li>
+        <li>
+          Records of emails we sent you: until you delete your account. Brevo's
+          delivery logs: deleted after 12 months.
         </li>
         <li>
           Spots, photos, events and ratings you added stay on the map after

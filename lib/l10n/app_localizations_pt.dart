@@ -5901,12 +5901,21 @@ class AppLocalizationsPt extends AppLocalizations {
   String get legalPrivacyPolicyLink => 'política de privacidade';
 
   @override
-  String legalSignInNotice(String policy) {
-    return 'Ao continuar, aceitas a nossa $policy.';
+  String legalSignInNotice(String terms, String policy) {
+    return 'Ao continuar, aceitas os nossos $terms e a nossa $policy.';
   }
 
   @override
-  String get settingsPrivacyCardTitle => 'Privacidade e os teus dados';
+  String get legalTermsOfUse => 'Termos de utilização';
+
+  @override
+  String get legalTermsOfUseLink => 'termos de utilização';
+
+  @override
+  String get settingsTermsOfUseSubtitle => 'As regras para usar o Parkour·Spot';
+
+  @override
+  String get settingsPrivacyCardTitle => 'Termos, privacidade e os teus dados';
 
   @override
   String get settingsPrivacyPolicySubtitle =>
