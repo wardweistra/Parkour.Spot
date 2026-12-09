@@ -22,7 +22,7 @@
     "firebase-functions": "^7.4.0",
     "googleapis": "^183.0.0",
     "i18n-iso-countries": "^7.9.0",
-    "node-ical": "^0.26.1",
+    "node-ical": "^0.27.7",
     "parse5": "^8.1.1",
     "satori": "^0.64.3",
     "sharp": "^0.35.6",
