@@ -549,6 +549,8 @@
   "spotDetailDateInYears": "{count, plural, one{over 1 jaar} other{over {count} jaar}}",
   "spotDetailCopySpotFailed": "Spot kopiëren mislukt: {error}",
   "spotDetailAddressCopiedToClipboard": "Adres gekopieerd naar klembord!",
+  "nameCopiedToClipboard": "Naam gekopieerd naar klembord!",
+  "copyToClipboardHint": "Kopiëren",
   "spotDetailCopyAddressFailed": "Adres kopiëren mislukt: {error}",
   "spotDetailOpenMapsFailed": "Kaarten-app kon niet worden geopend: {error}",
   "spotDetailMoreActionsTooltip": "Meer acties",

@@ -480,6 +480,8 @@
   "spotDetailDateInYears": "{count, plural, one{em 1 ano} other{em {count} anos}}",
   "spotDetailCopySpotFailed": "Não foi possível copiar o spot: {error}",
   "spotDetailAddressCopiedToClipboard": "Morada copiada para a área de transferência!",
+  "nameCopiedToClipboard": "Nome copiado para a área de transferência!",
+  "copyToClipboardHint": "Copiar",
   "spotDetailCopyAddressFailed": "Não foi possível copiar a morada: {error}",
   "spotDetailOpenMapsFailed": "Não foi possível abrir a app de mapas: {error}",
   "spotDetailMoreActionsTooltip": "Mais ações",

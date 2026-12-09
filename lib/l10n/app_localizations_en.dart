@@ -2164,6 +2164,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Address copied to clipboard!';
 
   @override
+  String get nameCopiedToClipboard => 'Name copied to clipboard!';
+
+  @override
+  String get copyToClipboardHint => 'Copy';
+
+  @override
   String spotDetailCopyAddressFailed(String error) {
     return 'Failed to copy address: $error';
   }

@@ -2176,6 +2176,12 @@ class AppLocalizationsNl extends AppLocalizations {
       'Adres gekopieerd naar klembord!';
 
   @override
+  String get nameCopiedToClipboard => 'Naam gekopieerd naar klembord!';
+
+  @override
+  String get copyToClipboardHint => 'Kopiëren';
+
+  @override
   String spotDetailCopyAddressFailed(String error) {
     return 'Adres kopiëren mislukt: $error';
   }

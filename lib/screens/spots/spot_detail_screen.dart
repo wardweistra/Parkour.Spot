@@ -81,6 +81,7 @@ import 'package:photo_view/photo_view_gallery.dart';
 import '../../widgets/brand_mark_icon.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/system_back_handler.dart';
+import '../../widgets/copyable_text.dart';
 
 String _spotDetailReportCategoryLabel(AppLocalizations l10n, String category) {
   switch (category) {
@@ -2543,8 +2544,9 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
                               ),
                             ),
                             Expanded(
-                              child: SelectableText(
+                              child: CopyableText(
                                 _spot.name,
+                                copiedMessage: _l10n.nameCopiedToClipboard,
                                 style: Theme.of(context)
                                     .textTheme
                                     .headlineMedium,

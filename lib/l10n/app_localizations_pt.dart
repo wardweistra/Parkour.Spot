@@ -2188,6 +2188,13 @@ class AppLocalizationsPt extends AppLocalizations {
       'Morada copiada para a área de transferência!';
 
   @override
+  String get nameCopiedToClipboard =>
+      'Nome copiado para a área de transferência!';
+
+  @override
+  String get copyToClipboardHint => 'Copiar';
+
+  @override
   String spotDetailCopyAddressFailed(String error) {
     return 'Não foi possível copiar a morada: $error';
   }

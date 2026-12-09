@@ -2186,6 +2186,12 @@ class AppLocalizationsEs extends AppLocalizations {
       '¡Dirección copiada al portapapeles!';
 
   @override
+  String get nameCopiedToClipboard => '¡Nombre copiado al portapapeles!';
+
+  @override
+  String get copyToClipboardHint => 'Copiar';
+
+  @override
   String spotDetailCopyAddressFailed(String error) {
     return 'No se pudo copiar la dirección: $error';
   }

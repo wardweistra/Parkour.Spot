@@ -2625,6 +2625,14 @@
     }
   },
   "spotDetailAddressCopiedToClipboard": "Address copied to clipboard!",
+  "nameCopiedToClipboard": "Name copied to clipboard!",
+  "@nameCopiedToClipboard": {
+    "description": "Snackbar after long-pressing a spot or event name to copy it"
+  },
+  "copyToClipboardHint": "Copy",
+  "@copyToClipboardHint": {
+    "description": "Screen reader hint for the long-press action that copies a name or address"
+  },
   "spotDetailCopyAddressFailed": "Failed to copy address: {error}",
   "@spotDetailCopyAddressFailed": {
     "placeholders": {

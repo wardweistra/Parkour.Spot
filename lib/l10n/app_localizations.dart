@@ -3413,6 +3413,18 @@ abstract class AppLocalizations {
   /// **'Address copied to clipboard!'**
   String get spotDetailAddressCopiedToClipboard;
 
+  /// Snackbar after long-pressing a spot or event name to copy it
+  ///
+  /// In en, this message translates to:
+  /// **'Name copied to clipboard!'**
+  String get nameCopiedToClipboard;
+
+  /// Screen reader hint for the long-press action that copies a name or address
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get copyToClipboardHint;
+
   /// No description provided for @spotDetailCopyAddressFailed.
   ///
   /// In en, this message translates to:
