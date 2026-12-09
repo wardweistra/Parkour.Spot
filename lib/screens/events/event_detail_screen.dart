@@ -66,6 +66,7 @@ import '../../widgets/spot_detail_quick_action_chip.dart';
 import '../../widgets/resized_spot_image.dart';
 import '../../utils/web_meta_utils.dart';
 import '../../widgets/system_back_handler.dart';
+import '../../widgets/copyable_text.dart';
 
 /// Event detail page; loads the document from Firestore by [eventId].
 class EventDetailScreen extends StatefulWidget {
@@ -1056,8 +1057,10 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                               ),
                             ),
                             Expanded(
-                              child: SelectableText(
+                              child: CopyableText(
                                 event.title,
+                                copiedMessage: AppLocalizations.of(context)!
+                                    .nameCopiedToClipboard,
                                 style: Theme.of(context)
                                     .textTheme
                                     .headlineMedium,
@@ -1369,13 +1372,13 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
             borderRadius: BorderRadius.circular(8),
             border: Border.all(color: colors.primary.withValues(alpha: 0.2)),
           ),
-          child: GestureDetector(
+          child: CopyableText(
+            event.address!.trim(),
+            copiedMessage: AppLocalizations.of(context)!
+                .spotDetailAddressCopiedToClipboard,
             onTap: () => _copyAddressToClipboard(event.address!.trim()),
-            child: SelectableText(
-              event.address!.trim(),
-              style: Theme.of(context).textTheme.bodyLarge
-                  ?.copyWith(color: colors.onSurface, height: 1.4),
-            ),
+            style: Theme.of(context).textTheme.bodyLarge
+                ?.copyWith(color: colors.onSurface, height: 1.4),
           ),
         ),
       );

@@ -480,6 +480,8 @@
   "spotDetailDateInYears": "{count, plural, one{in 1 Jahr} other{in {count} Jahren}}",
   "spotDetailCopySpotFailed": "Spot konnte nicht kopiert werden: {error}",
   "spotDetailAddressCopiedToClipboard": "Adresse in die Zwischenablage kopiert!",
+  "nameCopiedToClipboard": "Name in die Zwischenablage kopiert!",
+  "copyToClipboardHint": "Kopieren",
   "spotDetailCopyAddressFailed": "Adresse konnte nicht kopiert werden: {error}",
   "spotDetailOpenMapsFailed": "Karten-App konnte nicht geöffnet werden: {error}",
   "spotDetailMoreActionsTooltip": "Weitere Aktionen",

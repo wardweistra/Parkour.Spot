@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
 import 'country_flag_badge.dart';
+import 'copyable_text.dart';
 
 class LocationInfoBox extends StatelessWidget {
   final double latitude;
@@ -60,14 +61,13 @@ class LocationInfoBox extends StatelessWidget {
                       ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: GestureDetector(
+                  child: CopyableText(
+                    address!,
+                    copiedMessage: l10n.spotDetailAddressCopiedToClipboard,
                     onTap: onCopyAddress,
-                    child: SelectableText(
-                      address!,
-                      style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurface,
-                        height: 1.4,
-                      ),
+                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurface,
+                      height: 1.4,
                     ),
                   ),
                 ),

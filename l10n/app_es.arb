@@ -480,6 +480,8 @@
   "spotDetailDateInYears": "{count, plural, one{en 1 año} other{en {count} años}}",
   "spotDetailCopySpotFailed": "No se pudo copiar el spot: {error}",
   "spotDetailAddressCopiedToClipboard": "¡Dirección copiada al portapapeles!",
+  "nameCopiedToClipboard": "¡Nombre copiado al portapapeles!",
+  "copyToClipboardHint": "Copiar",
   "spotDetailCopyAddressFailed": "No se pudo copiar la dirección: {error}",
   "spotDetailOpenMapsFailed": "No se pudo abrir la app de mapas: {error}",
   "spotDetailMoreActionsTooltip": "Más acciones",

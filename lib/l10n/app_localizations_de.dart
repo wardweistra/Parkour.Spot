@@ -2191,6 +2191,12 @@ class AppLocalizationsDe extends AppLocalizations {
       'Adresse in die Zwischenablage kopiert!';
 
   @override
+  String get nameCopiedToClipboard => 'Name in die Zwischenablage kopiert!';
+
+  @override
+  String get copyToClipboardHint => 'Kopieren';
+
+  @override
   String spotDetailCopyAddressFailed(String error) {
     return 'Adresse konnte nicht kopiert werden: $error';
   }

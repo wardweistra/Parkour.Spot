@@ -2199,6 +2199,12 @@ class AppLocalizationsFr extends AppLocalizations {
       'Adresse copiée dans le presse-papiers !';
 
   @override
+  String get nameCopiedToClipboard => 'Nom copié dans le presse-papiers !';
+
+  @override
+  String get copyToClipboardHint => 'Copier';
+
+  @override
   String spotDetailCopyAddressFailed(String error) {
     return 'Impossible de copier l’adresse : $error';
   }
