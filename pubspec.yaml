@@ -28,7 +28,6 @@ dependencies:
   provider: ^6.1.2
   
   # UI Components
-  cupertino_icons: ^2.0.0
   font_awesome_flutter: ^11.0.0
   google_fonts: ^9.0.0
   google_maps_flutter: ^2.12.0
@@ -41,7 +40,6 @@ dependencies:
   
   # Location & Maps
   geolocator: ^14.0.2
-  geocoding: ^5.0.1
   
   # Utilities
   http: ^1.2.2
