@@ -5942,4 +5942,32 @@ class AppLocalizationsEs extends AppLocalizations {
   String parkourScoreCompetitionLabel(int number) {
     return 'Competición $number';
   }
+
+  @override
+  String get supaTakeoverCardUpcoming =>
+      'Los retos estarán en directo en SUPA Takeover';
+
+  @override
+  String supaTakeoverCardLive(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ver los $count retos en directo en SUPA Takeover',
+      one: 'Ver el reto en directo en SUPA Takeover',
+      zero: 'Ver los retos en directo en SUPA Takeover',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String supaTakeoverCardFinished(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ver los $count retos en SUPA Takeover',
+      one: 'Ver el reto en SUPA Takeover',
+      zero: 'Ver los retos en SUPA Takeover',
+    );
+    return '$_temp0';
+  }
 }

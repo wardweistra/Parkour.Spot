@@ -5618,7 +5618,8 @@ async function geocodeExternalEventAddress(address, options = {}) {
 
 /**
  * Writes sync-owned linked spots (when the source sets `spotIds`), the
- * suggested event and the import's own ParkourScore id. A suggested event is
+ * suggested event, the SUPA Takeover link and the import's own ParkourScore
+ * id. The SUPA Takeover link is replaced whole on every sync. A suggested event is
  * never applied: `duplicateOf` stays with moderators. The id is added to
  * `parkourScoreEventIds`, never removed.
  * @param {Object} target Create or update payload.
@@ -5638,6 +5639,16 @@ function applyExternalEventSuggestions(target, parsedEvent, existingData) {
     } else if (existingData && existingData[field] != null) {
       target[field] = FieldValue.delete();
     }
+  }
+  const supaTakeover = parsedEvent.supaTakeover;
+  if (supaTakeover && typeof supaTakeover === "object") {
+    target.supaTakeover = {
+      id: String(supaTakeover.id),
+      url: supaTakeover.url || null,
+      challengeCount: Number.isInteger(supaTakeover.challengeCount) ?
+        supaTakeover.challengeCount :
+        0,
+    };
   }
   const parkourScoreEventId =
     typeof parsedEvent.parkourScoreEventId === "string" ?

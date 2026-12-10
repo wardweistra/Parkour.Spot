@@ -61,6 +61,7 @@ import '../../services/url_service.dart';
 import '../../widgets/detail_duplicate_relationship.dart';
 import '../../utils/parkour_score_links.dart';
 import '../../widgets/parkour_score_card.dart';
+import '../../widgets/supa_takeover_card.dart';
 import '../../widgets/detail_external_link_tile.dart';
 import '../../widgets/spot_detail_quick_action_chip.dart';
 import '../../widgets/resized_spot_image.dart';
@@ -1206,6 +1207,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     AppLocalizations l10n,
   ) {
     final hasParkourScore = parkourScoreIdsOf(event).isNotEmpty;
+    final hasSupaTakeover = event.supaTakeover != null;
     final websiteUrl = event.websiteUrl?.trim();
     final hasWebsite = showsEventWebsiteLink(event);
     final hasDescription = event.description?.trim().isNotEmpty == true;
@@ -1258,10 +1260,21 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       ]);
     }
 
-    if (hasWebsite) {
+    if (hasSupaTakeover) {
       widgets.addAll([
         SizedBox(
           height: hasDescription || hasParkourScore
+              ? SpotDetailUi.detailSubsectionGap
+              : SpotDetailUi.detailSectionGap,
+        ),
+        SupaTakeoverCard(event: event),
+      ]);
+    }
+
+    if (hasWebsite) {
+      widgets.addAll([
+        SizedBox(
+          height: hasDescription || hasParkourScore || hasSupaTakeover
               ? SpotDetailUi.detailSubsectionGap
               : SpotDetailUi.detailSectionGap,
         ),

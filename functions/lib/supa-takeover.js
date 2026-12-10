@@ -224,6 +224,8 @@ async function fetchSupaTakeoverTakeovers(feedUrl, {downloadText, apiKey}) {
  * - Coordinates come from the feed; the address is the location label.
  * - The time zone is left to resolveSupaTakeoverTimeZones.
  * - The logo is not imported: the API only offers small variants.
+ * - `supaTakeover` links the event back to the takeover. Its challenge count
+ *   only covers live challenges, so it grows as challenges go live.
  * @param {Array<*>} items
  * @param {Object} sourceMeta
  * @param {string} sourceMeta.sourceId
@@ -245,10 +247,11 @@ function parseExternalEventsFromSupaTakeover(items, {sourceId, sourceName}) {
     const end = toInstant(item.end_date);
     const endAt = end && end.getTime() >= startAt.getTime() ? end : null;
 
+    const websiteUrl = normalizeHttpUrl(item.url);
     const eventPayload = {
       title: toNonEmptyString(item.name) || "Untitled takeover",
       description: null,
-      websiteUrl: normalizeHttpUrl(item.url),
+      websiteUrl,
       address: toNonEmptyString(item.location),
       startAt,
       endAt,
@@ -260,6 +263,13 @@ function parseExternalEventsFromSupaTakeover(items, {sourceId, sourceName}) {
       externalEventKey: buildExternalEventKey(uid, null),
       feedSpotId: toDocumentIdOrNull(item.spot_id),
       spotIds: [],
+      supaTakeover: {
+        id: uid,
+        url: websiteUrl,
+        challengeCount: Array.isArray(item.challenges) ?
+          item.challenges.length :
+          0,
+      },
     };
     const coordinates = toCoordinates(item.location_lat, item.location_lng);
     if (coordinates) {

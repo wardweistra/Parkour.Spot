@@ -6225,13 +6225,35 @@
   },
   "parkourScoreLiveLabel": "Live",
   "@parkourScoreLiveLabel": {
-    "description": "Label on the ParkourScore card while the event runs"
+    "description": "Label on the ParkourScore or SUPA Takeover card while the event runs"
   },
   "parkourScoreCompetitionLabel": "Competition {number}",
   "@parkourScoreCompetitionLabel": {
     "description": "Link row for one of several ParkourScore competitions linked to an event",
     "placeholders": {
       "number": {
+        "type": "int"
+      }
+    }
+  },
+  "supaTakeoverCardUpcoming": "Challenges will go live on SUPA Takeover",
+  "@supaTakeoverCardUpcoming": {
+    "description": "SUPA Takeover card on an imported takeover, before it starts"
+  },
+  "supaTakeoverCardLive": "{count, plural, =0{View the challenges live on SUPA Takeover} =1{View the challenge live on SUPA Takeover} other{View the {count} challenges live on SUPA Takeover}}",
+  "@supaTakeoverCardLive": {
+    "description": "SUPA Takeover card while the takeover runs; count is the number of live challenges (0 when unknown)",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "supaTakeoverCardFinished": "{count, plural, =0{See the challenges on SUPA Takeover} =1{See the challenge on SUPA Takeover} other{See the {count} challenges on SUPA Takeover}}",
+  "@supaTakeoverCardFinished": {
+    "description": "SUPA Takeover card after the takeover ended; count is the number of challenges (0 when unknown)",
+    "placeholders": {
+      "count": {
         "type": "int"
       }
     }

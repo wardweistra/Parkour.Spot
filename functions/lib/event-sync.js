@@ -951,9 +951,24 @@ function hasExternalEventContentChanges(existingData, incomingData) {
 }
 
 /**
+ * Whether two SUPA Takeover links (`{id, url, challengeCount}`) match.
+ * @param {*} a
+ * @param {*} b
+ * @return {boolean}
+ */
+function supaTakeoverLinkEqual(a, b) {
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") {
+    return !a && !b;
+  }
+  return a.id === b.id &&
+    (a.url || null) === (b.url || null) &&
+    a.challengeCount === b.challengeCount;
+}
+
+/**
  * Sync-owned linked spots (only for sources that set `spotIds`), suggestions,
- * and the import's own ParkourScore id. Sources that set none of them never
- * report a change here.
+ * the SUPA Takeover link, and the import's own ParkourScore id. Sources
+ * that set none of them never report a change here.
  * @param {Object} existingData
  * @param {Object} incomingData
  * @return {boolean}
@@ -976,6 +991,12 @@ function hasExternalEventSuggestionChanges(existingData, incomingData) {
         existingData.suggestedEventId,
         incomingData.suggestedEventId,
     )
+  ) {
+    return true;
+  }
+  if (
+    incomingData.supaTakeover &&
+    !supaTakeoverLinkEqual(existingData.supaTakeover, incomingData.supaTakeover)
   ) {
     return true;
   }

@@ -5923,4 +5923,32 @@ class AppLocalizationsNl extends AppLocalizations {
   String parkourScoreCompetitionLabel(int number) {
     return 'Wedstrijd $number';
   }
+
+  @override
+  String get supaTakeoverCardUpcoming =>
+      'De challenges komen live op SUPA Takeover';
+
+  @override
+  String supaTakeoverCardLive(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Bekijk de $count challenges live op SUPA Takeover',
+      one: 'Bekijk de challenge live op SUPA Takeover',
+      zero: 'Bekijk de challenges live op SUPA Takeover',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String supaTakeoverCardFinished(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Bekijk de $count challenges op SUPA Takeover',
+      one: 'Bekijk de challenge op SUPA Takeover',
+      zero: 'Bekijk de challenges op SUPA Takeover',
+    );
+    return '$_temp0';
+  }
 }

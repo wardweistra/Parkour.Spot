@@ -126,6 +126,11 @@ describe("parseExternalEventsFromSupaTakeover", () => {
       externalEventKey: expect.any(String),
       feedSpotId: "rEeZfNEWLh6RmLhjp0zk",
       spotIds: [],
+      supaTakeover: {
+        id: "16",
+        url: "https://supatakeover.co.uk/takeovers/ignite",
+        challengeCount: 1,
+      },
       latitude: 53.5144009,
       longitude: -2.3242307,
     });
@@ -183,6 +188,15 @@ describe("parseExternalEventsFromSupaTakeover", () => {
       {...IGNITE, id: "20"},
     ], META);
     expect(out.map((e) => e.externalEventUid)).toEqual(["20"]);
+  });
+
+  it("counts no challenges when the list is missing", () => {
+    expect(parseOne({...IGNITE, challenges: undefined}).supaTakeover)
+        .toEqual({
+          id: "16",
+          url: "https://supatakeover.co.uk/takeovers/ignite",
+          challengeCount: 0,
+        });
   });
 
   it("rejects a non-array", () => {
@@ -303,6 +317,26 @@ describe("fetchSupaTakeoverTakeovers", () => {
 });
 
 describe("sync change detection", () => {
+  it("sees a changed challenge count or a missing link", () => {
+    const incoming = {...parseOne(IGNITE), spotIds: ["rEeZfNEWLh6RmLhjp0zk"]};
+    const stored = {...incoming, supaTakeover: {...incoming.supaTakeover}};
+    expect(hasExternalEventContentChanges(stored, incoming)).toBe(false);
+    expect(hasExternalEventContentChanges(stored, {
+      ...incoming,
+      supaTakeover: {...incoming.supaTakeover, challengeCount: 2},
+    })).toBe(true);
+    const withoutLink = {...stored};
+    delete withoutLink.supaTakeover;
+    expect(hasExternalEventContentChanges(withoutLink, incoming)).toBe(true);
+  });
+
+  it("ignores the link for sources that do not set one", () => {
+    expect(hasExternalEventContentChanges(
+        {title: "a", supaTakeover: {id: "1", url: null, challengeCount: 3}},
+        {title: "a"},
+    )).toBe(false);
+  });
+
   it("sees no change for the same takeover, and a moved start", () => {
     const incoming = {...parseOne(IGNITE), spotIds: ["rEeZfNEWLh6RmLhjp0zk"]};
     const stored = {...incoming};
