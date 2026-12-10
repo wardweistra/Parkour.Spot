@@ -15,9 +15,11 @@ void main() {
     int count = 211,
     bool linked = true,
     Locale locale = const Locale('en'),
+    Brightness brightness = Brightness.light,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
+        theme: ThemeData(brightness: brightness),
         locale: locale,
         localizationsDelegates: const [
           AppLocalizations.delegate,
@@ -106,6 +108,20 @@ void main() {
     );
     expect(find.byIcon(Icons.open_in_new), findsOneWidget);
     expect(find.byType(InkWell), findsOneWidget);
+  });
+
+  testWidgets('uses the white logo in dark mode', (tester) async {
+    await pump(
+      tester,
+      now: DateTime.utc(2026, 9, 1),
+      brightness: Brightness.dark,
+    );
+    expect(
+      find.image(
+        const AssetImage('assets/images/events/supa-takeover-logo-white.png'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('shows nothing without a link', (tester) async {
