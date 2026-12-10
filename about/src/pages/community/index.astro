@@ -20,6 +20,7 @@ import {
   OPEN_SOURCE_URL,
   PARKOUR_SCORE_URL,
   PHAT_PERFORMANCE_URL,
+  SUPA_TAKEOVER_URL,
   aboutEventSourcesPath,
   aboutSpotSourcesPath,
   appHomeUrl,
@@ -38,7 +39,7 @@ const eventHighlights = highlightSources(community.eventSources, 3, "eventCount"
 
 const pageTitle = "Community";
 const description = metaDescription(
-  `Who builds ${SITE_NAME}: people who train and contribute, community spot and event sources, open-source code, and peer tools like Jumpflix, ParkourScore, and Phat Performance.`,
+  `Who builds ${SITE_NAME}: people who train and contribute, community spot and event sources, open-source code, and peer tools like Jumpflix, ParkourScore, SUPA Takeover, and Phat Performance.`,
 );
 
 const sections = [
@@ -244,6 +245,32 @@ const sections = [
             Scoring for parkour competitions. Events scored with ParkourScore
             show up on {SITE_NAME}, and each event page links straight to its
             live scores and results.
+          </p>
+        </div>
+      </li>
+      <li class="stack-list__card source-list__row source-list__row--linked">
+        <StackListThumb
+          src="/partners/supatakeover.webp"
+          size={64}
+          fit="contain"
+          variant="source"
+          alt={"SUPA Takeover logo"}
+        />
+        <div class="source-list__body">
+          <h3 class="stack-list__title">
+            <a
+              class="stack-list__link"
+              href={SUPA_TAKEOVER_URL}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              SUPA Takeover
+            </a>
+          </h3>
+          <p class="stack-list__place">
+            Challenge-based parkour takeovers. SUPA Takeover events show up on
+            {SITE_NAME}, and each event page links straight to its challenges on
+            SUPA Takeover.
           </p>
         </div>
       </li>
