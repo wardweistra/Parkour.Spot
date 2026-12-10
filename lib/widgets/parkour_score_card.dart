@@ -4,7 +4,9 @@ import '../constants/spot_detail_ui.dart';
 import '../l10n/app_localizations.dart';
 import '../models/parkour_event.dart';
 import '../services/url_service.dart';
+import '../utils/event_live_phase.dart';
 import '../utils/parkour_score_links.dart';
+import 'event_live_label.dart';
 
 /// Link to an event's scores on ParkourScore. One ID makes the whole card the
 /// link; several IDs list one row per competition.
@@ -24,11 +26,11 @@ class ParkourScoreCard extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final phase = parkourScorePhase(event, now: now);
+    final phase = eventLivePhase(event, now: now);
     final title = switch (phase) {
-      ParkourScorePhase.upcoming => l10n.parkourScoreCardUpcoming,
-      ParkourScorePhase.live => l10n.parkourScoreCardLive,
-      ParkourScorePhase.finished => l10n.parkourScoreCardFinished,
+      EventLivePhase.upcoming => l10n.parkourScoreCardUpcoming,
+      EventLivePhase.live => l10n.parkourScoreCardLive,
+      EventLivePhase.finished => l10n.parkourScoreCardFinished,
     };
     final single = ids.length == 1;
     final radius = BorderRadius.circular(SpotDetailUi.surfaceRadius);
@@ -62,9 +64,9 @@ class ParkourScoreCard extends StatelessWidget {
             ),
           ),
         ),
-        if (phase == ParkourScorePhase.live) ...[
+        if (phase == EventLivePhase.live) ...[
           const SizedBox(width: 8),
-          _LiveLabel(text: l10n.parkourScoreLiveLabel),
+          EventLiveLabel(text: l10n.parkourScoreLiveLabel),
         ],
         if (single) ...[
           const SizedBox(width: 8),
@@ -176,32 +178,6 @@ class _CompetitionRow extends StatelessWidget {
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _LiveLabel extends StatelessWidget {
-  const _LiveLabel({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(
-        color: colors.primary,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        text,
-        style: theme.textTheme.labelMedium?.copyWith(
-          color: colors.onPrimary,
-          fontWeight: FontWeight.w600,
         ),
       ),
     );

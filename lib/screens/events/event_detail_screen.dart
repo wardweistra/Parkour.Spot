@@ -60,7 +60,9 @@ import '../../widgets/moderator_action_fields.dart';
 import '../../services/url_service.dart';
 import '../../widgets/detail_duplicate_relationship.dart';
 import '../../utils/parkour_score_links.dart';
+import '../../utils/supa_takeover_links.dart';
 import '../../widgets/parkour_score_card.dart';
+import '../../widgets/supa_takeover_card.dart';
 import '../../widgets/detail_external_link_tile.dart';
 import '../../widgets/spot_detail_quick_action_chip.dart';
 import '../../widgets/resized_spot_image.dart';
@@ -1206,8 +1208,13 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     AppLocalizations l10n,
   ) {
     final hasParkourScore = parkourScoreIdsOf(event).isNotEmpty;
+    final supaTakeover = supaTakeoverLinkFor(
+      event,
+      duplicates: _duplicateEvents,
+    );
+    final hasSupaTakeover = supaTakeover != null;
     final websiteUrl = event.websiteUrl?.trim();
-    final hasWebsite = showsEventWebsiteLink(event);
+    final hasWebsite = showsEventWebsiteLink(event, supaTakeover: supaTakeover);
     final hasDescription = event.description?.trim().isNotEmpty == true;
     final hasLocation = event.latitude != null && event.longitude != null;
     final hasAddress = event.address?.trim().isNotEmpty == true;
@@ -1258,10 +1265,21 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       ]);
     }
 
-    if (hasWebsite) {
+    if (hasSupaTakeover) {
       widgets.addAll([
         SizedBox(
           height: hasDescription || hasParkourScore
+              ? SpotDetailUi.detailSubsectionGap
+              : SpotDetailUi.detailSectionGap,
+        ),
+        SupaTakeoverCard(event: event, link: supaTakeover),
+      ]);
+    }
+
+    if (hasWebsite) {
+      widgets.addAll([
+        SizedBox(
+          height: hasDescription || hasParkourScore || hasSupaTakeover
               ? SpotDetailUi.detailSubsectionGap
               : SpotDetailUi.detailSectionGap,
         ),

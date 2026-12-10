@@ -253,6 +253,7 @@ const {
   EVENT_SYNC_SOURCE_TYPE_EVENTBRITE_COLLECTION,
   EVENT_SYNC_SOURCE_TYPE_STREEM_PARKOUR,
   EVENT_SYNC_SOURCE_TYPE_PARKOUR_SCORE,
+  EVENT_SYNC_SOURCE_TYPE_SUPA_TAKEOVER,
   hasExternalEventAddressChanged,
   hasExternalEventContentChanges,
   hasExternalEventPlaceFields,
@@ -268,6 +269,7 @@ const {
   shouldGeocodeExternalEventAddress,
   normalizeEventSyncSourceDefaultTimeZone,
   normalizeEventSyncSourceType,
+  dropDirectLocationForLinkedSpots,
 } = require("./lib/event-sync");
 const {
   fetchSquarespaceCalendarEvents,
@@ -312,6 +314,13 @@ const {
   parkourScorePublicUrl,
   parseExternalEventsFromParkourScore,
 } = require("./lib/parkour-score");
+const {
+  fetchSupaTakeoverTakeovers,
+  normalizeSupaTakeoverFeedUrl,
+  parseExternalEventsFromSupaTakeover,
+  resolveSupaTakeoverTimeZones,
+  supaTakeoverPublicUrl,
+} = require("./lib/supa-takeover");
 const {
   deleteEventMapPins,
   materializeEventLocationAndPins,
@@ -5303,7 +5312,8 @@ function normalizeIcsUrl(value) {
  * @param {*} value
  * @param {"ics"|"boomTechPublishedCalendar"|"wixEventsCalendar"|
  *   "squarespaceCalendar"|"jumpEventsNl"|"momenceHostSchedule"|
- *   "eventbriteCollection"|"streemParkour"|"parkourScore"} sourceType
+ *   "eventbriteCollection"|"streemParkour"|"parkourScore"|
+ *   "supaTakeover"} sourceType
  * @return {string}
  */
 function normalizeEventSyncFeedUrl(value, sourceType) {
@@ -5328,6 +5338,9 @@ function normalizeEventSyncFeedUrl(value, sourceType) {
   }
   if (normalizedType === EVENT_SYNC_SOURCE_TYPE_PARKOUR_SCORE) {
     return normalizeParkourScoreFeedUrl(value);
+  }
+  if (normalizedType === EVENT_SYNC_SOURCE_TYPE_SUPA_TAKEOVER) {
+    return normalizeSupaTakeoverFeedUrl(value);
   }
   if (normalizedType !== EVENT_SYNC_SOURCE_TYPE_BOOMTECH_PUBLISHED_CALENDAR) {
     return normalizeIcsUrl(value);
@@ -5606,7 +5619,8 @@ async function geocodeExternalEventAddress(address, options = {}) {
 
 /**
  * Writes sync-owned linked spots (when the source sets `spotIds`), the
- * suggested event and the import's own ParkourScore id. A suggested event is
+ * suggested event, the SUPA Takeover link and the import's own ParkourScore
+ * id. The SUPA Takeover link is replaced whole on every sync. A suggested event is
  * never applied: `duplicateOf` stays with moderators. The id is added to
  * `parkourScoreEventIds`, never removed.
  * @param {Object} target Create or update payload.
@@ -5626,6 +5640,16 @@ function applyExternalEventSuggestions(target, parsedEvent, existingData) {
     } else if (existingData && existingData[field] != null) {
       target[field] = FieldValue.delete();
     }
+  }
+  const supaTakeover = parsedEvent.supaTakeover;
+  if (supaTakeover && typeof supaTakeover === "object") {
+    target.supaTakeover = {
+      id: String(supaTakeover.id),
+      url: supaTakeover.url || null,
+      challengeCount: Number.isInteger(supaTakeover.challengeCount) ?
+        supaTakeover.challengeCount :
+        0,
+    };
   }
   const parkourScoreEventId =
     typeof parsedEvent.parkourScoreEventId === "string" ?
@@ -6081,6 +6105,46 @@ async function syncExternalEventSource(sourceDoc, options = {}) {
           skipped: spotLinks.skipped,
         });
       }
+    } else if (sourceType === EVENT_SYNC_SOURCE_TYPE_SUPA_TAKEOVER) {
+      const fetched = await fetchSupaTakeoverTakeovers(feedUrl, {
+        downloadText: downloadTextFromUrl,
+        apiKey: process.env.SUPA_TAKEOVER_API_KEY,
+      });
+      feedBytes = fetched.items.length;
+      parsedEvents = parseExternalEventsFromSupaTakeover(fetched.items, {
+        sourceId,
+        sourceName,
+      });
+      await resolveSupaTakeoverTimeZones(parsedEvents, {
+        sourceDefaultTimeZone,
+        lookupTimeZone: (latitude, longitude) => {
+          const apiKey = process.env.GOOGLE_MAPS_API_KEY;
+          if (typeof apiKey !== "string" || apiKey.trim().length === 0) {
+            return Promise.resolve(null);
+          }
+          return lookupTimeZoneFromCoordinates(
+              latitude,
+              longitude,
+              apiKey.trim(),
+          );
+        },
+        warn: (code, details) => {
+          logger.warn(code, Object.assign({sourceId}, details || {}));
+        },
+      });
+      // Same spot linking as ParkourScore: SUPA Takeover sends spot ids too.
+      const spotLinks = await linkParkourScoreSpots(parsedEvents, {
+        getSpot: async (spotId) => {
+          const snap = await db.collection("spots").doc(spotId).get();
+          return snap.exists ? (snap.data() || {}) : null;
+        },
+      });
+      if (spotLinks.skipped.length > 0) {
+        logger.warn("externalEventSync.supaTakeoverSpotsSkipped", {
+          sourceId,
+          skipped: spotLinks.skipped,
+        });
+      }
     } else {
       const isBoomTech =
         sourceType === EVENT_SYNC_SOURCE_TYPE_BOOMTECH_PUBLISHED_CALENDAR;
@@ -6121,11 +6185,14 @@ async function syncExternalEventSource(sourceDoc, options = {}) {
         });
       }
     }
+    const directLocationsDropped =
+      dropDirectLocationForLinkedSpots(parsedEvents);
     logger.info("externalEventSync.parsed", {
       sourceId,
       sourceType,
       totalParsed: parsedEvents.length,
       feedBytes,
+      directLocationsDropped,
     });
 
     const uniqueEventsByKey = new Map();
@@ -6478,6 +6545,10 @@ exports.createEventSyncSource = onCall(
           normalizedSourceType === EVENT_SYNC_SOURCE_TYPE_PARKOUR_SCORE
         ) {
           sourceData.publicUrl = parkourScorePublicUrl(normalizedFeedUrl);
+        } else if (
+          normalizedSourceType === EVENT_SYNC_SOURCE_TYPE_SUPA_TAKEOVER
+        ) {
+          sourceData.publicUrl = supaTakeoverPublicUrl(normalizedFeedUrl);
         }
         if (typeof syncSchedule === "string" && syncSchedule.trim().length > 0) {
           sourceData.syncSchedule = syncSchedule.trim();
@@ -6835,7 +6906,7 @@ exports.syncEventSource = onCall(
       region: "europe-west1",
       timeoutSeconds: 3600,
       memory: "2GiB",
-      secrets: ["GOOGLE_MAPS_API_KEY"],
+      secrets: ["GOOGLE_MAPS_API_KEY", "SUPA_TAKEOVER_API_KEY"],
     },
     async (request) => {
       try {
@@ -6878,7 +6949,7 @@ exports.syncAllEventSources = onCall(
       region: "europe-west1",
       timeoutSeconds: 3600,
       memory: "2GiB",
-      secrets: ["GOOGLE_MAPS_API_KEY"],
+      secrets: ["GOOGLE_MAPS_API_KEY", "SUPA_TAKEOVER_API_KEY"],
     },
     async (request) => {
       try {
@@ -6969,7 +7040,7 @@ exports.checkAndRunEventAutoSyncs = onSchedule(
       region: "europe-west1",
       memory: "2GiB",
       timeoutSeconds: 1800,
-      secrets: ["GOOGLE_MAPS_API_KEY"],
+      secrets: ["GOOGLE_MAPS_API_KEY", "SUPA_TAKEOVER_API_KEY"],
     },
     async () => {
       console.log("Event auto-sync check started");

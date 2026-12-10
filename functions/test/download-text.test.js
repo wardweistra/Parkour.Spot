@@ -4,11 +4,14 @@ const {
   DEFAULT_ACCEPT,
   DEFAULT_MAX_ATTEMPTS,
   downloadTextFromUrl,
+  downloadTextOnce,
+  headersForRedirect,
   resolveRetryDelayMs,
   isRetryableStatus,
   isConnectionFailure,
   looksLikeIcs,
 } = require("../lib/download-text");
+const http = require("http");
 
 describe("download-text helpers", () => {
   it("uses a browser-compatible User-Agent for calendar hosts", () => {
@@ -257,5 +260,70 @@ describe("download-text helpers", () => {
     })).rejects.toThrow(/HTTP 404/);
 
     expect(downloadOnceFn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("credentials on redirects", () => {
+  const headers = {
+    "Accept": "application/json",
+    "Authorization": "Bearer supa_secret",
+    "cookie": "a=b",
+  };
+
+  it("keeps them on the same origin", () => {
+    expect(headersForRedirect(
+        headers,
+        new URL("https://supatakeover.co.uk/api"),
+        new URL("https://supatakeover.co.uk/api/v2"),
+    )).toBe(headers);
+  });
+
+  it("drops them for another host, scheme or port", () => {
+    for (const to of [
+      "https://evil.example/api",
+      "http://supatakeover.co.uk/api",
+      "https://supatakeover.co.uk:8443/api",
+      "https://www.supatakeover.co.uk/api",
+    ]) {
+      expect(headersForRedirect(
+          headers,
+          new URL("https://supatakeover.co.uk/api"),
+          new URL(to),
+      )).toEqual({"Accept": "application/json"});
+    }
+  });
+
+  it("does not send them to the server a feed redirects to", async () => {
+    const seen = [];
+    const target = http.createServer((req, res) => {
+      seen.push(req.headers.authorization || null);
+      res.end("ok");
+    });
+    const origin = http.createServer((req, res) => {
+      seen.push(req.headers.authorization || null);
+      if (req.url === "/same") {
+        res.writeHead(302, {Location: "/final"});
+      } else if (req.url === "/away") {
+        res.writeHead(302, {
+          Location: `http://127.0.0.1:${target.address().port}/x`,
+        });
+      }
+      res.end(req.url === "/final" ? "ok" : "");
+    });
+    await new Promise((r) => target.listen(0, "127.0.0.1", r));
+    await new Promise((r) => origin.listen(0, "127.0.0.1", r));
+    const base = `http://127.0.0.1:${origin.address().port}`;
+    const options = {headers: {Authorization: "Bearer supa_secret"}};
+    try {
+      await downloadTextOnce(`${base}/same`, options);
+      await downloadTextOnce(`${base}/away`, options);
+    } finally {
+      origin.close();
+      target.close();
+    }
+    expect(seen).toEqual([
+      "Bearer supa_secret", "Bearer supa_secret", // same origin
+      "Bearer supa_secret", null, // other port: dropped
+    ]);
   });
 });

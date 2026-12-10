@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'event_resolved_location.dart';
+import 'supa_takeover_link.dart';
 
 class ParkourEvent {
   final String? id;
@@ -63,6 +64,9 @@ class ParkourEvent {
   /// Server-derived main location; never written by clients.
   final EventResolvedLocation? resolvedLocation;
 
+  /// The SUPA Takeover this import stands for; never written by clients.
+  final SupaTakeoverLink? supaTakeover;
+
   ParkourEvent({
     this.id,
     required this.title,
@@ -101,6 +105,7 @@ class ParkourEvent {
     this.duplicateChangedFields = const <String>[],
     this.duplicateReviewBaseline,
     this.resolvedLocation,
+    this.supaTakeover,
   });
 
   /// City of the place that owns this event.
@@ -224,6 +229,7 @@ class ParkourEvent {
         data['duplicateReviewBaseline'],
       ),
       resolvedLocation: EventResolvedLocation.fromMap(data['resolvedLocation']),
+      supaTakeover: SupaTakeoverLink.fromMap(data['supaTakeover']),
     );
   }
 
@@ -292,6 +298,7 @@ class ParkourEvent {
         data['duplicateReviewBaseline'],
       ),
       resolvedLocation: EventResolvedLocation.fromMap(data['resolvedLocation']),
+      supaTakeover: SupaTakeoverLink.fromMap(data['supaTakeover']),
     );
   }
 
@@ -463,6 +470,7 @@ class ParkourEvent {
           ? this.duplicateReviewBaseline
           : duplicateReviewBaseline as Map<String, dynamic>?,
       resolvedLocation: resolvedLocation,
+      supaTakeover: supaTakeover,
     );
   }
 

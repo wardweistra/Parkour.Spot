@@ -9454,7 +9454,7 @@ abstract class AppLocalizations {
   /// **'See results on ParkourScore'**
   String get parkourScoreCardFinished;
 
-  /// Label on the ParkourScore card while the event runs
+  /// Label on the ParkourScore or SUPA Takeover card while the event runs
   ///
   /// In en, this message translates to:
   /// **'Live'**
@@ -9465,6 +9465,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Competition {number}'**
   String parkourScoreCompetitionLabel(int number);
+
+  /// SUPA Takeover card on an imported takeover, before it starts
+  ///
+  /// In en, this message translates to:
+  /// **'Challenges will go live on SUPA Takeover'**
+  String get supaTakeoverCardUpcoming;
+
+  /// SUPA Takeover card while the takeover runs; count is the number of live challenges (0 when unknown)
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{View the challenges live on SUPA Takeover} =1{View the challenge live on SUPA Takeover} other{View the {count} challenges live on SUPA Takeover}}'**
+  String supaTakeoverCardLive(int count);
+
+  /// SUPA Takeover card after the takeover ended; count is the number of challenges (0 when unknown)
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{See the challenges on SUPA Takeover} =1{See the challenge on SUPA Takeover} other{See the {count} challenges on SUPA Takeover}}'**
+  String supaTakeoverCardFinished(int count);
 }
 
 class _AppLocalizationsDelegate

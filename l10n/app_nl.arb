@@ -1521,5 +1521,8 @@
   "parkourScoreCardLive": "Bekijk live scores op ParkourScore",
   "parkourScoreCardFinished": "Bekijk de uitslagen op ParkourScore",
   "parkourScoreLiveLabel": "Live",
-  "parkourScoreCompetitionLabel": "Wedstrijd {number}"
+  "parkourScoreCompetitionLabel": "Wedstrijd {number}",
+  "supaTakeoverCardUpcoming": "De challenges komen live op SUPA Takeover",
+  "supaTakeoverCardLive": "{count, plural, =0{Bekijk de challenges live op SUPA Takeover} =1{Bekijk de challenge live op SUPA Takeover} other{Bekijk de {count} challenges live op SUPA Takeover}}",
+  "supaTakeoverCardFinished": "{count, plural, =0{Bekijk de challenges op SUPA Takeover} =1{Bekijk de challenge op SUPA Takeover} other{Bekijk de {count} challenges op SUPA Takeover}}"
 }

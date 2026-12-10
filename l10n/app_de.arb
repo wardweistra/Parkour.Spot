@@ -1521,5 +1521,8 @@
   "parkourScoreCardLive": "Live-Wertungen auf ParkourScore ansehen",
   "parkourScoreCardFinished": "Ergebnisse auf ParkourScore ansehen",
   "parkourScoreLiveLabel": "Live",
-  "parkourScoreCompetitionLabel": "Wettkampf {number}"
+  "parkourScoreCompetitionLabel": "Wettkampf {number}",
+  "supaTakeoverCardUpcoming": "Die Challenges gehen live auf SUPA Takeover",
+  "supaTakeoverCardLive": "{count, plural, =0{Die Challenges live auf SUPA Takeover ansehen} =1{Die Challenge live auf SUPA Takeover ansehen} other{Die {count} Challenges live auf SUPA Takeover ansehen}}",
+  "supaTakeoverCardFinished": "{count, plural, =0{Die Challenges auf SUPA Takeover ansehen} =1{Die Challenge auf SUPA Takeover ansehen} other{Die {count} Challenges auf SUPA Takeover ansehen}}"
 }

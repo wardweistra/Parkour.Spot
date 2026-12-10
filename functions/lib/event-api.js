@@ -63,13 +63,27 @@ function serializeLocation(data) {
 }
 
 /**
+ * The SUPA Takeover id an event's own sync link carries, or null.
+ * @param {Object} data
+ * @return {string|null}
+ */
+function ownSupaTakeoverId(data) {
+  const link = data.supaTakeover;
+  if (!link || typeof link !== "object" || link.id == null) return null;
+  return trimmedOrNull(String(link.id));
+}
+
+/**
  * Public event payload. Fields are listed one by one so that internal and
  * moderation fields never reach API clients. Absent values are null.
  * @param {string} id
  * @param {Object} data
+ * @param {Object=} options
+ * @param {string|null=} options.duplicateSupaTakeoverId SUPA Takeover id of a
+ *   duplicate merged into this event, used when it has none of its own.
  * @return {Object}
  */
-function serializeEventForApi(id, data) {
+function serializeEventForApi(id, data, {duplicateSupaTakeoverId = null} = {}) {
   const sourceId = trimmedOrNull(data.eventSourceId);
   return {
     id,
@@ -89,6 +103,8 @@ function serializeEventForApi(id, data) {
       {id: sourceId, name: trimmedOrNull(data.eventSourceName)} :
       null,
     parkourScoreEventIds: stringList(data.parkourScoreEventIds),
+    supaTakeoverId: ownSupaTakeoverId(data) ||
+      trimmedOrNull(duplicateSupaTakeoverId),
     duplicateOf: trimmedOrNull(data.duplicateOf),
     updatedAt: isoOrNull(data.updatedAt),
   };
@@ -118,6 +134,8 @@ const MAX_QUERY_TOKENS = 5;
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 100;
 const GET_ALL_CHUNK = 100;
+// Firestore's limit on values in an `in` filter.
+const IN_QUERY_CHUNK = 30;
 
 /**
  * @param {*} raw
@@ -195,12 +213,50 @@ function createEventApi({
   /**
    * @param {string} id
    * @param {Object} data
+   * @param {Map<string, string>=} duplicateSupaTakeoverIds
    * @return {Promise<Object>}
    */
-  async function toResponse(id, data) {
-    const event = serializeEventForApi(id, data);
+  async function toResponse(id, data, duplicateSupaTakeoverIds = new Map()) {
+    const event = serializeEventForApi(id, data, {
+      duplicateSupaTakeoverId: duplicateSupaTakeoverIds.get(id) || null,
+    });
     event.imageUrls = await resolveApiImageUrls(event.imageUrls, bucket);
     return event;
+  }
+
+  /**
+   * SUPA Takeover ids of duplicates merged into originals that have none of
+   * their own, as the event page shows them: hidden duplicates don't count,
+   * and with several, the lowest duplicate id wins.
+   * @param {Array<{id: string, data: Object}>} entries
+   * @return {Promise<Map<string, string>>} Original id → takeover id.
+   */
+  async function duplicateSupaTakeoverIds(entries) {
+    const originalIds = entries
+        .filter(({data}) => !ownSupaTakeoverId(data) &&
+          trimmedOrNull(data.duplicateOf) === null)
+        .map(({id}) => id);
+    /** @type {Map<string, {duplicateId: string, takeoverId: string}>} */
+    const best = new Map();
+    for (let i = 0; i < originalIds.length; i += IN_QUERY_CHUNK) {
+      const snapshot = await db.collection(EVENTS_COLLECTION)
+          .where("duplicateOf", "in", originalIds.slice(i, i + IN_QUERY_CHUNK))
+          .select("duplicateOf", "hidden", "supaTakeover")
+          .get();
+      for (const doc of snapshot.docs) {
+        const data = doc.data() || {};
+        const takeoverId = ownSupaTakeoverId(data);
+        const originalId = trimmedOrNull(data.duplicateOf);
+        if (data.hidden === true || !takeoverId || !originalId) continue;
+        const known = best.get(originalId);
+        if (!known || doc.id.localeCompare(known.duplicateId) < 0) {
+          best.set(originalId, {duplicateId: doc.id, takeoverId});
+        }
+      }
+    }
+    return new Map(
+        [...best].map(([originalId, {takeoverId}]) => [originalId, takeoverId]),
+    );
   }
 
   /**
@@ -345,8 +401,9 @@ function createEventApi({
         .sort(compareByStart);
     if (!areaOnly) totalCount = matching.length;
     const shown = matching.slice(0, limit);
+    const fromDuplicates = await duplicateSupaTakeoverIds(shown);
     const events = await Promise.all(
-        shown.map(({id, data}) => toResponse(id, data)),
+        shown.map(({id, data}) => toResponse(id, data, fromDuplicates)),
     );
     return {events, totalCount, shownCount: events.length};
   }
@@ -364,7 +421,8 @@ function createEventApi({
     if (!data || data.hidden === true) {
       throw new SpotApiError(404, "Event not found");
     }
-    return toResponse(snap.id, data);
+    const entry = {id: snap.id, data};
+    return toResponse(snap.id, data, await duplicateSupaTakeoverIds([entry]));
   }
 
   return {searchEventsForApi, getEventForApi};

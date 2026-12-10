@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:parkour_spot/models/parkour_event.dart';
+import 'package:parkour_spot/utils/event_live_phase.dart';
 import 'package:parkour_spot/utils/parkour_score_links.dart';
 
 ParkourEvent _event({
@@ -65,24 +66,21 @@ void main() {
     expect(showsEventWebsiteLink(withSite(' ', [])), isFalse);
   });
 
-  group('parkourScorePhase', () {
+  group('eventLivePhase', () {
     final start = DateTime.utc(2027, 4, 11, 16); // 12:00 in New York
     final end = DateTime.utc(2027, 4, 11, 23);
 
     test('upcoming, live and finished with an end time', () {
       final event = _event(startAt: start, endAt: end);
       expect(
-        parkourScorePhase(
-          event,
-          now: start.subtract(const Duration(minutes: 1)),
-        ),
-        ParkourScorePhase.upcoming,
+        eventLivePhase(event, now: start.subtract(const Duration(minutes: 1))),
+        EventLivePhase.upcoming,
       );
-      expect(parkourScorePhase(event, now: start), ParkourScorePhase.live);
-      expect(parkourScorePhase(event, now: end), ParkourScorePhase.live);
+      expect(eventLivePhase(event, now: start), EventLivePhase.live);
+      expect(eventLivePhase(event, now: end), EventLivePhase.live);
       expect(
-        parkourScorePhase(event, now: end.add(const Duration(minutes: 1))),
-        ParkourScorePhase.finished,
+        eventLivePhase(event, now: end.add(const Duration(minutes: 1))),
+        EventLivePhase.finished,
       );
     });
 
@@ -90,12 +88,12 @@ void main() {
       final event = _event(startAt: start, timeZone: 'America/New_York');
       // 23:30 in New York is 03:30 UTC the next day.
       expect(
-        parkourScorePhase(event, now: DateTime.utc(2027, 4, 12, 3, 30)),
-        ParkourScorePhase.live,
+        eventLivePhase(event, now: DateTime.utc(2027, 4, 12, 3, 30)),
+        EventLivePhase.live,
       );
       expect(
-        parkourScorePhase(event, now: DateTime.utc(2027, 4, 12, 4, 30)),
-        ParkourScorePhase.finished,
+        eventLivePhase(event, now: DateTime.utc(2027, 4, 12, 4, 30)),
+        EventLivePhase.finished,
       );
     });
   });

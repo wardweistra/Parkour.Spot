@@ -5990,4 +5990,32 @@ class AppLocalizationsFr extends AppLocalizations {
   String parkourScoreCompetitionLabel(int number) {
     return 'Compétition $number';
   }
+
+  @override
+  String get supaTakeoverCardUpcoming =>
+      'Les défis seront en ligne sur SUPA Takeover';
+
+  @override
+  String supaTakeoverCardLive(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Voir les $count défis en direct sur SUPA Takeover',
+      one: 'Voir le défi en direct sur SUPA Takeover',
+      zero: 'Voir les défis en direct sur SUPA Takeover',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String supaTakeoverCardFinished(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Voir les $count défis sur SUPA Takeover',
+      one: 'Voir le défi sur SUPA Takeover',
+      zero: 'Voir les défis sur SUPA Takeover',
+    );
+    return '$_temp0';
+  }
 }

@@ -951,9 +951,47 @@ function hasExternalEventContentChanges(existingData, incomingData) {
 }
 
 /**
+ * A linked spot is the event's location, so an import that links one drops
+ * the feed's own pin and address; the page would otherwise show the same
+ * place twice. Imports without a linked spot keep them as the location.
+ * @param {Array<Object>} parsedEvents Changed in place.
+ * @return {number} How many imports lost a direct location.
+ */
+function dropDirectLocationForLinkedSpots(parsedEvents) {
+  let dropped = 0;
+  for (const event of parsedEvents) {
+    if (!event || !Array.isArray(event.spotIds) || event.spotIds.length === 0) {
+      continue;
+    }
+    const hadLocation = event.latitude != null || event.longitude != null ||
+      event.address != null;
+    delete event.latitude;
+    delete event.longitude;
+    event.address = null;
+    if (hadLocation) dropped += 1;
+  }
+  return dropped;
+}
+
+/**
+ * Whether two SUPA Takeover links (`{id, url, challengeCount}`) match.
+ * @param {*} a
+ * @param {*} b
+ * @return {boolean}
+ */
+function supaTakeoverLinkEqual(a, b) {
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") {
+    return !a && !b;
+  }
+  return a.id === b.id &&
+    (a.url || null) === (b.url || null) &&
+    a.challengeCount === b.challengeCount;
+}
+
+/**
  * Sync-owned linked spots (only for sources that set `spotIds`), suggestions,
- * and the import's own ParkourScore id. Sources that set none of them never
- * report a change here.
+ * the SUPA Takeover link, and the import's own ParkourScore id. Sources
+ * that set none of them never report a change here.
  * @param {Object} existingData
  * @param {Object} incomingData
  * @return {boolean}
@@ -976,6 +1014,12 @@ function hasExternalEventSuggestionChanges(existingData, incomingData) {
         existingData.suggestedEventId,
         incomingData.suggestedEventId,
     )
+  ) {
+    return true;
+  }
+  if (
+    incomingData.supaTakeover &&
+    !supaTakeoverLinkEqual(existingData.supaTakeover, incomingData.supaTakeover)
   ) {
     return true;
   }
@@ -1653,13 +1697,15 @@ const EVENT_SYNC_SOURCE_TYPE_EVENTBRITE_COLLECTION = "eventbriteCollection";
 const EVENT_SYNC_SOURCE_TYPE_STREEM_PARKOUR = "streemParkour";
 /** @type {"parkourScore"} */
 const EVENT_SYNC_SOURCE_TYPE_PARKOUR_SCORE = "parkourScore";
+/** @type {"supaTakeover"} */
+const EVENT_SYNC_SOURCE_TYPE_SUPA_TAKEOVER = "supaTakeover";
 
 /**
  * @param {*} value
  * @return {"ics"|"boomTechPublishedCalendar"|
  *   "wixEventsCalendar"|"squarespaceCalendar"|"jumpEventsNl"|
  *   "momenceHostSchedule"|"eventbriteCollection"|"streemParkour"|
- *   "parkourScore"}
+ *   "parkourScore"|"supaTakeover"}
  */
 function normalizeEventSyncSourceType(value) {
   if (
@@ -1688,6 +1734,9 @@ function normalizeEventSyncSourceType(value) {
   }
   if (value === EVENT_SYNC_SOURCE_TYPE_PARKOUR_SCORE) {
     return EVENT_SYNC_SOURCE_TYPE_PARKOUR_SCORE;
+  }
+  if (value === EVENT_SYNC_SOURCE_TYPE_SUPA_TAKEOVER) {
+    return EVENT_SYNC_SOURCE_TYPE_SUPA_TAKEOVER;
   }
   return EVENT_SYNC_SOURCE_TYPE_ICS;
 }
@@ -2869,6 +2918,8 @@ module.exports = {
   EVENT_SYNC_SOURCE_TYPE_EVENTBRITE_COLLECTION,
   EVENT_SYNC_SOURCE_TYPE_STREEM_PARKOUR,
   EVENT_SYNC_SOURCE_TYPE_PARKOUR_SCORE,
+  EVENT_SYNC_SOURCE_TYPE_SUPA_TAKEOVER,
+  dropDirectLocationForLinkedSpots,
   normalizeExternalImageUrl,
   EVENT_TIME_ZONE_SOURCE_FEED,
   EVENT_TIME_ZONE_SOURCE_SOURCE_DEFAULT,

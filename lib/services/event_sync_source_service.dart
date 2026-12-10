@@ -58,6 +58,7 @@ class EventSyncSource {
   static const String sourceTypeEventbriteCollection = 'eventbriteCollection';
   static const String sourceTypeStreemParkour = 'streemParkour';
   static const String sourceTypeParkourScore = 'parkourScore';
+  static const String sourceTypeSupaTakeover = 'supaTakeover';
 
   final String id;
   final String name;
@@ -124,6 +125,8 @@ class EventSyncSource {
       sourceType = EventSyncSource.sourceTypeStreemParkour;
     } else if (rawSourceType == EventSyncSource.sourceTypeParkourScore) {
       sourceType = EventSyncSource.sourceTypeParkourScore;
+    } else if (rawSourceType == EventSyncSource.sourceTypeSupaTakeover) {
+      sourceType = EventSyncSource.sourceTypeSupaTakeover;
     } else {
       sourceType = EventSyncSource.sourceTypeIcs;
     }
@@ -174,6 +177,8 @@ class EventSyncSource {
   bool get isStreemParkour => sourceType == sourceTypeStreemParkour;
 
   bool get isParkourScore => sourceType == sourceTypeParkourScore;
+
+  bool get isSupaTakeover => sourceType == sourceTypeSupaTakeover;
 }
 
 class EventSyncSourceService extends ChangeNotifier {

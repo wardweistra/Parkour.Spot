@@ -1,8 +1,6 @@
 import '../models/parkour_event.dart';
-import 'event_schedule_utils.dart';
-
-/// Where an event stands relative to its ParkourScore scores.
-enum ParkourScorePhase { upcoming, live, finished }
+import '../models/supa_takeover_link.dart';
+import 'supa_takeover_links.dart';
 
 /// ParkourScore's public redirect to an event page, built from its ID.
 /// Carries the same UTM tags as the Jumpflix links, so ParkourScore can see
@@ -38,27 +36,19 @@ List<String> parkourScoreIdsOf(ParkourEvent event) {
   ];
 }
 
-/// Live runs from the start until the end. Without an end it lasts until the
-/// end of the start day in the event's time zone.
-ParkourScorePhase parkourScorePhase(ParkourEvent event, {DateTime? now}) {
-  final instant = (now ?? DateTime.now()).toUtc();
-  final start = event.startAt.toUtc();
-  if (instant.isBefore(start)) return ParkourScorePhase.upcoming;
-  final end =
-      event.endAt?.toUtc() ??
-      EventScheduleUtils.dateEndToUtc(
-        EventScheduleUtils.toDisplayDateTime(start, timeZone: event.timeZone),
-        timeZone: event.timeZone,
-      );
-  return instant.isAfter(end)
-      ? ParkourScorePhase.finished
-      : ParkourScorePhase.live;
-}
-
 /// Whether the event page shows [ParkourEvent.websiteUrl] as a link. A link to
-/// ParkourScore itself gives way to the ParkourScore card.
-bool showsEventWebsiteLink(ParkourEvent event) {
+/// ParkourScore or SUPA Takeover itself gives way to that site's card.
+/// [supaTakeover] is the link the page shows, which can come from a merged
+/// duplicate; it defaults to the event's own.
+bool showsEventWebsiteLink(
+  ParkourEvent event, {
+  SupaTakeoverLink? supaTakeover,
+}) {
   final url = event.websiteUrl?.trim();
   if (url == null || url.isEmpty) return false;
-  return !(parkourScoreIdsOf(event).isNotEmpty && isParkourScoreUrl(url));
+  if (parkourScoreIdsOf(event).isNotEmpty && isParkourScoreUrl(url)) {
+    return false;
+  }
+  final link = supaTakeover ?? event.supaTakeover;
+  return !(link != null && isSupaTakeoverUrl(url));
 }
