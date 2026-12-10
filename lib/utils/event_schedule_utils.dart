@@ -129,7 +129,26 @@ class EventScheduleUtils {
     String? timeZone,
     DateTime? now,
   }) {
-    final localizations = MaterialLocalizations.of(context);
+    return formatSummaryLineWith(
+      MaterialLocalizations.of(context),
+      startAt: startAt,
+      endAt: endAt,
+      isDateOnly: isDateOnly,
+      timeZone: timeZone,
+      now: now,
+    );
+  }
+
+  /// [formatSummaryLine] for callers that hold [MaterialLocalizations] but no
+  /// [BuildContext], e.g. after an async gap.
+  static String formatSummaryLineWith(
+    MaterialLocalizations localizations, {
+    required DateTime startAt,
+    DateTime? endAt,
+    required bool isDateOnly,
+    String? timeZone,
+    DateTime? now,
+  }) {
     final start = toDisplayDateTime(startAt, timeZone: timeZone);
     final end = endAt == null
         ? null

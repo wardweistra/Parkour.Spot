@@ -82,6 +82,7 @@ class _EventDuplicatePickerState extends State<EventDuplicatePicker> {
     return buildEventTitleAutocompleteOptions(
       query: query,
       eventsService: adminEvents,
+      localizations: MaterialLocalizations.of(context),
       excludeEventIds: {widget.currentEventId},
     );
   }
@@ -341,7 +342,9 @@ class _EventDuplicatePickerState extends State<EventDuplicatePicker> {
     final blockedMessage = showBlockedHint
         ? _confirmBlockedMessage(l10n, event)
         : null;
-    final subtitleParts = <String>[formatEventCandidateSubtitle(event)];
+    final subtitleParts = <String>[
+      formatEventCandidateSubtitle(context, event),
+    ];
     final Widget? originChip = !showOriginLabels
         ? null
         : event.isNativeEvent

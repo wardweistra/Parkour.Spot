@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart'
+    show BuildContext, MaterialLocalizations;
 
 import '../models/parkour_event.dart';
 import '../models/spot.dart';
@@ -10,6 +11,7 @@ import '../services/admin_events_service.dart';
 import '../services/geocoding_service.dart';
 import '../services/spot_service.dart';
 import '../utils/event_date_window.dart';
+import '../utils/event_schedule_utils.dart';
 import '../widgets/explore_entity_picker/explore_entity_picker_config.dart';
 
 typedef ExplorePlacesFetcher = Future<List<Map<String, dynamic>>> Function({
@@ -57,9 +59,19 @@ String formatEventSuggestionLocation(Map<String, dynamic> event) {
   return parts.join(', ');
 }
 
-String formatEventCandidateSubtitle(ParkourEvent event) {
-  final parts = <String>[];
-  parts.add(DateFormat.yMMMd().add_jm().format(event.startAt.toLocal()));
+/// Schedule and location line for an event candidate. The schedule uses
+/// [EventScheduleUtils.formatSummaryLine], like the rest of the app: start and
+/// end, no time for date-only events, in the event's own time zone.
+String formatEventCandidateSubtitle(BuildContext context, ParkourEvent event) {
+  final parts = <String>[
+    EventScheduleUtils.formatSummaryLine(
+      context,
+      startAt: event.startAt,
+      endAt: event.endAt,
+      isDateOnly: event.isDateOnly,
+      timeZone: event.timeZone,
+    ),
+  ];
   final location = formatEventSuggestionLocation({
     'city': event.effectiveCity,
     'countryCode': event.effectiveCountryCode,
@@ -74,6 +86,7 @@ String formatEventCandidateSubtitle(ParkourEvent event) {
 Future<List<Map<String, dynamic>>> buildEventTitleAutocompleteOptions({
   required String query,
   required AdminEventsService eventsService,
+  required MaterialLocalizations localizations,
   Set<String> excludeEventIds = const {},
   EventDateWindow? dateWindow,
   int limit = 8,
@@ -94,8 +107,9 @@ Future<List<Map<String, dynamic>>> buildEventTitleAutocompleteOptions({
     if (excludeEventIds.contains(eventId)) continue;
 
     final startAt = parseEventSearchStartAt(event['startAt']);
+    final endAt = parseEventSearchStartAt(event['endAt']);
     if (dateWindow != null) {
-      if (startAt == null || !dateWindow.overlaps(startAt, startAt)) {
+      if (startAt == null || !dateWindow.overlaps(startAt, endAt ?? startAt)) {
         continue;
       }
     }
@@ -103,7 +117,15 @@ Future<List<Map<String, dynamic>>> buildEventTitleAutocompleteOptions({
     final location = formatEventSuggestionLocation(event);
     final secondaryParts = <String>[];
     if (startAt != null) {
-      secondaryParts.add(DateFormat.yMMMd().add_jm().format(startAt.toLocal()));
+      secondaryParts.add(
+        EventScheduleUtils.formatSummaryLineWith(
+          localizations,
+          startAt: startAt,
+          endAt: endAt,
+          isDateOnly: event['isDateOnly'] == true,
+          timeZone: event['timeZone'] as String?,
+        ),
+      );
     }
     if (location.isNotEmpty) {
       secondaryParts.add(location);

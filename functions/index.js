@@ -9482,12 +9482,19 @@ async function executeSearchEventsByTitle(params) {
       data.startAt.toDate() :
       null;
     const startAt = formatDateToISO(data.startAt) || null;
+    const endAt = formatDateToISO(data.endAt) || null;
+    const timeZone = typeof data.timeZone === "string" && data.timeZone.trim() ?
+      data.timeZone.trim() :
+      null;
     matches.push({
       id: doc.id,
       title,
       city,
       countryCode,
       startAt,
+      endAt,
+      isDateOnly: data.isDateOnly === true,
+      timeZone,
       startAtMillis: startAtDate ? startAtDate.getTime() : Number.MAX_SAFE_INTEGER,
       matchCount: eventIdToMatchCount.get(doc.id) || 0,
     });
@@ -9505,6 +9512,9 @@ async function executeSearchEventsByTitle(params) {
     city: event.city,
     countryCode: event.countryCode,
     startAt: event.startAt,
+    endAt: event.endAt,
+    isDateOnly: event.isDateOnly,
+    timeZone: event.timeZone,
   }));
   return {success: true, events};
 }
