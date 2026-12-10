@@ -98,6 +98,12 @@ void main() {
 
   testWidgets('is one link', (tester) async {
     await pump(tester, now: DateTime.utc(2026, 9, 1));
+    expect(
+      find.image(
+        const AssetImage('assets/images/events/supa-takeover-logo.png'),
+      ),
+      findsOneWidget,
+    );
     expect(find.byIcon(Icons.open_in_new), findsOneWidget);
     expect(find.byType(InkWell), findsOneWidget);
   });

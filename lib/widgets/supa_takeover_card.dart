@@ -18,6 +18,9 @@ class SupaTakeoverCard extends StatelessWidget {
   /// Overrides the clock, for tests.
   final DateTime? now;
 
+  /// Close to SUPA Takeover's own page background.
+  static const Color _logoBackground = Color(0xFF111111);
+
   @override
   Widget build(BuildContext context) {
     final link = event.supaTakeover;
@@ -59,13 +62,23 @@ class SupaTakeoverCard extends StatelessWidget {
             padding: SpotDetailUi.detailCardPadding,
             child: Row(
               children: [
-                // Generic mark until SUPA Takeover provides a logo to use.
-                SizedBox(
-                  width: 28,
-                  child: Icon(
-                    Icons.flag_outlined,
-                    size: 26,
-                    color: colors.primary,
+                // SUPA Takeover's logo is white and purple, made for a dark
+                // background, so it sits on a dark badge in both themes.
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _logoBackground,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Image.asset(
+                    'assets/images/events/supa-takeover-logo.png',
+                    height: 30,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.medium,
+                    excludeFromSemantics: true,
                   ),
                 ),
                 const SizedBox(width: 10),
