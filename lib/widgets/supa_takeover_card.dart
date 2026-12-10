@@ -3,24 +3,30 @@ import 'package:material_ui/material_ui.dart';
 import '../constants/spot_detail_ui.dart';
 import '../l10n/app_localizations.dart';
 import '../models/parkour_event.dart';
+import '../models/supa_takeover_link.dart';
 import '../services/url_service.dart';
 import '../utils/event_live_phase.dart';
 import '../utils/supa_takeover_links.dart';
 import 'event_live_label.dart';
 
-/// Link from an imported takeover to its challenges on SUPA Takeover. Looks
+/// Link from an event to its takeover's challenges on SUPA Takeover. Looks
 /// like the ParkourScore card, so partner links read the same way.
 class SupaTakeoverCard extends StatelessWidget {
-  const SupaTakeoverCard({super.key, required this.event, this.now});
+  const SupaTakeoverCard({super.key, required this.event, this.link, this.now});
 
+  /// The event whose page shows the card; its times set the wording.
   final ParkourEvent event;
+
+  /// The takeover to link to. Defaults to [event]'s own; an original passes
+  /// the one from a merged duplicate (see supaTakeoverLinkFor).
+  final SupaTakeoverLink? link;
 
   /// Overrides the clock, for tests.
   final DateTime? now;
 
   @override
   Widget build(BuildContext context) {
-    final link = event.supaTakeover;
+    final link = this.link ?? event.supaTakeover;
     if (link == null) return const SizedBox.shrink();
 
     final l10n = AppLocalizations.of(context)!;

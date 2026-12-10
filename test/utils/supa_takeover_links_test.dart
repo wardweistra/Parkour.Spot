@@ -100,4 +100,93 @@ void main() {
     );
     expect(showsEventWebsiteLink(event('https://jam.test')), isTrue);
   });
+
+  group('supaTakeoverLinkFor', () {
+    SupaTakeoverLink linkTo(String id) => SupaTakeoverLink(
+      id: id,
+      url: Uri.parse('https://supatakeover.co.uk/takeovers/t$id'),
+      challengeCount: 10,
+    );
+    ParkourEvent event(
+      String id, {
+      SupaTakeoverLink? link,
+      String? duplicateOf,
+      bool hidden = false,
+    }) => ParkourEvent(
+      id: id,
+      title: 'READIJAM 2026',
+      startAt: DateTime.utc(2026, 8, 22),
+      supaTakeover: link,
+      duplicateOf: duplicateOf,
+      hidden: hidden,
+    );
+
+    test('prefers the event\'s own link', () {
+      final own = linkTo('1');
+      expect(
+        supaTakeoverLinkFor(
+          event('native', link: own),
+          duplicates: [
+            event('import', link: linkTo('2'), duplicateOf: 'native'),
+          ],
+        ),
+        same(own),
+      );
+    });
+
+    test('takes the link of an import merged into a native event', () {
+      final imported = linkTo('30');
+      expect(
+        supaTakeoverLinkFor(
+          event('native'),
+          duplicates: [
+            event('ics', duplicateOf: 'native'),
+            event('supa', link: imported, duplicateOf: 'native'),
+          ],
+        ),
+        same(imported),
+      );
+    });
+
+    test('skips hidden duplicates and ones of another event', () {
+      expect(
+        supaTakeoverLinkFor(
+          event('native'),
+          duplicates: [
+            event('a', link: linkTo('1'), duplicateOf: 'native', hidden: true),
+            event('b', link: linkTo('2'), duplicateOf: 'other'),
+          ],
+        ),
+        isNull,
+      );
+    });
+
+    test('picks the same link whatever order duplicates load in', () {
+      final first = event('a', link: linkTo('1'), duplicateOf: 'native');
+      final second = event('b', link: linkTo('2'), duplicateOf: 'native');
+      for (final order in [
+        [first, second],
+        [second, first],
+      ]) {
+        expect(
+          supaTakeoverLinkFor(event('native'), duplicates: order)?.id,
+          '1',
+        );
+      }
+    });
+
+    test('hides a SUPA website on the original too', () {
+      final native = ParkourEvent(
+        id: 'native',
+        title: 'READIJAM 2026',
+        startAt: DateTime.utc(2026, 8, 22),
+        websiteUrl: 'https://supatakeover.co.uk/takeovers/readijam-2026',
+      );
+      expect(showsEventWebsiteLink(native), isTrue);
+      expect(
+        showsEventWebsiteLink(native, supaTakeover: linkTo('30')),
+        isFalse,
+      );
+    });
+  });
 }

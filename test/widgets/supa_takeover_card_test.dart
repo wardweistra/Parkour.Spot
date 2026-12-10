@@ -124,6 +124,38 @@ void main() {
     );
   });
 
+  testWidgets('shows a link passed in for an original', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: SupaTakeoverCard(
+            now: DateTime.utc(2026, 9, 1),
+            event: ParkourEvent(
+              id: 'native',
+              title: 'READIJAM 2026',
+              startAt: start,
+              endAt: end,
+            ),
+            link: SupaTakeoverLink(
+              id: '30',
+              url: Uri.parse('https://supatakeover.co.uk/takeovers/readijam'),
+              challengeCount: 102,
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(
+      find.text('See the 102 challenges on SUPA Takeover'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('shows nothing without a link', (tester) async {
     await pump(tester, now: DateTime.utc(2026, 9, 1), linked: false);
     expect(find.byType(InkWell), findsNothing);

@@ -1,4 +1,30 @@
+import '../models/parkour_event.dart';
 import '../models/supa_takeover_link.dart';
+
+/// The SUPA Takeover link to show on [event]: its own, else one from the
+/// [duplicates] merged into it. An original gains no copy of the link when an
+/// import is merged into it, so the import's sync keeps the challenge count
+/// current and undoing the merge takes the link away again. Hidden duplicates
+/// don't count; with several, the lowest event id wins, so the choice is
+/// stable.
+SupaTakeoverLink? supaTakeoverLinkFor(
+  ParkourEvent event, {
+  Iterable<ParkourEvent> duplicates = const <ParkourEvent>[],
+}) {
+  final own = event.supaTakeover;
+  if (own != null) return own;
+  final candidates =
+      duplicates
+          .where(
+            (duplicate) =>
+                !duplicate.hidden &&
+                duplicate.supaTakeover != null &&
+                duplicate.duplicateOf?.trim() == event.id,
+          )
+          .toList()
+        ..sort((a, b) => (a.id ?? '').compareTo(b.id ?? ''));
+  return candidates.isEmpty ? null : candidates.first.supaTakeover;
+}
 
 /// The takeover page with the same UTM tags as the ParkourScore links, so
 /// SUPA Takeover can see the visits came from Parkour.Spot.

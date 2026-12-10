@@ -1,4 +1,5 @@
 import '../models/parkour_event.dart';
+import '../models/supa_takeover_link.dart';
 import 'supa_takeover_links.dart';
 
 /// ParkourScore's public redirect to an event page, built from its ID.
@@ -37,11 +38,17 @@ List<String> parkourScoreIdsOf(ParkourEvent event) {
 
 /// Whether the event page shows [ParkourEvent.websiteUrl] as a link. A link to
 /// ParkourScore or SUPA Takeover itself gives way to that site's card.
-bool showsEventWebsiteLink(ParkourEvent event) {
+/// [supaTakeover] is the link the page shows, which can come from a merged
+/// duplicate; it defaults to the event's own.
+bool showsEventWebsiteLink(
+  ParkourEvent event, {
+  SupaTakeoverLink? supaTakeover,
+}) {
   final url = event.websiteUrl?.trim();
   if (url == null || url.isEmpty) return false;
   if (parkourScoreIdsOf(event).isNotEmpty && isParkourScoreUrl(url)) {
     return false;
   }
-  return !(event.supaTakeover != null && isSupaTakeoverUrl(url));
+  final link = supaTakeover ?? event.supaTakeover;
+  return !(link != null && isSupaTakeoverUrl(url));
 }
