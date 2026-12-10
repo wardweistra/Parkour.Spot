@@ -6257,5 +6257,277 @@
         "type": "int"
       }
     }
+  },
+  "eventClusterResolveAction": "Resolve",
+  "@eventClusterResolveAction": {
+    "description": "Review-queue card button that opens duplicate resolution"
+  },
+  "eventClusterTitle": "Resolve duplicates",
+  "@eventClusterTitle": {
+    "description": "Title of the duplicate-event resolution screen"
+  },
+  "eventClusterEditTitle": "Edit result",
+  "@eventClusterEditTitle": {
+    "description": "Title of the editor opened from the resolution preview"
+  },
+  "eventClusterUseEdits": "Use these changes",
+  "@eventClusterUseEdits": {
+    "description": "Save button in the resolution preview editor; it does not save yet"
+  },
+  "eventClusterCandidatesHeading": "Same event?",
+  "@eventClusterCandidatesHeading": {
+    "description": "Heading above candidate events"
+  },
+  "eventClusterCandidatesHint": "Checked events become one event. Likely matches are already checked.",
+  "@eventClusterCandidatesHint": {
+    "description": "Hint under candidate heading"
+  },
+  "eventClusterOtherEventsHeading": "Other events around these dates",
+  "@eventClusterOtherEventsHeading": {
+    "description": "Heading for unlikely candidates"
+  },
+  "eventClusterNoCandidates": "No other events found around these dates. You can still edit the result below.",
+  "@eventClusterNoCandidates": {
+    "description": "Shown when no candidates exist"
+  },
+  "eventClusterThisEvent": "This event",
+  "@eventClusterThisEvent": {
+    "description": "Badge on the event the moderator came from"
+  },
+  "eventClusterNativeBadge": "Native",
+  "@eventClusterNativeBadge": {
+    "description": "Badge for an event authored on Parkour·Spot"
+  },
+  "eventClusterHiddenBadge": "Hidden",
+  "@eventClusterHiddenBadge": {
+    "description": "Badge for a hidden event"
+  },
+  "eventClusterPastBadge": "Past",
+  "@eventClusterPastBadge": {
+    "description": "Badge for an event that has ended"
+  },
+  "eventClusterReasonSameStart": "Same start",
+  "@eventClusterReasonSameStart": {
+    "description": "Match reason chip"
+  },
+  "eventClusterReasonOverlappingDates": "Overlapping dates",
+  "@eventClusterReasonOverlappingDates": {
+    "description": "Match reason chip"
+  },
+  "eventClusterReasonSameSpot": "Same spot",
+  "@eventClusterReasonSameSpot": {
+    "description": "Match reason chip"
+  },
+  "eventClusterReasonSameList": "Same spot list",
+  "@eventClusterReasonSameList": {
+    "description": "Match reason chip"
+  },
+  "eventClusterReasonSameWebsite": "Same website",
+  "@eventClusterReasonSameWebsite": {
+    "description": "Match reason chip"
+  },
+  "eventClusterReasonSameParkourScore": "Same ParkourScore event",
+  "@eventClusterReasonSameParkourScore": {
+    "description": "Match reason chip"
+  },
+  "eventClusterReasonSimilarTitle": "Similar title",
+  "@eventClusterReasonSimilarTitle": {
+    "description": "Match reason chip"
+  },
+  "eventClusterDistanceKm": "{distance} km away",
+  "@eventClusterDistanceKm": {
+    "description": "Distance between two events",
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "eventClusterDistanceM": "{distance} m away",
+  "@eventClusterDistanceM": {
+    "description": "Distance between two events",
+    "placeholders": {
+      "distance": {
+        "type": "String"
+      }
+    }
+  },
+  "eventClusterBaseHeading": "Native event to keep",
+  "@eventClusterBaseHeading": {
+    "description": "Heading of the base-event choice when the cluster has several natives"
+  },
+  "eventClusterFieldsHeading": "Choose what to keep",
+  "@eventClusterFieldsHeading": {
+    "description": "Heading of the per-field value choices"
+  },
+  "eventClusterFieldsLocked": "You edited the result, so these choices are locked. Discard your edits to change them.",
+  "@eventClusterFieldsLocked": {
+    "description": "Shown when preview edits lock the field choices"
+  },
+  "eventClusterAllAgree": "{count, plural, =1{Only one value} =2{Both agree} other{All {count} agree}}",
+  "@eventClusterAllAgree": {
+    "description": "Shown when every event has the same value",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "eventClusterNoPhotos": "None of these events has photos",
+  "@eventClusterNoPhotos": {
+    "description": "Shown in the photo choice when no event has photos"
+  },
+  "eventClusterPhotoCount": "{count, plural, =0{No photos} =1{1 photo} other{{count} photos}}",
+  "@eventClusterPhotoCount": {
+    "description": "Photo count of one event",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "eventClusterWhereSpots": "{count, plural, =1{1 linked spot} other{{count} linked spots}}",
+  "@eventClusterWhereSpots": {
+    "description": "Where value when an event links spots without a known name",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "eventClusterWhereSpotsNamed": "{name} and {count, plural, =1{1 more spot} other{{count} more spots}}",
+  "@eventClusterWhereSpotsNamed": {
+    "description": "Where value for a named spot plus others",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "eventClusterWhereLists": "{count, plural, =1{1 spot list} other{{count} spot lists}}",
+  "@eventClusterWhereLists": {
+    "description": "Where value when an event links spot lists without a known name",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "eventClusterPreviewHeading": "Result",
+  "@eventClusterPreviewHeading": {
+    "description": "Heading of the resulting-event preview"
+  },
+  "eventClusterEdit": "Edit",
+  "@eventClusterEdit": {
+    "description": "Button to edit the resulting event"
+  },
+  "eventClusterDiscardEdits": "Discard edits",
+  "@eventClusterDiscardEdits": {
+    "description": "Button to drop edits to the resulting event"
+  },
+  "eventClusterEditedBadge": "Edited",
+  "@eventClusterEditedBadge": {
+    "description": "Badge on the preview after manual edits"
+  },
+  "eventClusterPlanUpdate": "Updates the native event “{title}”.",
+  "@eventClusterPlanUpdate": {
+    "description": "Consequence summary",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "eventClusterPlanCreate": "Creates a new native event.",
+  "@eventClusterPlanCreate": {
+    "description": "Consequence summary"
+  },
+  "eventClusterPlanDuplicates": "{count, plural, =1{1 event becomes its duplicate and is marked reviewed.} other{{count} events become its duplicates and are marked reviewed.}}",
+  "@eventClusterPlanDuplicates": {
+    "description": "Consequence summary",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "eventClusterPlanReviewOnly": "Marks this event as reviewed. Nothing else changes.",
+  "@eventClusterPlanReviewOnly": {
+    "description": "Consequence summary when nothing is merged or edited"
+  },
+  "eventClusterNotifyYes": "Nearby users will be notified.",
+  "@eventClusterNotifyYes": {
+    "description": "Notification consequence"
+  },
+  "eventClusterNotifyAlready": "Nearby users already heard about this event, so no new notification.",
+  "@eventClusterNotifyAlready": {
+    "description": "Notification consequence"
+  },
+  "eventClusterNotifyNone": "No notification: past and hidden events are never announced.",
+  "@eventClusterNotifyNone": {
+    "description": "Notification consequence"
+  },
+  "eventClusterApplyReviewed": "Mark reviewed",
+  "@eventClusterApplyReviewed": {
+    "description": "Apply button when nothing is merged or edited"
+  },
+  "eventClusterApplyCreate": "Create native event",
+  "@eventClusterApplyCreate": {
+    "description": "Apply button for a single edited import"
+  },
+  "eventClusterApplyUpdate": "Update native event",
+  "@eventClusterApplyUpdate": {
+    "description": "Apply button when only the native changes"
+  },
+  "eventClusterApplyMerge": "Merge {count} events",
+  "@eventClusterApplyMerge": {
+    "description": "Apply button when several events merge",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "eventClusterApplying": "Saving…",
+  "@eventClusterApplying": {
+    "description": "Apply button while saving"
+  },
+  "eventClusterDoneCreated": "Created “{title}”",
+  "@eventClusterDoneCreated": {
+    "description": "Snackbar after creating the native event",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "eventClusterDoneUpdated": "Updated “{title}”",
+  "@eventClusterDoneUpdated": {
+    "description": "Snackbar after updating the native event",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "eventClusterDoneReviewed": "Marked “{title}” as reviewed",
+  "@eventClusterDoneReviewed": {
+    "description": "Snackbar after marking reviewed",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "eventClusterStale": "These events changed since you opened this page. They have been reloaded; check your choices and try again.",
+  "@eventClusterStale": {
+    "description": "Error when the cluster changed under the moderator"
+  },
+  "eventClusterLoadError": "Couldn't load this event. Go back and try again.",
+  "@eventClusterLoadError": {
+    "description": "Error when the seed event can't be loaded"
   }
 }

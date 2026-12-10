@@ -5970,4 +5970,230 @@ class AppLocalizationsEs extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get eventClusterResolveAction => 'Resolver';
+
+  @override
+  String get eventClusterTitle => 'Resolver duplicados';
+
+  @override
+  String get eventClusterEditTitle => 'Editar resultado';
+
+  @override
+  String get eventClusterUseEdits => 'Usar estos cambios';
+
+  @override
+  String get eventClusterCandidatesHeading => '¿El mismo evento?';
+
+  @override
+  String get eventClusterCandidatesHint =>
+      'Los eventos marcados se convierten en uno. Las coincidencias probables ya están marcadas.';
+
+  @override
+  String get eventClusterOtherEventsHeading => 'Otros eventos en estas fechas';
+
+  @override
+  String get eventClusterNoCandidates =>
+      'No se encontraron otros eventos en estas fechas. Aún puedes editar el resultado abajo.';
+
+  @override
+  String get eventClusterThisEvent => 'Este evento';
+
+  @override
+  String get eventClusterNativeBadge => 'Nativo';
+
+  @override
+  String get eventClusterHiddenBadge => 'Oculto';
+
+  @override
+  String get eventClusterPastBadge => 'Pasado';
+
+  @override
+  String get eventClusterReasonSameStart => 'Mismo inicio';
+
+  @override
+  String get eventClusterReasonOverlappingDates => 'Fechas superpuestas';
+
+  @override
+  String get eventClusterReasonSameSpot => 'Mismo spot';
+
+  @override
+  String get eventClusterReasonSameList => 'Misma lista de spots';
+
+  @override
+  String get eventClusterReasonSameWebsite => 'Mismo sitio web';
+
+  @override
+  String get eventClusterReasonSameParkourScore =>
+      'Mismo evento de ParkourScore';
+
+  @override
+  String get eventClusterReasonSimilarTitle => 'Título similar';
+
+  @override
+  String eventClusterDistanceKm(String distance) {
+    return 'a $distance km';
+  }
+
+  @override
+  String eventClusterDistanceM(String distance) {
+    return 'a $distance m';
+  }
+
+  @override
+  String get eventClusterBaseHeading => 'Evento nativo que se conserva';
+
+  @override
+  String get eventClusterFieldsHeading => 'Elige qué conservar';
+
+  @override
+  String get eventClusterFieldsLocked =>
+      'Editaste el resultado, así que estas opciones están bloqueadas. Descarta tus cambios para modificarlas.';
+
+  @override
+  String eventClusterAllAgree(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Los $count coinciden',
+      two: 'Ambos coinciden',
+      one: 'Solo un valor',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get eventClusterNoPhotos => 'Ninguno de estos eventos tiene fotos';
+
+  @override
+  String eventClusterPhotoCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fotos',
+      one: '1 foto',
+      zero: 'Sin fotos',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String eventClusterWhereSpots(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count spots vinculados',
+      one: '1 spot vinculado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String eventClusterWhereSpotsNamed(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count spots más',
+      one: '1 spot más',
+    );
+    return '$name y $_temp0';
+  }
+
+  @override
+  String eventClusterWhereLists(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count listas de spots',
+      one: '1 lista de spots',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get eventClusterPreviewHeading => 'Resultado';
+
+  @override
+  String get eventClusterEdit => 'Editar';
+
+  @override
+  String get eventClusterDiscardEdits => 'Descartar cambios';
+
+  @override
+  String get eventClusterEditedBadge => 'Editado';
+
+  @override
+  String eventClusterPlanUpdate(String title) {
+    return 'Actualiza el evento nativo «$title».';
+  }
+
+  @override
+  String get eventClusterPlanCreate => 'Crea un nuevo evento nativo.';
+
+  @override
+  String eventClusterPlanDuplicates(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count eventos pasan a ser sus duplicados y quedan revisados.',
+      one: '1 evento pasa a ser su duplicado y queda revisado.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get eventClusterPlanReviewOnly =>
+      'Marca este evento como revisado. No cambia nada más.';
+
+  @override
+  String get eventClusterNotifyYes => 'Se notificará a los usuarios cercanos.';
+
+  @override
+  String get eventClusterNotifyAlready =>
+      'Los usuarios cercanos ya saben de este evento, así que no habrá nueva notificación.';
+
+  @override
+  String get eventClusterNotifyNone =>
+      'Sin notificación: los eventos pasados u ocultos nunca se anuncian.';
+
+  @override
+  String get eventClusterApplyReviewed => 'Marcar como revisado';
+
+  @override
+  String get eventClusterApplyCreate => 'Crear evento nativo';
+
+  @override
+  String get eventClusterApplyUpdate => 'Actualizar evento nativo';
+
+  @override
+  String eventClusterApplyMerge(int count) {
+    return 'Fusionar $count eventos';
+  }
+
+  @override
+  String get eventClusterApplying => 'Guardando…';
+
+  @override
+  String eventClusterDoneCreated(String title) {
+    return '«$title» creado';
+  }
+
+  @override
+  String eventClusterDoneUpdated(String title) {
+    return '«$title» actualizado';
+  }
+
+  @override
+  String eventClusterDoneReviewed(String title) {
+    return '«$title» marcado como revisado';
+  }
+
+  @override
+  String get eventClusterStale =>
+      'Estos eventos cambiaron desde que abriste la página. Se han recargado; revisa tus opciones e inténtalo de nuevo.';
+
+  @override
+  String get eventClusterLoadError =>
+      'No se pudo cargar este evento. Vuelve e inténtalo de nuevo.';
 }

@@ -6005,4 +6005,231 @@ class AppLocalizationsDe extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get eventClusterResolveAction => 'Auflösen';
+
+  @override
+  String get eventClusterTitle => 'Duplikate auflösen';
+
+  @override
+  String get eventClusterEditTitle => 'Ergebnis bearbeiten';
+
+  @override
+  String get eventClusterUseEdits => 'Diese Änderungen übernehmen';
+
+  @override
+  String get eventClusterCandidatesHeading => 'Dasselbe Event?';
+
+  @override
+  String get eventClusterCandidatesHint =>
+      'Markierte Events werden zu einem Event. Wahrscheinliche Treffer sind schon markiert.';
+
+  @override
+  String get eventClusterOtherEventsHeading => 'Andere Events um diese Daten';
+
+  @override
+  String get eventClusterNoCandidates =>
+      'Keine anderen Events um diese Daten gefunden. Du kannst das Ergebnis unten trotzdem bearbeiten.';
+
+  @override
+  String get eventClusterThisEvent => 'Dieses Event';
+
+  @override
+  String get eventClusterNativeBadge => 'Nativ';
+
+  @override
+  String get eventClusterHiddenBadge => 'Ausgeblendet';
+
+  @override
+  String get eventClusterPastBadge => 'Vorbei';
+
+  @override
+  String get eventClusterReasonSameStart => 'Gleicher Start';
+
+  @override
+  String get eventClusterReasonOverlappingDates => 'Überlappende Daten';
+
+  @override
+  String get eventClusterReasonSameSpot => 'Gleicher Spot';
+
+  @override
+  String get eventClusterReasonSameList => 'Gleiche Spotliste';
+
+  @override
+  String get eventClusterReasonSameWebsite => 'Gleiche Website';
+
+  @override
+  String get eventClusterReasonSameParkourScore =>
+      'Gleiches ParkourScore-Event';
+
+  @override
+  String get eventClusterReasonSimilarTitle => 'Ähnlicher Titel';
+
+  @override
+  String eventClusterDistanceKm(String distance) {
+    return '$distance km entfernt';
+  }
+
+  @override
+  String eventClusterDistanceM(String distance) {
+    return '$distance m entfernt';
+  }
+
+  @override
+  String get eventClusterBaseHeading => 'Natives Event, das bleibt';
+
+  @override
+  String get eventClusterFieldsHeading => 'Wähle, was bleibt';
+
+  @override
+  String get eventClusterFieldsLocked =>
+      'Du hast das Ergebnis bearbeitet, daher sind diese Auswahlen gesperrt. Verwirf deine Änderungen, um sie anzupassen.';
+
+  @override
+  String eventClusterAllAgree(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Alle $count gleich',
+      two: 'Beide gleich',
+      one: 'Nur ein Wert',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get eventClusterNoPhotos => 'Keines dieser Events hat Fotos';
+
+  @override
+  String eventClusterPhotoCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Fotos',
+      one: '1 Foto',
+      zero: 'Keine Fotos',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String eventClusterWhereSpots(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count verknüpfte Spots',
+      one: '1 verknüpfter Spot',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String eventClusterWhereSpotsNamed(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count weitere Spots',
+      one: '1 weiterer Spot',
+    );
+    return '$name und $_temp0';
+  }
+
+  @override
+  String eventClusterWhereLists(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Spotlisten',
+      one: '1 Spotliste',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get eventClusterPreviewHeading => 'Ergebnis';
+
+  @override
+  String get eventClusterEdit => 'Bearbeiten';
+
+  @override
+  String get eventClusterDiscardEdits => 'Änderungen verwerfen';
+
+  @override
+  String get eventClusterEditedBadge => 'Bearbeitet';
+
+  @override
+  String eventClusterPlanUpdate(String title) {
+    return 'Aktualisiert das native Event „$title“.';
+  }
+
+  @override
+  String get eventClusterPlanCreate => 'Erstellt ein neues natives Event.';
+
+  @override
+  String eventClusterPlanDuplicates(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Events werden seine Duplikate und gelten als geprüft.',
+      one: '1 Event wird sein Duplikat und gilt als geprüft.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get eventClusterPlanReviewOnly =>
+      'Markiert dieses Event als geprüft. Sonst ändert sich nichts.';
+
+  @override
+  String get eventClusterNotifyYes =>
+      'Nutzer in der Nähe werden benachrichtigt.';
+
+  @override
+  String get eventClusterNotifyAlready =>
+      'Nutzer in der Nähe kennen dieses Event schon, also keine neue Benachrichtigung.';
+
+  @override
+  String get eventClusterNotifyNone =>
+      'Keine Benachrichtigung: Vergangene und ausgeblendete Events werden nie angekündigt.';
+
+  @override
+  String get eventClusterApplyReviewed => 'Als geprüft markieren';
+
+  @override
+  String get eventClusterApplyCreate => 'Natives Event erstellen';
+
+  @override
+  String get eventClusterApplyUpdate => 'Natives Event aktualisieren';
+
+  @override
+  String eventClusterApplyMerge(int count) {
+    return '$count Events zusammenführen';
+  }
+
+  @override
+  String get eventClusterApplying => 'Speichern…';
+
+  @override
+  String eventClusterDoneCreated(String title) {
+    return '„$title“ erstellt';
+  }
+
+  @override
+  String eventClusterDoneUpdated(String title) {
+    return '„$title“ aktualisiert';
+  }
+
+  @override
+  String eventClusterDoneReviewed(String title) {
+    return '„$title“ als geprüft markiert';
+  }
+
+  @override
+  String get eventClusterStale =>
+      'Diese Events haben sich geändert, seit du die Seite geöffnet hast. Sie wurden neu geladen; prüfe deine Auswahl und versuche es erneut.';
+
+  @override
+  String get eventClusterLoadError =>
+      'Dieses Event konnte nicht geladen werden. Geh zurück und versuche es erneut.';
 }

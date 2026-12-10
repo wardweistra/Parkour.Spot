@@ -9483,6 +9483,312 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =0{See the challenges on SUPA Takeover} =1{See the challenge on SUPA Takeover} other{See the {count} challenges on SUPA Takeover}}'**
   String supaTakeoverCardFinished(int count);
+
+  /// Review-queue card button that opens duplicate resolution
+  ///
+  /// In en, this message translates to:
+  /// **'Resolve'**
+  String get eventClusterResolveAction;
+
+  /// Title of the duplicate-event resolution screen
+  ///
+  /// In en, this message translates to:
+  /// **'Resolve duplicates'**
+  String get eventClusterTitle;
+
+  /// Title of the editor opened from the resolution preview
+  ///
+  /// In en, this message translates to:
+  /// **'Edit result'**
+  String get eventClusterEditTitle;
+
+  /// Save button in the resolution preview editor; it does not save yet
+  ///
+  /// In en, this message translates to:
+  /// **'Use these changes'**
+  String get eventClusterUseEdits;
+
+  /// Heading above candidate events
+  ///
+  /// In en, this message translates to:
+  /// **'Same event?'**
+  String get eventClusterCandidatesHeading;
+
+  /// Hint under candidate heading
+  ///
+  /// In en, this message translates to:
+  /// **'Checked events become one event. Likely matches are already checked.'**
+  String get eventClusterCandidatesHint;
+
+  /// Heading for unlikely candidates
+  ///
+  /// In en, this message translates to:
+  /// **'Other events around these dates'**
+  String get eventClusterOtherEventsHeading;
+
+  /// Shown when no candidates exist
+  ///
+  /// In en, this message translates to:
+  /// **'No other events found around these dates. You can still edit the result below.'**
+  String get eventClusterNoCandidates;
+
+  /// Badge on the event the moderator came from
+  ///
+  /// In en, this message translates to:
+  /// **'This event'**
+  String get eventClusterThisEvent;
+
+  /// Badge for an event authored on Parkour·Spot
+  ///
+  /// In en, this message translates to:
+  /// **'Native'**
+  String get eventClusterNativeBadge;
+
+  /// Badge for a hidden event
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden'**
+  String get eventClusterHiddenBadge;
+
+  /// Badge for an event that has ended
+  ///
+  /// In en, this message translates to:
+  /// **'Past'**
+  String get eventClusterPastBadge;
+
+  /// Match reason chip
+  ///
+  /// In en, this message translates to:
+  /// **'Same start'**
+  String get eventClusterReasonSameStart;
+
+  /// Match reason chip
+  ///
+  /// In en, this message translates to:
+  /// **'Overlapping dates'**
+  String get eventClusterReasonOverlappingDates;
+
+  /// Match reason chip
+  ///
+  /// In en, this message translates to:
+  /// **'Same spot'**
+  String get eventClusterReasonSameSpot;
+
+  /// Match reason chip
+  ///
+  /// In en, this message translates to:
+  /// **'Same spot list'**
+  String get eventClusterReasonSameList;
+
+  /// Match reason chip
+  ///
+  /// In en, this message translates to:
+  /// **'Same website'**
+  String get eventClusterReasonSameWebsite;
+
+  /// Match reason chip
+  ///
+  /// In en, this message translates to:
+  /// **'Same ParkourScore event'**
+  String get eventClusterReasonSameParkourScore;
+
+  /// Match reason chip
+  ///
+  /// In en, this message translates to:
+  /// **'Similar title'**
+  String get eventClusterReasonSimilarTitle;
+
+  /// Distance between two events
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} km away'**
+  String eventClusterDistanceKm(String distance);
+
+  /// Distance between two events
+  ///
+  /// In en, this message translates to:
+  /// **'{distance} m away'**
+  String eventClusterDistanceM(String distance);
+
+  /// Heading of the base-event choice when the cluster has several natives
+  ///
+  /// In en, this message translates to:
+  /// **'Native event to keep'**
+  String get eventClusterBaseHeading;
+
+  /// Heading of the per-field value choices
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what to keep'**
+  String get eventClusterFieldsHeading;
+
+  /// Shown when preview edits lock the field choices
+  ///
+  /// In en, this message translates to:
+  /// **'You edited the result, so these choices are locked. Discard your edits to change them.'**
+  String get eventClusterFieldsLocked;
+
+  /// Shown when every event has the same value
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Only one value} =2{Both agree} other{All {count} agree}}'**
+  String eventClusterAllAgree(int count);
+
+  /// Shown in the photo choice when no event has photos
+  ///
+  /// In en, this message translates to:
+  /// **'None of these events has photos'**
+  String get eventClusterNoPhotos;
+
+  /// Photo count of one event
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No photos} =1{1 photo} other{{count} photos}}'**
+  String eventClusterPhotoCount(int count);
+
+  /// Where value when an event links spots without a known name
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 linked spot} other{{count} linked spots}}'**
+  String eventClusterWhereSpots(int count);
+
+  /// Where value for a named spot plus others
+  ///
+  /// In en, this message translates to:
+  /// **'{name} and {count, plural, =1{1 more spot} other{{count} more spots}}'**
+  String eventClusterWhereSpotsNamed(String name, int count);
+
+  /// Where value when an event links spot lists without a known name
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 spot list} other{{count} spot lists}}'**
+  String eventClusterWhereLists(int count);
+
+  /// Heading of the resulting-event preview
+  ///
+  /// In en, this message translates to:
+  /// **'Result'**
+  String get eventClusterPreviewHeading;
+
+  /// Button to edit the resulting event
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get eventClusterEdit;
+
+  /// Button to drop edits to the resulting event
+  ///
+  /// In en, this message translates to:
+  /// **'Discard edits'**
+  String get eventClusterDiscardEdits;
+
+  /// Badge on the preview after manual edits
+  ///
+  /// In en, this message translates to:
+  /// **'Edited'**
+  String get eventClusterEditedBadge;
+
+  /// Consequence summary
+  ///
+  /// In en, this message translates to:
+  /// **'Updates the native event “{title}”.'**
+  String eventClusterPlanUpdate(String title);
+
+  /// Consequence summary
+  ///
+  /// In en, this message translates to:
+  /// **'Creates a new native event.'**
+  String get eventClusterPlanCreate;
+
+  /// Consequence summary
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 event becomes its duplicate and is marked reviewed.} other{{count} events become its duplicates and are marked reviewed.}}'**
+  String eventClusterPlanDuplicates(int count);
+
+  /// Consequence summary when nothing is merged or edited
+  ///
+  /// In en, this message translates to:
+  /// **'Marks this event as reviewed. Nothing else changes.'**
+  String get eventClusterPlanReviewOnly;
+
+  /// Notification consequence
+  ///
+  /// In en, this message translates to:
+  /// **'Nearby users will be notified.'**
+  String get eventClusterNotifyYes;
+
+  /// Notification consequence
+  ///
+  /// In en, this message translates to:
+  /// **'Nearby users already heard about this event, so no new notification.'**
+  String get eventClusterNotifyAlready;
+
+  /// Notification consequence
+  ///
+  /// In en, this message translates to:
+  /// **'No notification: past and hidden events are never announced.'**
+  String get eventClusterNotifyNone;
+
+  /// Apply button when nothing is merged or edited
+  ///
+  /// In en, this message translates to:
+  /// **'Mark reviewed'**
+  String get eventClusterApplyReviewed;
+
+  /// Apply button for a single edited import
+  ///
+  /// In en, this message translates to:
+  /// **'Create native event'**
+  String get eventClusterApplyCreate;
+
+  /// Apply button when only the native changes
+  ///
+  /// In en, this message translates to:
+  /// **'Update native event'**
+  String get eventClusterApplyUpdate;
+
+  /// Apply button when several events merge
+  ///
+  /// In en, this message translates to:
+  /// **'Merge {count} events'**
+  String eventClusterApplyMerge(int count);
+
+  /// Apply button while saving
+  ///
+  /// In en, this message translates to:
+  /// **'Saving…'**
+  String get eventClusterApplying;
+
+  /// Snackbar after creating the native event
+  ///
+  /// In en, this message translates to:
+  /// **'Created “{title}”'**
+  String eventClusterDoneCreated(String title);
+
+  /// Snackbar after updating the native event
+  ///
+  /// In en, this message translates to:
+  /// **'Updated “{title}”'**
+  String eventClusterDoneUpdated(String title);
+
+  /// Snackbar after marking reviewed
+  ///
+  /// In en, this message translates to:
+  /// **'Marked “{title}” as reviewed'**
+  String eventClusterDoneReviewed(String title);
+
+  /// Error when the cluster changed under the moderator
+  ///
+  /// In en, this message translates to:
+  /// **'These events changed since you opened this page. They have been reloaded; check your choices and try again.'**
+  String get eventClusterStale;
+
+  /// Error when the seed event can't be loaded
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load this event. Go back and try again.'**
+  String get eventClusterLoadError;
 }
 
 class _AppLocalizationsDelegate

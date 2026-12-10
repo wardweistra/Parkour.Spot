@@ -63,6 +63,7 @@ function isEventVisuallyEligible(eventData, now) {
 
 /**
  * Native create (not Create Native), or needsModeratorReview true → false.
+ * Never twice: an event with `announcedAt` has already been announced.
  * @param {object} options
  * @param {object|null|undefined} options.beforeData
  * @param {object} options.afterData
@@ -75,6 +76,9 @@ function shouldFanOutNearbyNewEventNotifications({
   now,
 } = {}) {
   if (!isEventVisuallyEligible(afterData, now)) {
+    return false;
+  }
+  if (afterData.announcedAt != null) {
     return false;
   }
   if (afterData.createdFromCreateNative === true) {
@@ -148,6 +152,67 @@ async function fanOutNearbyNewEventNotifications({
     return {skipped: true};
   }
 
+  return announceToNearbyUsers({db, FieldValue, eventId, eventData});
+}
+
+/**
+ * Sets `announcedAt` unless another run already did. Returns whether this
+ * run owns the announcement.
+ * @param {object} db
+ * @param {object} FieldValue
+ * @param {string} eventId
+ * @return {Promise<boolean>}
+ */
+async function claimEventAnnouncement(db, FieldValue, eventId) {
+  const ref = db.collection("events").doc(eventId);
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) return false;
+    const data = snap.data() || {};
+    if (data.announcedAt != null) return false;
+    tx.update(ref, {announcedAt: FieldValue.serverTimestamp()});
+    return true;
+  });
+}
+
+/**
+ * Announces an event that a moderator just resolved, if it is visible,
+ * upcoming and not announced yet. The resolve callable decides whether the
+ * cluster was announced before; this only guards against repeats.
+ * @param {object} options
+ * @param {object} options.db
+ * @param {object} options.FieldValue
+ * @param {string} options.eventId
+ * @param {Date=} options.now
+ * @return {Promise<Object>}
+ */
+async function announceResolvedEvent({db, FieldValue, eventId, now}) {
+  const snap = await db.collection("events").doc(eventId).get();
+  if (!snap.exists) return {skipped: true};
+  const eventData = snap.data() || {};
+  if (eventData.announcedAt != null ||
+      eventData.needsModeratorReview === true ||
+      !isEventVisuallyEligible(eventData, now)) {
+    console.log("Resolved event not announced:", {eventId});
+    return {skipped: true};
+  }
+  return announceToNearbyUsers({db, FieldValue, eventId, eventData});
+}
+
+/**
+ * Claims the announcement, then notifies users near the event.
+ * @param {object} options
+ * @return {Promise<Object>}
+ */
+async function announceToNearbyUsers({db, FieldValue, eventId, eventData}) {
+  if (!await claimEventAnnouncement(db, FieldValue, eventId)) {
+    console.log("Nearby new-event notifications skipped:", {
+      eventId,
+      reason: "already announced",
+    });
+    return {skipped: true};
+  }
+
   const coords = await loadEventMainCoordinates(db, eventData);
   if (!coords) {
     console.log("Nearby new-event notifications skipped:", {
@@ -207,8 +272,32 @@ async function fanOutNearbyNewEventNotifications({
   return {notified: usersToNotify.length};
 }
 
+/**
+ * Whether a write changed nothing but `announcedAt`.
+ * @param {object|null} beforeData
+ * @param {object|null} afterData
+ * @return {boolean}
+ */
+function onlyAnnouncedAtChanged(beforeData, afterData) {
+  if (!beforeData || !afterData) return false;
+  if (beforeData.announcedAt != null || afterData.announcedAt == null) {
+    return false;
+  }
+  const keys = new Set([...Object.keys(beforeData), ...Object.keys(afterData)]);
+  keys.delete("announcedAt");
+  for (const key of keys) {
+    if (JSON.stringify(beforeData[key]) !== JSON.stringify(afterData[key])) {
+      return false;
+    }
+  }
+  return true;
+}
+
 module.exports = {
   fanOutNearbyNewEventNotifications,
+  announceResolvedEvent,
+  claimEventAnnouncement,
+  onlyAnnouncedAtChanged,
   shouldFanOutNearbyNewEventNotifications,
   isNativeEvent,
   isEventVisuallyEligible,

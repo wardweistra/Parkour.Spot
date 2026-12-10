@@ -48,6 +48,7 @@ AuditLogCategory auditLogCategoryForAction(AuditLogAction action) {
     case AuditLogAction.spotHidden:
     case AuditLogAction.spotUnhidden:
     case AuditLogAction.eventMarkedAsDuplicate:
+    case AuditLogAction.eventDuplicateClusterResolved:
     case AuditLogAction.eventDuplicateChangesApplied:
     case AuditLogAction.eventDuplicateChangesDismissed:
     case AuditLogAction.spotDuplicateChangesApplied:

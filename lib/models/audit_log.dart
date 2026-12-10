@@ -6,6 +6,7 @@ enum AuditLogAction {
   spotHidden,
   spotUnhidden,
   eventMarkedAsDuplicate,
+  eventDuplicateClusterResolved,
   eventDuplicateChangesApplied,
   eventDuplicateChangesDismissed,
   spotDuplicateChangesApplied,

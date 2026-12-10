@@ -510,6 +510,29 @@ class _AuditLogViewerScreenState extends State<AuditLogViewerScreen> {
               }
             }
             break;
+          case AuditLogAction.eventDuplicateClusterResolved:
+            title = 'Duplicate Events Resolved';
+            subtitle = auditLog.userName != null
+                ? 'Resolved by ${auditLog.userName}'
+                : auditLog.userId != null
+                ? 'Resolved by ${auditLog.userId}'
+                : 'Resolved by unknown';
+            final metadata = auditLog.metadata;
+            if (metadata != null) {
+              final created = metadata['created'] == true;
+              final duplicates = metadata['duplicateEventIds'];
+              details = created
+                  ? 'Created native event ${auditLog.eventId}'
+                  : 'Updated native event ${auditLog.eventId}';
+              if (duplicates is List && duplicates.isNotEmpty) {
+                details += '\nMarked as duplicates: ${duplicates.join(', ')}';
+              }
+              final repointed = metadata['repointedEventIds'];
+              if (repointed is List && repointed.isNotEmpty) {
+                details += '\nRe-pointed duplicates: ${repointed.join(', ')}';
+              }
+            }
+            break;
           case AuditLogAction.eventDuplicateChangesApplied:
             title = 'Duplicate Event Changes Applied';
             subtitle = auditLog.userName != null

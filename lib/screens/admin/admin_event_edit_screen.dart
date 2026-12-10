@@ -36,9 +36,17 @@ import '../../widgets/spot_form/image_section.dart';
 import '../../widgets/spot_list_selection_dialog.dart';
 
 class AdminEventEditScreen extends StatefulWidget {
-  const AdminEventEditScreen({super.key, required this.eventId});
+  const AdminEventEditScreen({super.key, required this.eventId}) : draft = null;
+
+  /// Edits [draft] without saving it: Save pops the edited event instead.
+  /// Used by duplicate resolution to adjust the event it is about to write.
+  const AdminEventEditScreen.draft({
+    super.key,
+    required ParkourEvent this.draft,
+  }) : eventId = '';
 
   final String eventId;
+  final ParkourEvent? draft;
 
   @override
   State<AdminEventEditScreen> createState() => _AdminEventEditScreenState();
@@ -216,7 +224,7 @@ class _AdminEventEditScreenState extends State<AdminEventEditScreen>
     final spotService = context.read<SpotService>();
     final spotListService = context.read<SpotListService>();
 
-    final event = await admin.getEventById(widget.eventId);
+    final event = widget.draft ?? await admin.getEventById(widget.eventId);
     if (!mounted) return;
     if (event == null) {
       setState(() {
@@ -1147,6 +1155,7 @@ class _AdminEventEditScreenState extends State<AdminEventEditScreen>
   bool _canEditLoadedEvent(AuthService auth) {
     final event = _event;
     if (event == null) return false;
+    if (widget.draft != null) return auth.isAdmin || auth.isModerator;
     if (auth.isAdmin) return true;
     return auth.isModerator && event.isNativeEvent;
   }
@@ -1246,6 +1255,37 @@ class _AdminEventEditScreenState extends State<AdminEventEditScreen>
       setState(() {
         _imageProcessingMessage = l10n.addEventSubmitting;
       });
+    }
+
+    final draft = widget.draft;
+    if (draft != null) {
+      if (!mounted) return;
+      setState(() {
+        _isSubmitting = false;
+        _imageProcessingMessage = null;
+      });
+      Navigator.of(context).pop(
+        draft.copyWith(
+          title: _titleController.text.trim(),
+          description: _descriptionController.text.trim(),
+          imageUrls: [..._existingImageUrls, ...uploadedImageUrls],
+          websiteUrl: _websiteController.text.trim(),
+          startAt: normalizedStartAt,
+          endAt: normalizedEndAt,
+          isDateOnly: _isDateOnly,
+          timeZone: timeZone,
+          latitude: isPin ? pin?.latitude : null,
+          longitude: isPin ? pin?.longitude : null,
+          address: isPin ? _effectiveAddressForSubmission() : null,
+          city: isPin ? _currentCity : draft.city,
+          countryCode: isPin ? _currentCountryCode : draft.countryCode,
+          spotIds: isSpots
+              ? collapsed.spots.map((s) => s.id!).toList()
+              : const <String>[],
+          spotListIds: isList ? collapsed.spotListIds : const <String>[],
+        ),
+      );
+      return;
     }
 
     final success = await eventsService.updateEvent(
@@ -1669,7 +1709,9 @@ class _AdminEventEditScreenState extends State<AdminEventEditScreen>
           const SizedBox(height: 24),
           FormSubmitBar(
             onPressed: _isSubmitting ? null : _save,
-            idleText: l10n.adminEventEditSave,
+            idleText: widget.draft != null
+                ? l10n.eventClusterUseEdits
+                : l10n.adminEventEditSave,
             loadingText: _imageProcessingMessage ?? l10n.addEventSubmitting,
             isLoading: _isSubmitting,
             icon: Icons.save_outlined,
@@ -1695,6 +1737,7 @@ class _AdminEventEditScreenState extends State<AdminEventEditScreen>
 
     final isModeratorOnly = auth.isModerator && !auth.isAdmin;
     final isExternalBlocked =
+        widget.draft == null &&
         !_isLoading &&
         _event != null &&
         !_event!.isNativeEvent &&
@@ -1722,7 +1765,9 @@ class _AdminEventEditScreenState extends State<AdminEventEditScreen>
     }
 
     return PageScaffold(
-      title: l10n.adminEventEditTitle,
+      title: widget.draft != null
+          ? l10n.eventClusterEditTitle
+          : l10n.adminEventEditTitle,
       body: _buildEditForm(l10n, auth),
     );
   }

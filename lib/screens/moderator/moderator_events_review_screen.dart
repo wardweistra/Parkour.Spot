@@ -159,6 +159,18 @@ class _ModeratorEventsReviewScreenState
     }
   }
 
+  Future<void> _resolve(ParkourEvent event) async {
+    final eventId = event.id;
+    if (eventId == null) return;
+    final service = context.read<AdminEventsService>();
+    final applied = await context.push<bool>(
+      '/moderator/events/$eventId/resolve',
+    );
+    if (applied == true && mounted && service.needsModeratorReviewOnly) {
+      await service.fetchEvents(forceRefresh: true);
+    }
+  }
+
   Future<void> _markAllReviewed() async {
     final service = context.read<AdminEventsService>();
     final confirmed = await showDialog<bool>(
@@ -331,7 +343,8 @@ class _ModeratorEventsReviewScreenState
                       Text(
                         'Check whether the event is a duplicate of another event, '
                         'and whether the location is set and specific enough '
-                        '(can it be linked to a spot?).',
+                        '(can it be linked to a spot?). Resolve does both in one '
+                        'place.',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Theme.of(context)
                               .colorScheme
@@ -370,6 +383,7 @@ class _ModeratorEventsReviewScreenState
                   service: service,
                   showModeratorReviewActions: true,
                   onMarkReviewed: _markReviewed,
+                  onResolve: _resolve,
                 ),
               ),
             ],

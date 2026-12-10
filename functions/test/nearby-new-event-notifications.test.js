@@ -3,6 +3,8 @@ const {
   buildTemplateArgs,
   excludeUserIdFromEvent,
   fanOutNearbyNewEventNotifications,
+  announceResolvedEvent,
+  onlyAnnouncedAtChanged,
   NOTIFICATION_KIND_NEARBY_NEW_EVENT,
   EXTERNAL_EVENT_SYNC_CREATED_BY,
 } = require("../lib/nearby-new-event-notifications");
@@ -46,6 +48,7 @@ function mockNearbyDb({
   userData = {},
   spotsById = new Map(),
   listsById = new Map(),
+  eventsById = new Map(),
 }) {
   const locSnap = {
     empty: loiDocs.length === 0,
@@ -58,7 +61,23 @@ function mockNearbyDb({
     startAfter: jest.fn(() => queryChain),
     get: jest.fn(async () => locSnap),
   };
+  const eventRef = (id) => ({
+    id,
+    get: jest.fn(async () => {
+      if (!eventsById.has(id)) return mockDocSnap(null, false);
+      return mockDocSnap(eventsById.get(id), true);
+    }),
+  });
   return {
+    runTransaction: jest.fn(async (fn) => fn({
+      get: async (ref) => {
+        if (!eventsById.has(ref.id)) return mockDocSnap({}, true);
+        return mockDocSnap(eventsById.get(ref.id), true);
+      },
+      update: (ref, data) => {
+        eventsById.set(ref.id, {...(eventsById.get(ref.id) || {}), ...data});
+      },
+    })),
     collectionGroup: jest.fn(() => queryChain),
     getAll: jest.fn(async () => [{
       exists: true,
@@ -87,6 +106,9 @@ function mockNearbyDb({
             }),
           })),
         };
+      }
+      if (name === "events") {
+        return {doc: jest.fn(eventRef)};
       }
       if (name === "spots") {
         return {
@@ -204,6 +226,21 @@ describe("shouldFanOutNearbyNewEventNotifications", () => {
     expect(shouldFanOutNearbyNewEventNotifications({
       beforeData: null,
       afterData: nativeEvent({duplicateOf: "other"}),
+      now,
+    })).toBe(false);
+  });
+
+  it("returns false once the event was announced", () => {
+    expect(shouldFanOutNearbyNewEventNotifications({
+      beforeData: nativeEvent({
+        eventSourceId: "src-1",
+        needsModeratorReview: true,
+      }),
+      afterData: nativeEvent({
+        eventSourceId: "src-1",
+        needsModeratorReview: false,
+        announcedAt: new Date(),
+      }),
       now,
     })).toBe(false);
   });
@@ -414,5 +451,124 @@ describe("fanOutNearbyNewEventNotifications", () => {
     });
     expect(r.notified).toBe(0);
     expect(written.length).toBe(0);
+  });
+});
+
+describe("announce once", () => {
+  it("does not notify again when another run already announced", async () => {
+    const written = [];
+    const eventsById = new Map([["evt-1", {announcedAt: new Date()}]]);
+    const db = mockNearbyDb({
+      written,
+      loiDocs: [mockDoc("u1", 4.89, 52.37)],
+      userData: {notifyEventsNearby: true},
+      eventsById,
+    });
+    const r = await fanOutNearbyNewEventNotifications({
+      db,
+      FieldValue: {serverTimestamp: () => ({_ts: true})},
+      eventId: "evt-1",
+      beforeData: null,
+      eventData: nativeEvent(),
+      now,
+    });
+    expect(r.skipped).toBe(true);
+    expect(written.length).toBe(0);
+  });
+
+  it("marks the event announced when it notifies", async () => {
+    const written = [];
+    const eventsById = new Map([["evt-1", nativeEvent()]]);
+    const db = mockNearbyDb({
+      written,
+      loiDocs: [mockDoc("u1", 4.89, 52.37)],
+      userData: {notifyEventsNearby: true},
+      eventsById,
+    });
+    await fanOutNearbyNewEventNotifications({
+      db,
+      FieldValue: {serverTimestamp: () => ({_ts: true})},
+      eventId: "evt-1",
+      beforeData: null,
+      eventData: nativeEvent(),
+      now,
+    });
+    expect(eventsById.get("evt-1").announcedAt).toEqual({_ts: true});
+  });
+});
+
+describe("announceResolvedEvent", () => {
+  it("announces a resolved native that was never announced", async () => {
+    const written = [];
+    const eventsById = new Map([[
+      "native-1",
+      nativeEvent({createdFromCreateNative: true}),
+    ]]);
+    const db = mockNearbyDb({
+      written,
+      loiDocs: [mockDoc("u1", 4.89, 52.37)],
+      userData: {notifyEventsNearby: true},
+      eventsById,
+    });
+    const r = await announceResolvedEvent({
+      db,
+      FieldValue: {serverTimestamp: () => ({_ts: true})},
+      eventId: "native-1",
+      now,
+    });
+    expect(r.notified).toBe(1);
+    expect(written[0].data.deeplinkId).toBe("native-1");
+  });
+
+  it("skips an event that was already announced", async () => {
+    const written = [];
+    const eventsById = new Map([[
+      "native-1",
+      nativeEvent({announcedAt: new Date()}),
+    ]]);
+    const db = mockNearbyDb({written, loiDocs: [], eventsById});
+    const r = await announceResolvedEvent({
+      db,
+      FieldValue: {serverTimestamp: () => ({})},
+      eventId: "native-1",
+      now,
+    });
+    expect(r.skipped).toBe(true);
+  });
+
+  it("skips past events", async () => {
+    const eventsById = new Map([[
+      "native-1",
+      nativeEvent({startAt: pastStart, endAt: pastStart}),
+    ]]);
+    const db = mockNearbyDb({written: [], loiDocs: [], eventsById});
+    const r = await announceResolvedEvent({
+      db,
+      FieldValue: {serverTimestamp: () => ({})},
+      eventId: "native-1",
+      now,
+    });
+    expect(r.skipped).toBe(true);
+  });
+});
+
+describe("onlyAnnouncedAtChanged", () => {
+  it("is true when only announcedAt was added", () => {
+    expect(onlyAnnouncedAtChanged(
+        {title: "Jam"},
+        {title: "Jam", announcedAt: {_seconds: 1}},
+    )).toBe(true);
+  });
+
+  it("is false when other fields changed too", () => {
+    expect(onlyAnnouncedAtChanged(
+        {title: "Jam"},
+        {title: "Jam 2", announcedAt: {_seconds: 1}},
+    )).toBe(false);
+  });
+
+  it("is false for creates", () => {
+    expect(onlyAnnouncedAtChanged(null, {announcedAt: {_seconds: 1}}))
+        .toBe(false);
   });
 });
