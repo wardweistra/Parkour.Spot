@@ -6018,4 +6018,232 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get eventClusterResolveAction => 'Résoudre';
+
+  @override
+  String get eventClusterTitle => 'Résoudre les doublons';
+
+  @override
+  String get eventClusterEditTitle => 'Modifier le résultat';
+
+  @override
+  String get eventClusterUseEdits => 'Utiliser ces modifications';
+
+  @override
+  String get eventClusterCandidatesHeading => 'Même événement ?';
+
+  @override
+  String get eventClusterCandidatesHint =>
+      'Les événements cochés deviennent un seul événement. Les correspondances probables sont déjà cochées.';
+
+  @override
+  String get eventClusterOtherEventsHeading => 'Autres événements à ces dates';
+
+  @override
+  String get eventClusterNoCandidates =>
+      'Aucun autre événement trouvé à ces dates. Vous pouvez quand même modifier le résultat ci-dessous.';
+
+  @override
+  String get eventClusterThisEvent => 'Cet événement';
+
+  @override
+  String get eventClusterNativeBadge => 'Natif';
+
+  @override
+  String get eventClusterHiddenBadge => 'Masqué';
+
+  @override
+  String get eventClusterPastBadge => 'Passé';
+
+  @override
+  String get eventClusterReasonSameStart => 'Même début';
+
+  @override
+  String get eventClusterReasonOverlappingDates => 'Dates qui se chevauchent';
+
+  @override
+  String get eventClusterReasonSameSpot => 'Même spot';
+
+  @override
+  String get eventClusterReasonSameList => 'Même liste de spots';
+
+  @override
+  String get eventClusterReasonSameWebsite => 'Même site web';
+
+  @override
+  String get eventClusterReasonSameParkourScore =>
+      'Même événement ParkourScore';
+
+  @override
+  String get eventClusterReasonSimilarTitle => 'Titre similaire';
+
+  @override
+  String eventClusterDistanceKm(String distance) {
+    return 'à $distance km';
+  }
+
+  @override
+  String eventClusterDistanceM(String distance) {
+    return 'à $distance m';
+  }
+
+  @override
+  String get eventClusterBaseHeading => 'Événement natif à conserver';
+
+  @override
+  String get eventClusterFieldsHeading => 'Choisissez ce que vous gardez';
+
+  @override
+  String get eventClusterFieldsLocked =>
+      'Vous avez modifié le résultat, ces choix sont donc verrouillés. Annulez vos modifications pour les changer.';
+
+  @override
+  String eventClusterAllAgree(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Les $count concordent',
+      two: 'Les deux concordent',
+      one: 'Une seule valeur',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get eventClusterNoPhotos => 'Aucun de ces événements n\'a de photos';
+
+  @override
+  String eventClusterPhotoCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos',
+      one: '1 photo',
+      zero: 'Aucune photo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String eventClusterWhereSpots(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count spots liés',
+      one: '1 spot lié',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String eventClusterWhereSpotsNamed(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count autres spots',
+      one: '1 autre spot',
+    );
+    return '$name et $_temp0';
+  }
+
+  @override
+  String eventClusterWhereLists(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count listes de spots',
+      one: '1 liste de spots',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get eventClusterPreviewHeading => 'Résultat';
+
+  @override
+  String get eventClusterEdit => 'Modifier';
+
+  @override
+  String get eventClusterDiscardEdits => 'Annuler les modifications';
+
+  @override
+  String get eventClusterEditedBadge => 'Modifié';
+
+  @override
+  String eventClusterPlanUpdate(String title) {
+    return 'Met à jour l\'événement natif « $title ».';
+  }
+
+  @override
+  String get eventClusterPlanCreate => 'Crée un nouvel événement natif.';
+
+  @override
+  String eventClusterPlanDuplicates(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count événements deviennent ses doublons et sont marqués comme vérifiés.',
+      one: '1 événement devient son doublon et est marqué comme vérifié.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get eventClusterPlanReviewOnly =>
+      'Marque cet événement comme vérifié. Rien d\'autre ne change.';
+
+  @override
+  String get eventClusterNotifyYes =>
+      'Les utilisateurs à proximité seront notifiés.';
+
+  @override
+  String get eventClusterNotifyAlready =>
+      'Les utilisateurs à proximité connaissent déjà cet événement : pas de nouvelle notification.';
+
+  @override
+  String get eventClusterNotifyNone =>
+      'Pas de notification : les événements passés ou masqués ne sont jamais annoncés.';
+
+  @override
+  String get eventClusterApplyReviewed => 'Marquer comme vérifié';
+
+  @override
+  String get eventClusterApplyCreate => 'Créer l\'événement natif';
+
+  @override
+  String get eventClusterApplyUpdate => 'Mettre à jour l\'événement natif';
+
+  @override
+  String eventClusterApplyMerge(int count) {
+    return 'Fusionner $count événements';
+  }
+
+  @override
+  String get eventClusterApplying => 'Enregistrement…';
+
+  @override
+  String eventClusterDoneCreated(String title) {
+    return '« $title » créé';
+  }
+
+  @override
+  String eventClusterDoneUpdated(String title) {
+    return '« $title » mis à jour';
+  }
+
+  @override
+  String eventClusterDoneReviewed(String title) {
+    return '« $title » marqué comme vérifié';
+  }
+
+  @override
+  String get eventClusterStale =>
+      'Ces événements ont changé depuis l\'ouverture de la page. Ils ont été rechargés ; vérifiez vos choix et réessayez.';
+
+  @override
+  String get eventClusterLoadError =>
+      'Impossible de charger cet événement. Revenez en arrière et réessayez.';
 }

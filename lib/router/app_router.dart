@@ -37,6 +37,7 @@ import '../screens/admin/api_clients_screen.dart';
 import '../screens/moderator/moderator_tools_screen.dart';
 import '../screens/moderator/event_report_queue_screen.dart';
 import '../screens/moderator/moderator_events_review_screen.dart';
+import '../screens/moderator/moderator_event_cluster_screen.dart';
 import '../screens/moderator/moderator_duplicate_event_updates_screen.dart';
 import '../screens/moderator/moderator_duplicate_spot_updates_screen.dart';
 import '../screens/moderator/spot_report_queue_screen.dart';
@@ -619,6 +620,14 @@ class AppRouter {
         GoRoute(
           path: '/moderator/events',
           builder: (context, state) => const ModeratorEventsReviewScreen(),
+          routes: [
+            GoRoute(
+              path: ':eventId/resolve',
+              builder: (context, state) => ModeratorEventClusterScreen(
+                eventId: state.pathParameters['eventId']!,
+              ),
+            ),
+          ],
         ),
         GoRoute(
           path: '/moderator/duplicate-event-updates',

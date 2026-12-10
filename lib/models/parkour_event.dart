@@ -67,6 +67,9 @@ class ParkourEvent {
   /// The SUPA Takeover this import stands for; never written by clients.
   final SupaTakeoverLink? supaTakeover;
 
+  /// When nearby users were told about this event; never written by clients.
+  final DateTime? announcedAt;
+
   ParkourEvent({
     this.id,
     required this.title,
@@ -106,6 +109,7 @@ class ParkourEvent {
     this.duplicateReviewBaseline,
     this.resolvedLocation,
     this.supaTakeover,
+    this.announcedAt,
   });
 
   /// City of the place that owns this event.
@@ -230,6 +234,9 @@ class ParkourEvent {
       ),
       resolvedLocation: EventResolvedLocation.fromMap(data['resolvedLocation']),
       supaTakeover: SupaTakeoverLink.fromMap(data['supaTakeover']),
+      announcedAt: data['announcedAt'] is Timestamp
+          ? (data['announcedAt'] as Timestamp).toDate()
+          : null,
     );
   }
 
@@ -299,6 +306,9 @@ class ParkourEvent {
       ),
       resolvedLocation: EventResolvedLocation.fromMap(data['resolvedLocation']),
       supaTakeover: SupaTakeoverLink.fromMap(data['supaTakeover']),
+      announcedAt: data['announcedAt'] is Timestamp
+          ? (data['announcedAt'] as Timestamp).toDate()
+          : null,
     );
   }
 
@@ -471,6 +481,7 @@ class ParkourEvent {
           : duplicateReviewBaseline as Map<String, dynamic>?,
       resolvedLocation: resolvedLocation,
       supaTakeover: supaTakeover,
+      announcedAt: announcedAt,
     );
   }
 

@@ -141,11 +141,15 @@ class EventsOverviewBody extends StatelessWidget {
     required this.service,
     this.showModeratorReviewActions = false,
     this.onMarkReviewed,
+    this.onResolve,
   });
 
   final AdminEventsService service;
   final bool showModeratorReviewActions;
   final Future<void> Function(ParkourEvent event)? onMarkReviewed;
+
+  /// Opens duplicate resolution for an event waiting for review.
+  final Future<void> Function(ParkourEvent event)? onResolve;
 
   @override
   Widget build(BuildContext context) {
@@ -226,6 +230,7 @@ class EventsOverviewBody extends StatelessWidget {
             event: service.events[index],
             showModeratorReviewActions: showModeratorReviewActions,
             onMarkReviewed: onMarkReviewed,
+            onResolve: onResolve,
           );
         },
       ),
@@ -239,6 +244,7 @@ class EventsOverviewCard extends StatelessWidget {
     required this.event,
     this.showModeratorReviewActions = false,
     this.onMarkReviewed,
+    this.onResolve,
     this.showDuplicatePendingActions = false,
     this.onReviewDuplicateChanges,
     this.onDismissDuplicateChanges,
@@ -247,6 +253,7 @@ class EventsOverviewCard extends StatelessWidget {
   final ParkourEvent event;
   final bool showModeratorReviewActions;
   final Future<void> Function(ParkourEvent event)? onMarkReviewed;
+  final Future<void> Function(ParkourEvent event)? onResolve;
   final bool showDuplicatePendingActions;
   final Future<void> Function()? onReviewDuplicateChanges;
   final Future<void> Function()? onDismissDuplicateChanges;
@@ -406,12 +413,26 @@ class EventsOverviewCard extends StatelessWidget {
                   children: [
                     if (showModeratorReviewActions &&
                         event.needsModeratorReview &&
-                        onMarkReviewed != null)
+                        onResolve != null)
                       FilledButton.icon(
-                        onPressed: () => onMarkReviewed!(event),
-                        icon: const Icon(Icons.check_circle_outline),
-                        label: const Text('Mark reviewed'),
+                        onPressed: () => onResolve!(event),
+                        icon: const Icon(Icons.merge_type),
+                        label: Text(l10n.eventClusterResolveAction),
                       ),
+                    if (showModeratorReviewActions &&
+                        event.needsModeratorReview &&
+                        onMarkReviewed != null)
+                      (onResolve != null
+                          ? FilledButton.tonalIcon(
+                              onPressed: () => onMarkReviewed!(event),
+                              icon: const Icon(Icons.check_circle_outline),
+                              label: const Text('Mark reviewed'),
+                            )
+                          : FilledButton.icon(
+                              onPressed: () => onMarkReviewed!(event),
+                              icon: const Icon(Icons.check_circle_outline),
+                              label: const Text('Mark reviewed'),
+                            )),
                     if (showDuplicatePendingActions &&
                         event.hasDuplicatePendingChanges &&
                         onReviewDuplicateChanges != null)

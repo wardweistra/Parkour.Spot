@@ -118,11 +118,11 @@ service cloud.firestore {
         return data.updatedAt == request.time || data.updatedAt is timestamp;
       }
 
-      // resolvedLocation and the supaTakeover link are written only by Cloud
-      // Functions (Admin SDK).
+      // resolvedLocation, the supaTakeover link and announcedAt (nearby users
+      // were told) are written only by Cloud Functions (Admin SDK).
       function eventServerOwnedFieldsUnchanged() {
         return !request.resource.data.diff(resource.data).affectedKeys()
-          .hasAny(['resolvedLocation', 'supaTakeover']);
+          .hasAny(['resolvedLocation', 'supaTakeover', 'announcedAt']);
       }
 
       function eventCreateShape() {
@@ -134,6 +134,7 @@ service cloud.firestore {
           eventUpdatedAtOk(request.resource.data) &&
           !('resolvedLocation' in request.resource.data) &&
           !('supaTakeover' in request.resource.data) &&
+          !('announcedAt' in request.resource.data) &&
           eventCommonShape(request.resource.data);
       }
 

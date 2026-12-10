@@ -1549,6 +1549,50 @@ class AdminEventsService extends ChangeNotifier {
     }
   }
 
+  /// Resolves a cluster of duplicate events on the server in one transaction.
+  ///
+  /// Updates the native [baseEventId] (or creates a native when null) with
+  /// [result], marks every other event in [eventIds] as its duplicate and
+  /// clears their review flags. Throws [EventClusterResolveException] with a
+  /// readable message on failure.
+  Future<EventClusterResolveOutcome> resolveEventDuplicateCluster({
+    required String seedEventId,
+    required List<String> eventIds,
+    required String? baseEventId,
+    required Map<String, dynamic> result,
+  }) async {
+    try {
+      final response = await _functions
+          .httpsCallable('resolveEventDuplicateCluster')
+          .call<Map<String, dynamic>>({
+            'seedEventId': seedEventId,
+            'eventIds': eventIds,
+            'baseEventId': baseEventId,
+            'result': result,
+          });
+      final data = response.data;
+      final outcome = EventClusterResolveOutcome(
+        eventId: data['eventId'] as String,
+        created: data['created'] == true,
+        duplicateCount: (data['duplicateCount'] as num?)?.toInt() ?? 0,
+        announced: data['announced'] == true,
+      );
+      _events.removeWhere((event) => eventIds.contains(event.id));
+      notifyListeners();
+      return outcome;
+    } on FirebaseFunctionsException catch (e) {
+      throw EventClusterResolveException(
+        e.message ?? 'Could not resolve these events',
+        isStale: e.code == 'failed-precondition' || e.code == 'not-found',
+      );
+    } catch (e, st) {
+      debugPrint(
+        'AdminEventsService.resolveEventDuplicateCluster error: $e\n$st',
+      );
+      throw EventClusterResolveException('Could not resolve these events');
+    }
+  }
+
   /// Clears the moderator review flag after an event has been checked.
   Future<bool> clearModeratorReviewFlag(String eventId) async {
     _error = null;
@@ -1728,4 +1772,30 @@ class AdminEventsService extends ChangeNotifier {
     track('imageUrls', before.imageUrls.join(','), after.imageUrls.join(','));
     return changes;
   }
+}
+
+/// What `resolveEventDuplicateCluster` did.
+class EventClusterResolveOutcome {
+  const EventClusterResolveOutcome({
+    required this.eventId,
+    required this.created,
+    required this.duplicateCount,
+    required this.announced,
+  });
+
+  final String eventId;
+  final bool created;
+  final int duplicateCount;
+  final bool announced;
+}
+
+/// A resolve that failed. [isStale] when the cluster changed since loading.
+class EventClusterResolveException implements Exception {
+  EventClusterResolveException(this.message, {this.isStale = false});
+
+  final String message;
+  final bool isStale;
+
+  @override
+  String toString() => message;
 }

@@ -101,7 +101,12 @@ const {
 } = require("./lib/nearby-training-plan-notifications");
 const {
   fanOutNearbyNewEventNotifications,
+  announceResolvedEvent,
+  onlyAnnouncedAtChanged,
 } = require("./lib/nearby-new-event-notifications");
+const {
+  resolveEventDuplicateCluster,
+} = require("./lib/event-duplicate-cluster");
 const {
   runTrainingPlanCheckInReminders,
 } = require("./lib/training-plan-check-in-reminders");
@@ -7136,6 +7141,7 @@ exports.onEventWritten = onDocumentWritten(
           await handleUserStatsSourceWrite(db, FieldValue, "events", beforeData, eventData);
         }
         if (onlyResolvedLocationChanged(beforeData, eventData)) return;
+        if (onlyAnnouncedAtChanged(beforeData, eventData)) return;
         try {
           await handleEventDuplicateOfChanged(db, eventId, beforeData, eventData);
         } catch (interestErr) {
@@ -7185,6 +7191,73 @@ exports.onEventWritten = onDocumentWritten(
         console.error("onEventWritten error", {eventId, err});
         throw err;
       }
+    },
+);
+
+// Moderator: resolve a cluster of duplicate events into one native event.
+exports.resolveEventDuplicateCluster = onCall(
+    {region: "europe-west1"},
+    async (request) => {
+      try {
+        await ensureModerator(request);
+      } catch (error) {
+        throw new HttpsError("permission-denied", error.message);
+      }
+      const fail = (code, message) => new HttpsError(code, message);
+      let outcome;
+      try {
+        outcome = await resolveEventDuplicateCluster({
+          db,
+          FieldValue,
+          Timestamp,
+          fail,
+          actorUid: request.auth.uid,
+          data: request.data,
+        });
+      } catch (error) {
+        if (error instanceof HttpsError) throw error;
+        console.error("resolveEventDuplicateCluster error", error);
+        throw new HttpsError("internal", "Could not resolve these events");
+      }
+
+      const actor = await resolveAuditActor(db, request);
+      await writeAuditLog(db, FieldValue, {
+        action: "eventDuplicateClusterResolved",
+        userId: actor.userId,
+        userName: actor.userName,
+        eventId: outcome.eventId,
+        metadata: {
+          created: outcome.created,
+          seedEventId: request.data && request.data.seedEventId,
+          duplicateEventIds: outcome.duplicateEventIds,
+          repointedEventIds: outcome.repointedEventIds,
+        },
+      });
+
+      let announced = false;
+      if (outcome.shouldAnnounce) {
+        try {
+          const result = await announceResolvedEvent({
+            db,
+            FieldValue,
+            eventId: outcome.eventId,
+          });
+          announced = !result.skipped;
+        } catch (notifyErr) {
+          console.error("resolveEventDuplicateCluster announce error", {
+            eventId: outcome.eventId,
+            err: notifyErr,
+          });
+        }
+      }
+
+      return {
+        eventId: outcome.eventId,
+        created: outcome.created,
+        duplicateCount: outcome.duplicateEventIds.length,
+        repointedCount: outcome.repointedEventIds.length,
+        announced,
+      };
     },
 );
 
