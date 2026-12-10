@@ -951,6 +951,29 @@ function hasExternalEventContentChanges(existingData, incomingData) {
 }
 
 /**
+ * A linked spot is the event's location, so an import that links one drops
+ * the feed's own pin and address; the page would otherwise show the same
+ * place twice. Imports without a linked spot keep them as the location.
+ * @param {Array<Object>} parsedEvents Changed in place.
+ * @return {number} How many imports lost a direct location.
+ */
+function dropDirectLocationForLinkedSpots(parsedEvents) {
+  let dropped = 0;
+  for (const event of parsedEvents) {
+    if (!event || !Array.isArray(event.spotIds) || event.spotIds.length === 0) {
+      continue;
+    }
+    const hadLocation = event.latitude != null || event.longitude != null ||
+      event.address != null;
+    delete event.latitude;
+    delete event.longitude;
+    event.address = null;
+    if (hadLocation) dropped += 1;
+  }
+  return dropped;
+}
+
+/**
  * Whether two SUPA Takeover links (`{id, url, challengeCount}`) match.
  * @param {*} a
  * @param {*} b
@@ -2896,6 +2919,7 @@ module.exports = {
   EVENT_SYNC_SOURCE_TYPE_STREEM_PARKOUR,
   EVENT_SYNC_SOURCE_TYPE_PARKOUR_SCORE,
   EVENT_SYNC_SOURCE_TYPE_SUPA_TAKEOVER,
+  dropDirectLocationForLinkedSpots,
   normalizeExternalImageUrl,
   EVENT_TIME_ZONE_SOURCE_FEED,
   EVENT_TIME_ZONE_SOURCE_SOURCE_DEFAULT,

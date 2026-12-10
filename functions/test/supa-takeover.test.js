@@ -8,6 +8,7 @@ const {
 } = require("../lib/supa-takeover");
 const {
   EVENT_SYNC_SOURCE_TYPE_SUPA_TAKEOVER,
+  dropDirectLocationForLinkedSpots,
   hasExternalEventContentChanges,
   normalizeEventSyncSourceType,
 } = require("../lib/event-sync");
@@ -345,5 +346,41 @@ describe("sync change detection", () => {
       ...incoming,
       startAt: new Date("2026-06-13T14:00:00Z"),
     })).toBe(true);
+  });
+});
+
+describe("dropDirectLocationForLinkedSpots", () => {
+  it("drops the pin and address once a spot is linked", () => {
+    const linked = {...parseOne(IGNITE), spotIds: ["rEeZfNEWLh6RmLhjp0zk"]};
+    const unlinked = parseOne(TSUI_PING);
+    const missingSpot = {...parseOne(IGNITE), spotIds: []};
+    expect(dropDirectLocationForLinkedSpots(
+        [linked, unlinked, missingSpot])).toBe(1);
+    expect(linked).not.toHaveProperty("latitude");
+    expect(linked).not.toHaveProperty("longitude");
+    expect(linked.address).toBeNull();
+    expect(unlinked).toMatchObject({address: "Hong Kong", latitude: 22.279356});
+    expect(missingSpot).toMatchObject({
+      address: "Project Z Academy",
+      latitude: 53.5144009,
+    });
+  });
+
+  it("leaves sources without spot linking alone", () => {
+    const event = {title: "ICS", address: "Somewhere", latitude: 1, longitude: 2};
+    expect(dropDirectLocationForLinkedSpots([event])).toBe(0);
+    expect(event).toEqual(
+        {title: "ICS", address: "Somewhere", latitude: 1, longitude: 2});
+  });
+
+  it("makes an earlier import with a pin count as changed", () => {
+    const stored = {...parseOne(IGNITE), spotIds: ["rEeZfNEWLh6RmLhjp0zk"]};
+    const incoming = {...stored};
+    dropDirectLocationForLinkedSpots([incoming]);
+    expect(hasExternalEventContentChanges(stored, incoming)).toBe(true);
+    const updated = {...stored, address: null};
+    delete updated.latitude;
+    delete updated.longitude;
+    expect(hasExternalEventContentChanges(updated, incoming)).toBe(false);
   });
 });

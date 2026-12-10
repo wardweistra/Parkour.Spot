@@ -269,6 +269,7 @@ const {
   shouldGeocodeExternalEventAddress,
   normalizeEventSyncSourceDefaultTimeZone,
   normalizeEventSyncSourceType,
+  dropDirectLocationForLinkedSpots,
 } = require("./lib/event-sync");
 const {
   fetchSquarespaceCalendarEvents,
@@ -6184,11 +6185,14 @@ async function syncExternalEventSource(sourceDoc, options = {}) {
         });
       }
     }
+    const directLocationsDropped =
+      dropDirectLocationForLinkedSpots(parsedEvents);
     logger.info("externalEventSync.parsed", {
       sourceId,
       sourceType,
       totalParsed: parsedEvents.length,
       feedBytes,
+      directLocationsDropped,
     });
 
     const uniqueEventsByKey = new Map();
