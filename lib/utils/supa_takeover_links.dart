@@ -26,10 +26,18 @@ SupaTakeoverLink? supaTakeoverLinkFor(
   return candidates.isEmpty ? null : candidates.first.supaTakeover;
 }
 
-/// The takeover page with the same UTM tags as the ParkourScore links, so
-/// SUPA Takeover can see the visits came from Parkour.Spot.
+/// The takeover's challenges page (its page plus `/challenges`), with the
+/// same UTM tags as the ParkourScore links, so SUPA Takeover can see the
+/// visits came from Parkour.Spot.
 Uri supaTakeoverUri(SupaTakeoverLink link, {String? eventId}) {
+  final segments = [
+    ...link.url.pathSegments.where((segment) => segment.isNotEmpty),
+  ];
+  if (segments.isEmpty || segments.last != 'challenges') {
+    segments.add('challenges');
+  }
   return link.url.replace(
+    pathSegments: segments,
     queryParameters: {
       ...link.url.queryParameters,
       'utm_source': 'parkourspot',

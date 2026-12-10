@@ -72,10 +72,22 @@ void main() {
   test('supaTakeoverUri adds the referral tags', () {
     expect(
       supaTakeoverUri(link, eventId: 'abc').toString(),
-      'https://supatakeover.co.uk/takeovers/ignite'
+      'https://supatakeover.co.uk/takeovers/ignite/challenges'
       '?utm_source=parkourspot&utm_medium=referral&utm_campaign=event-card'
       '&utm_content=event-abc',
     );
+  });
+
+  test('supaTakeoverUri adds /challenges once', () {
+    for (final page in [
+      'https://supatakeover.co.uk/takeovers/ignite/',
+      'https://supatakeover.co.uk/takeovers/ignite/challenges',
+    ]) {
+      final uri = supaTakeoverUri(
+        SupaTakeoverLink(id: '16', url: Uri.parse(page), challengeCount: 1),
+      );
+      expect(uri.path, '/takeovers/ignite/challenges');
+    }
   });
 
   test('isSupaTakeoverUrl', () {
