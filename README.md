@@ -381,7 +381,7 @@ Keys from before grants existed count as `spots` and `spot-lists`. New keys star
 
 Searches return upcoming and ongoing events. `includePast=true` adds past events, and only works with `spotId`: name and area search cover upcoming events only. An event without an end time counts as past once it starts, as in the app.
 
-An event read by id may be a duplicate; it then has `duplicateOf`. Events include their `spotIds`, `spotListIds` and `parkourScoreEventIds`; a private list stays unreadable through `/spot-lists/:listId/spots`.
+An event read by id may be a duplicate; it then has `duplicateOf`. Events include their `spotIds`, `spotListIds` and `parkourScoreEventIds`; a private list stays unreadable through `/spot-lists/:listId/spots`. `supaTakeoverId` is the SUPA Takeover the event stands for: its own, or for an original that has none, that of a takeover import marked as its duplicate (hidden duplicates don't count; with several, the lowest event id wins), as the event page shows it. It is null otherwise.
 
 Example remote MCP client config (do not commit real keys):
 
