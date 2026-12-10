@@ -550,6 +550,9 @@ class AdminEventsService extends ChangeNotifier {
               'city': item['city'] as String?,
               'countryCode': item['countryCode'] as String?,
               'startAt': item['startAt'] as String?,
+              'endAt': item['endAt'] as String?,
+              'isDateOnly': item['isDateOnly'] == true,
+              'timeZone': item['timeZone'] as String?,
             };
           })
           .where(
