@@ -261,6 +261,8 @@ class _EventSyncSourcesScreenState extends State<EventSyncSourcesScreen> {
                                     ? 'Streem Parkour'
                                     : source.isParkourScore
                                     ? 'ParkourScore'
+                                    : source.isSupaTakeover
+                                    ? 'SUPA Takeover'
                                     : 'ICS',
                               ),
                             ),
@@ -565,6 +567,9 @@ class _EventSyncSourceEditDialogState extends State<EventSyncSourceEditDialog> {
   bool get _isParkourScoreSourceType =>
       _sourceType == EventSyncSource.sourceTypeParkourScore;
 
+  bool get _isSupaTakeoverSourceType =>
+      _sourceType == EventSyncSource.sourceTypeSupaTakeover;
+
   bool get _isPageUrlSourceType =>
       _isSquarespaceSourceType ||
       _isWixEventsSourceType ||
@@ -572,7 +577,8 @@ class _EventSyncSourceEditDialogState extends State<EventSyncSourceEditDialog> {
       _isMomenceSourceType ||
       _isEventbriteSourceType ||
       _isStreemParkourSourceType ||
-      _isParkourScoreSourceType;
+      _isParkourScoreSourceType ||
+      _isSupaTakeoverSourceType;
 
   String get _feedUrlLabel {
     if (_isBoomTechSourceType) return 'Published calendar URL';
@@ -581,6 +587,7 @@ class _EventSyncSourceEditDialogState extends State<EventSyncSourceEditDialog> {
     if (_isEventbriteSourceType) return 'Eventbrite collection URL';
     if (_isStreemParkourSourceType) return 'Streem Parkour URL';
     if (_isParkourScoreSourceType) return 'ParkourScore URL';
+    if (_isSupaTakeoverSourceType) return 'SUPA Takeover URL';
     if (_isPageUrlSourceType) return 'Events page URL';
     return 'ICS URL';
   }
@@ -612,6 +619,10 @@ class _EventSyncSourceEditDialogState extends State<EventSyncSourceEditDialog> {
     if (_isParkourScoreSourceType) {
       return 'https://parkourscore.com/ or '
           'https://parkourscore.com/api/v1/events';
+    }
+    if (_isSupaTakeoverSourceType) {
+      return 'https://supatakeover.co.uk/ or '
+          'https://supatakeover.co.uk/api/public/takeovers';
     }
     return 'Google Calendar public .ics URL';
   }
@@ -649,6 +660,10 @@ class _EventSyncSourceEditDialogState extends State<EventSyncSourceEditDialog> {
       return 'Each event uses its own time zone. Only used when an event '
           'has none.';
     }
+    if (_isSupaTakeoverSourceType) {
+      return 'Each takeover uses the time zone at its location. Only used '
+          'when a takeover has no coordinates or the lookup fails.';
+    }
     return 'Used for all-day and floating timed events when the ICS feed has '
         'no event or calendar timezone. Re-sync after changing this.';
   }
@@ -664,6 +679,9 @@ class _EventSyncSourceEditDialogState extends State<EventSyncSourceEditDialog> {
     }
     if (_isParkourScoreSourceType) {
       return 'https://parkourscore.com/';
+    }
+    if (_isSupaTakeoverSourceType) {
+      return 'https://supatakeover.co.uk/';
     }
     if (_isSquarespaceSourceType) {
       final params = Map<String, String>.from(uri.queryParameters)
@@ -757,6 +775,10 @@ class _EventSyncSourceEditDialogState extends State<EventSyncSourceEditDialog> {
                       value: EventSyncSource.sourceTypeParkourScore,
                       child: Text('ParkourScore'),
                     ),
+                    DropdownMenuItem(
+                      value: EventSyncSource.sourceTypeSupaTakeover,
+                      child: Text('SUPA Takeover'),
+                    ),
                   ],
                   onChanged: (value) {
                     if (value == null) return;
@@ -773,6 +795,10 @@ class _EventSyncSourceEditDialogState extends State<EventSyncSourceEditDialog> {
                         _icsUrlCtrl.text.trim().isEmpty) {
                       _icsUrlCtrl.text = 'https://parkourscore.com/';
                     }
+                    if (value == EventSyncSource.sourceTypeSupaTakeover &&
+                        _icsUrlCtrl.text.trim().isEmpty) {
+                      _icsUrlCtrl.text = 'https://supatakeover.co.uk/';
+                    }
                     if ((value ==
                                 EventSyncSource.sourceTypeSquarespaceCalendar ||
                             value ==
@@ -784,7 +810,8 @@ class _EventSyncSourceEditDialogState extends State<EventSyncSourceEditDialog> {
                                 EventSyncSource
                                     .sourceTypeEventbriteCollection ||
                             value == EventSyncSource.sourceTypeStreemParkour ||
-                            value == EventSyncSource.sourceTypeParkourScore) &&
+                            value == EventSyncSource.sourceTypeParkourScore ||
+                            value == EventSyncSource.sourceTypeSupaTakeover) &&
                         _publicUrlCtrl.text.trim().isEmpty &&
                         _icsUrlCtrl.text.trim().isNotEmpty) {
                       _publicUrlCtrl.text = _pagePublicUrlFromFeed(
