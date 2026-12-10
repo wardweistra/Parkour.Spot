@@ -1653,13 +1653,15 @@ const EVENT_SYNC_SOURCE_TYPE_EVENTBRITE_COLLECTION = "eventbriteCollection";
 const EVENT_SYNC_SOURCE_TYPE_STREEM_PARKOUR = "streemParkour";
 /** @type {"parkourScore"} */
 const EVENT_SYNC_SOURCE_TYPE_PARKOUR_SCORE = "parkourScore";
+/** @type {"supaTakeover"} */
+const EVENT_SYNC_SOURCE_TYPE_SUPA_TAKEOVER = "supaTakeover";
 
 /**
  * @param {*} value
  * @return {"ics"|"boomTechPublishedCalendar"|
  *   "wixEventsCalendar"|"squarespaceCalendar"|"jumpEventsNl"|
  *   "momenceHostSchedule"|"eventbriteCollection"|"streemParkour"|
- *   "parkourScore"}
+ *   "parkourScore"|"supaTakeover"}
  */
 function normalizeEventSyncSourceType(value) {
   if (
@@ -1688,6 +1690,9 @@ function normalizeEventSyncSourceType(value) {
   }
   if (value === EVENT_SYNC_SOURCE_TYPE_PARKOUR_SCORE) {
     return EVENT_SYNC_SOURCE_TYPE_PARKOUR_SCORE;
+  }
+  if (value === EVENT_SYNC_SOURCE_TYPE_SUPA_TAKEOVER) {
+    return EVENT_SYNC_SOURCE_TYPE_SUPA_TAKEOVER;
   }
   return EVENT_SYNC_SOURCE_TYPE_ICS;
 }
@@ -2869,6 +2874,7 @@ module.exports = {
   EVENT_SYNC_SOURCE_TYPE_EVENTBRITE_COLLECTION,
   EVENT_SYNC_SOURCE_TYPE_STREEM_PARKOUR,
   EVENT_SYNC_SOURCE_TYPE_PARKOUR_SCORE,
+  EVENT_SYNC_SOURCE_TYPE_SUPA_TAKEOVER,
   normalizeExternalImageUrl,
   EVENT_TIME_ZONE_SOURCE_FEED,
   EVENT_TIME_ZONE_SOURCE_SOURCE_DEFAULT,

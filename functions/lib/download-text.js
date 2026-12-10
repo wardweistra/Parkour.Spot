@@ -76,6 +76,30 @@ function isRetryableStatus(statusCode) {
     statusCode === 503 || statusCode === 504;
 }
 
+// Credentials that must not follow a redirect to another origin.
+const CROSS_ORIGIN_STRIPPED_HEADERS = new Set(["authorization", "cookie"]);
+
+/**
+ * Headers for a redirect from [fromUrl] to [toUrl]. A different origin
+ * (scheme, host or port) loses its credentials, like browsers and fetch do,
+ * so an API key never leaks to whoever a feed redirects to.
+ * @param {Object<string, string>} headers
+ * @param {URL} fromUrl
+ * @param {URL} toUrl
+ * @return {Object<string, string>}
+ */
+function headersForRedirect(headers, fromUrl, toUrl) {
+  if (fromUrl.origin === toUrl.origin) return headers;
+  /** @type {Object<string, string>} */
+  const kept = {};
+  for (const [name, value] of Object.entries(headers)) {
+    if (!CROSS_ORIGIN_STRIPPED_HEADERS.has(name.toLowerCase())) {
+      kept[name] = value;
+    }
+  }
+  return kept;
+}
+
 /**
  * Downloads text content once and follows redirects.
  * @param {string} url
@@ -138,10 +162,10 @@ function downloadTextOnce(url, options = {}) {
         const redirectedUrl = new URL(
             response.headers.location,
             parsedUrl,
-        ).toString();
-        resolve(downloadTextOnce(redirectedUrl, {
+        );
+        resolve(downloadTextOnce(redirectedUrl.toString(), {
           redirectCount: redirectCount + 1,
-          headers: extraHeaders,
+          headers: headersForRedirect(extraHeaders, parsedUrl, redirectedUrl),
           timeoutMs,
           userAgent,
         }));
@@ -336,6 +360,7 @@ module.exports = {
   DEFAULT_MAX_ATTEMPTS,
   downloadTextOnce,
   downloadTextFromUrl,
+  headersForRedirect,
   resolveRetryDelayMs,
   isRetryableStatus,
   isConnectionFailure,
