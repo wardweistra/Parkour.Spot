@@ -3635,6 +3635,36 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String spotDetailLinkedCheckInsLine(int count) {
+    return '• Check-ins: $count';
+  }
+
+  @override
+  String spotDetailLinkedTrainingPlansLine(int count) {
+    return '• Geplante Sessions: $count';
+  }
+
+  @override
+  String spotDetailLinkedSpotListsLine(int count) {
+    return '• Spot-Listen: $count';
+  }
+
+  @override
+  String spotDetailLinkedEventsLine(int count) {
+    return '• Events: $count';
+  }
+
+  @override
+  String spotDetailLinkedVisitedLine(int count) {
+    return '• Als „War ich schon“ markiert: $count';
+  }
+
+  @override
+  String spotDetailLinkedWantToVisitLine(int count) {
+    return '• Als „Möchte ich besuchen“ markiert: $count';
+  }
+
+  @override
   String get spotDetailResolveLinksBeforeDelete =>
       'Bitte diese Verknüpfungen auflösen, bevor du den Spot löschst.';
 

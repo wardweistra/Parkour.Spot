@@ -5784,6 +5784,42 @@ abstract class AppLocalizations {
   /// **'• Duplicate spots: {count}'**
   String spotDetailLinkedDuplicatesLine(int count);
 
+  /// No description provided for @spotDetailLinkedCheckInsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'• Check-ins: {count}'**
+  String spotDetailLinkedCheckInsLine(int count);
+
+  /// No description provided for @spotDetailLinkedTrainingPlansLine.
+  ///
+  /// In en, this message translates to:
+  /// **'• Planned sessions: {count}'**
+  String spotDetailLinkedTrainingPlansLine(int count);
+
+  /// No description provided for @spotDetailLinkedSpotListsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'• Spot lists: {count}'**
+  String spotDetailLinkedSpotListsLine(int count);
+
+  /// No description provided for @spotDetailLinkedEventsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'• Events: {count}'**
+  String spotDetailLinkedEventsLine(int count);
+
+  /// Delete spot dialog: number of people who marked the spot Been here
+  ///
+  /// In en, this message translates to:
+  /// **'• Marked “Been here”: {count}'**
+  String spotDetailLinkedVisitedLine(int count);
+
+  /// Delete spot dialog: number of people who marked the spot Want to visit
+  ///
+  /// In en, this message translates to:
+  /// **'• Marked “Want to visit”: {count}'**
+  String spotDetailLinkedWantToVisitLine(int count);
+
   /// No description provided for @spotDetailResolveLinksBeforeDelete.
   ///
   /// In en, this message translates to:

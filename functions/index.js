@@ -35,6 +35,7 @@ const yauzl = require("yauzl");
 const https = require("https");
 const path = require("path");
 const {downloadTextFromUrl, looksLikeIcs} = require("./lib/download-text");
+const {countSpotDeleteBlockers} = require("./lib/spot-delete-check");
 const {
   assertRecentSignIn,
   deleteUserAccount,
@@ -11307,6 +11308,21 @@ exports.findOrphanedSpots = onCall(
           error: error.message,
         };
       }
+    },
+);
+
+// What blocks deleting a spot, for the admin "Delete spot" dialog (counts
+// only; see lib/spot-delete-check.js).
+exports.getSpotDeleteBlockers = onCall(
+    {region: "europe-west1"},
+    async (request) => {
+      await ensureAdmin(request);
+      const spotId = request.data && request.data.spotId;
+      if (typeof spotId !== "string" || !spotId.trim()) {
+        throw new HttpsError("invalid-argument", "spotId is required");
+      }
+      const counts = await countSpotDeleteBlockers(db, spotId);
+      return {success: true, counts};
     },
 );
 

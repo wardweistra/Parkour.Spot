@@ -3432,6 +3432,56 @@
       }
     }
   },
+  "spotDetailLinkedCheckInsLine": "\u2022 Check-ins: {count}",
+  "@spotDetailLinkedCheckInsLine": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "spotDetailLinkedTrainingPlansLine": "\u2022 Planned sessions: {count}",
+  "@spotDetailLinkedTrainingPlansLine": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "spotDetailLinkedSpotListsLine": "\u2022 Spot lists: {count}",
+  "@spotDetailLinkedSpotListsLine": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "spotDetailLinkedEventsLine": "\u2022 Events: {count}",
+  "@spotDetailLinkedEventsLine": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "spotDetailLinkedVisitedLine": "• Marked “Been here”: {count}",
+  "@spotDetailLinkedVisitedLine": {
+    "description": "Delete spot dialog: number of people who marked the spot Been here",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "spotDetailLinkedWantToVisitLine": "• Marked “Want to visit”: {count}",
+  "@spotDetailLinkedWantToVisitLine": {
+    "description": "Delete spot dialog: number of people who marked the spot Want to visit",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "spotDetailResolveLinksBeforeDelete": "Please resolve these links before deleting the spot.",
   "spotDetailDeleteCheckFailed": "Couldn't check what's linked to this spot, so it can't be deleted right now. Close this and try again.",
   "spotDetailDeleteReportsHeading": "Reports about this spot",

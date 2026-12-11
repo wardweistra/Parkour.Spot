@@ -6,6 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 
@@ -5231,18 +5232,9 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
   Future<SpotDeleteCheck> _loadSpotDeleteCheck(String spotId) async {
     final firestore = FirebaseFirestore.instance;
     try {
-      final counts = Future.wait([
-        firestore
-            .collection('ratings')
-            .where('spotId', isEqualTo: spotId)
-            .count()
-            .get(),
-        firestore
-            .collection('spots')
-            .where('duplicateOf', isEqualTo: spotId)
-            .count()
-            .get(),
-      ]);
+      final counts = FirebaseFunctions.instanceFor(region: 'europe-west1')
+          .httpsCallable('getSpotDeleteBlockers')
+          .call({'spotId': spotId});
       final reportSnaps = Future.wait([
         firestore
             .collection('spotReports')
@@ -5253,21 +5245,19 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
             .where('duplicateOfSpotId', isEqualTo: spotId)
             .get(),
       ]);
-      final countResults = await counts;
+      final countResult = await counts;
       final reportResults = await reportSnaps;
-      final ratingsCount = countResults[0].count;
-      final duplicateSpotsCount = countResults[1].count;
-      if (ratingsCount == null || duplicateSpotsCount == null) {
-        return const SpotDeleteCheck.failed();
-      }
-      return SpotDeleteCheck(
-        ratingsCount: ratingsCount,
-        duplicateSpotsCount: duplicateSpotsCount,
-        reports: sortSpotReportsForDeleteCheck([
-          for (final snap in reportResults)
-            for (final doc in snap.docs) SpotReport.fromSnapshot(doc),
-        ]),
-      );
+      final data = countResult.data;
+      final check = data is Map && data['success'] == true
+          ? SpotDeleteCheck.fromCounts(
+              data['counts'],
+              reports: sortSpotReportsForDeleteCheck([
+                for (final snap in reportResults)
+                  for (final doc in snap.docs) SpotReport.fromSnapshot(doc),
+              ]),
+            )
+          : null;
+      return check ?? const SpotDeleteCheck.failed();
     } catch (e) {
       debugPrint('Error checking linked data before delete: $e');
       return const SpotDeleteCheck.failed();
@@ -5361,6 +5351,56 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
                         child: Text(
                           l10n.spotDetailLinkedDuplicatesLine(
                             duplicateSpotsCount,
+                          ),
+                        ),
+                      ),
+                    if (check.checkInsCount > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Text(
+                          l10n.spotDetailLinkedCheckInsLine(
+                            check.checkInsCount,
+                          ),
+                        ),
+                      ),
+                    if (check.trainingPlansCount > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Text(
+                          l10n.spotDetailLinkedTrainingPlansLine(
+                            check.trainingPlansCount,
+                          ),
+                        ),
+                      ),
+                    if (check.spotListsCount > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Text(
+                          l10n.spotDetailLinkedSpotListsLine(
+                            check.spotListsCount,
+                          ),
+                        ),
+                      ),
+                    if (check.eventsCount > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Text(
+                          l10n.spotDetailLinkedEventsLine(check.eventsCount),
+                        ),
+                      ),
+                    if (check.visitedCount > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Text(
+                          l10n.spotDetailLinkedVisitedLine(check.visitedCount),
+                        ),
+                      ),
+                    if (check.wantToVisitCount > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Text(
+                          l10n.spotDetailLinkedWantToVisitLine(
+                            check.wantToVisitCount,
                           ),
                         ),
                       ),

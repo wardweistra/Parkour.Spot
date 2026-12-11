@@ -3582,6 +3582,36 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String spotDetailLinkedCheckInsLine(int count) {
+    return '• Check-ins: $count';
+  }
+
+  @override
+  String spotDetailLinkedTrainingPlansLine(int count) {
+    return '• Planned sessions: $count';
+  }
+
+  @override
+  String spotDetailLinkedSpotListsLine(int count) {
+    return '• Spot lists: $count';
+  }
+
+  @override
+  String spotDetailLinkedEventsLine(int count) {
+    return '• Events: $count';
+  }
+
+  @override
+  String spotDetailLinkedVisitedLine(int count) {
+    return '• Marked “Been here”: $count';
+  }
+
+  @override
+  String spotDetailLinkedWantToVisitLine(int count) {
+    return '• Marked “Want to visit”: $count';
+  }
+
+  @override
   String get spotDetailResolveLinksBeforeDelete =>
       'Please resolve these links before deleting the spot.';
 

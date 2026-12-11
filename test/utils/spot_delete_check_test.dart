@@ -79,4 +79,57 @@ void main() {
       'old-done',
     ]);
   });
+
+  group('fromCounts', () {
+    const allZero = {
+      'ratings': 0,
+      'duplicateSpots': 0,
+      'checkIns': 0,
+      'trainingPlans': 0,
+      'spotLists': 0,
+      'events': 0,
+      'visited': 0,
+      'wantToVisit': 0,
+    };
+
+    test('all zero allows deleting', () {
+      final check = SpotDeleteCheck.fromCounts(allZero, reports: const []);
+      expect(check, isNotNull);
+      expect(check!.canDelete, isTrue);
+    });
+
+    for (final key in allZero.keys) {
+      test('$key blocks deleting', () {
+        final check = SpotDeleteCheck.fromCounts({
+          ...allZero,
+          key: 2,
+        }, reports: const []);
+        expect(check!.hasBlockingLinks, isTrue);
+        expect(check.canDelete, isFalse);
+      });
+
+      test('a missing $key is no answer', () {
+        final counts = Map<String, Object?>.from(allZero)..remove(key);
+        expect(SpotDeleteCheck.fromCounts(counts, reports: const []), isNull);
+      });
+    }
+
+    test('a malformed answer is no answer', () {
+      expect(SpotDeleteCheck.fromCounts(null, reports: const []), isNull);
+      expect(
+        SpotDeleteCheck.fromCounts({
+          ...allZero,
+          'checkIns': '3',
+        }, reports: const []),
+        isNull,
+      );
+      expect(
+        SpotDeleteCheck.fromCounts({
+          ...allZero,
+          'spotLists': -1,
+        }, reports: const []),
+        isNull,
+      );
+    });
+  });
 }
