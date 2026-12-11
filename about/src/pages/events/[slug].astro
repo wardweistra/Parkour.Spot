@@ -177,10 +177,9 @@ if (!isCountry) {
     : (countryHub?.events ?? []);
   relatedPlace =
     cityHub?.city || (countryCode ? countryName(countryCode) : "");
+  const {slug: eventSlug, eventId} = event;
   related = relatedSource
-    .filter(
-      (item) => item.slug !== event.slug && item.eventId !== event.eventId,
-    )
+    .filter((item) => item.slug !== eventSlug && item.eventId !== eventId)
     .slice(0, 5);
 
   aboutBody = event.description?.trim() || "";
