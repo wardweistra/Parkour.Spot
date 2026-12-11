@@ -3,8 +3,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/event_interest.dart';
 import '../models/parkour_event.dart';
 import '../models/rating.dart';
+import '../models/spot.dart';
 import '../models/spot_check_in.dart';
 import '../models/spot_training_plan.dart';
+import '../utils/spots_added_by_user.dart';
 
 /// How far back public check-ins stay in the community activity stream.
 ///
@@ -41,6 +43,33 @@ class AdminUserEventRsvp {
     final end = event?.endAt ?? startAt;
     if (end == null) return false;
     return !end.isBefore(now);
+  }
+}
+
+/// Events the user created, split by whether the event is still to come.
+class AdminUserEvents {
+  const AdminUserEvents({required this.upcoming, required this.past});
+
+  /// Events that have not ended, soonest first.
+  final List<ParkourEvent> upcoming;
+
+  /// Events that ended, most recent first.
+  final List<ParkourEvent> past;
+
+  int get length => upcoming.length + past.length;
+  bool get isEmpty => length == 0;
+
+  /// Splits [events] on their end (or start) and sorts each side for reading.
+  factory AdminUserEvents.partition(List<ParkourEvent> events, DateTime now) {
+    final upcoming = <ParkourEvent>[];
+    final past = <ParkourEvent>[];
+    for (final event in events) {
+      final end = event.endAt ?? event.startAt;
+      (end.isBefore(now) ? past : upcoming).add(event);
+    }
+    upcoming.sort((a, b) => a.startAt.compareTo(b.startAt));
+    past.sort((a, b) => b.startAt.compareTo(a.startAt));
+    return AdminUserEvents(upcoming: upcoming, past: past);
   }
 }
 
@@ -107,6 +136,36 @@ class AdminUserActivityService {
 
   /// Firestore `whereIn` accepts at most 30 values.
   static const int _whereInLimit = 30;
+
+  /// Spots the user added, newest first. Excludes Create native copies, as
+  /// the "Spots created" count and the profile's added-spots list do.
+  Future<List<Spot>> fetchCreatedSpots(String userId) async {
+    final snapshot = await _firestore
+        .collection('spots')
+        .where('createdBy', isEqualTo: userId)
+        .get();
+    return sortSpotsAddedByUser(
+      snapshot.docs
+          .map(Spot.fromFirestore)
+          .where((spot) => isSpotAddedByUser(spot, userId)),
+    );
+  }
+
+  /// Events the user added, excluding Create native copies made by staff.
+  Future<AdminUserEvents> fetchCreatedEvents(
+    String userId, {
+    DateTime? now,
+  }) async {
+    final snapshot = await _firestore
+        .collection('events')
+        .where('createdBy', isEqualTo: userId)
+        .get();
+    final events = snapshot.docs
+        .map(ParkourEvent.fromFirestore)
+        .where((event) => !event.createdFromCreateNative)
+        .toList();
+    return AdminUserEvents.partition(events, now ?? DateTime.now());
+  }
 
   /// All of the user's ratings, most recently rated first.
   Future<List<AdminUserRating>> fetchRatings(String userId) async {

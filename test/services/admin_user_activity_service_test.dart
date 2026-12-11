@@ -71,6 +71,26 @@ void main() {
     });
   });
 
+  test('AdminUserEvents.partition keeps running events upcoming', () {
+    final now = DateTime.utc(2026, 12, 11, 12);
+    ParkourEvent event(String id, DateTime start, [DateTime? end]) =>
+        ParkourEvent(id: id, title: id, startAt: start, endAt: end);
+
+    final events = AdminUserEvents.partition([
+      event('old', DateTime.utc(2025, 5, 1)),
+      event('next-year', DateTime.utc(2027, 3, 1)),
+      event(
+        'running',
+        DateTime.utc(2026, 12, 11, 9),
+        DateTime.utc(2026, 12, 11, 18),
+      ),
+      event('last-month', DateTime.utc(2026, 11, 2)),
+    ], now);
+
+    expect(events.upcoming.map((e) => e.id), ['running', 'next-year']);
+    expect(events.past.map((e) => e.id), ['last-month', 'old']);
+  });
+
   test('admin user page queries have composite indexes', () {
     final json =
         jsonDecode(File('firestore.indexes.json').readAsStringSync())

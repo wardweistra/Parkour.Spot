@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/event_interest.dart';
+import '../../models/parkour_event.dart';
+import '../../models/spot.dart';
 import '../../models/spot_check_in.dart';
 import '../../models/spot_training_plan.dart';
 import '../../models/user.dart' as app_user;
@@ -46,8 +48,10 @@ class _AdminUserDetailScreenState extends State<AdminUserDetailScreen> {
   late final AdminUserActivityService _activity =
       widget.activityService ?? AdminUserActivityService();
 
+  _SectionLoad<List<Spot>> _createdSpots = const _SectionLoad.loading();
   _SectionLoad<List<AdminUserRating>> _ratings = const _SectionLoad.loading();
   _SectionLoad<AdminUserSessions> _sessions = const _SectionLoad.loading();
+  _SectionLoad<AdminUserEvents> _createdEvents = const _SectionLoad.loading();
   _SectionLoad<AdminUserRsvps> _rsvps = const _SectionLoad.loading();
 
   @override
@@ -59,10 +63,24 @@ class _AdminUserDetailScreenState extends State<AdminUserDetailScreen> {
       service.loadUser(widget.userId);
       service.loadUserStats(widget.userId);
     });
+    _loadCreatedSpots();
     _loadRatings();
     _loadSessions();
+    _loadCreatedEvents();
     _loadRsvps();
   }
+
+  Future<void> _loadCreatedSpots() => _load(
+    _activity.fetchCreatedSpots(widget.userId),
+    (load) => _createdSpots = load,
+    'created spots',
+  );
+
+  Future<void> _loadCreatedEvents() => _load(
+    _activity.fetchCreatedEvents(widget.userId),
+    (load) => _createdEvents = load,
+    'created events',
+  );
 
   Future<void> _loadRatings() => _load(
     _activity.fetchRatings(widget.userId),
@@ -105,8 +123,10 @@ class _AdminUserDetailScreenState extends State<AdminUserDetailScreen> {
     await Future.wait([
       service.loadUser(widget.userId, forceRefresh: true),
       service.loadUserStats(widget.userId, forceRefresh: true),
+      _loadCreatedSpots(),
       _loadRatings(),
       _loadSessions(),
+      _loadCreatedEvents(),
       _loadRsvps(),
     ]);
   }
@@ -161,13 +181,27 @@ class _AdminUserDetailScreenState extends State<AdminUserDetailScreen> {
         }
 
         final account = _AccountColumn(user: user, service: service);
-        final activity = _ActivityColumn(
-          ratings: _ratings,
-          sessions: _sessions,
-          rsvps: _rsvps,
-          onRetryRatings: _loadRatings,
-          onRetrySessions: _loadSessions,
-          onRetryRsvps: _loadRsvps,
+        final activity = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _SpotsGroup(
+              userId: user.id,
+              service: service,
+              created: _createdSpots,
+              ratings: _ratings,
+              sessions: _sessions,
+              onRetryCreated: _loadCreatedSpots,
+              onRetryRatings: _loadRatings,
+              onRetrySessions: _loadSessions,
+            ),
+            const SizedBox(height: 48),
+            _EventsGroup(
+              created: _createdEvents,
+              rsvps: _rsvps,
+              onRetryCreated: _loadCreatedEvents,
+              onRetryRsvps: _loadRsvps,
+            ),
+          ],
         );
 
         return PageScaffold(
@@ -178,30 +212,45 @@ class _AdminUserDetailScreenState extends State<AdminUserDetailScreen> {
           padding: EdgeInsets.zero,
           body: LayoutBuilder(
             builder: (context, constraints) {
-              final wide = constraints.maxWidth >= 900;
-              return RefreshIndicator(
-                onRefresh: _refreshAll,
-                child: SingleChildScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-                  child: wide
-                      ? Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SizedBox(width: 380, child: account),
-                            const SizedBox(width: 32),
-                            Expanded(child: activity),
-                          ],
-                        )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            account,
-                            const SizedBox(height: 32),
-                            activity,
-                          ],
-                        ),
-                ),
+              Widget scrolling(Widget child, EdgeInsets padding) {
+                return RefreshIndicator(
+                  onRefresh: _refreshAll,
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: padding,
+                    child: child,
+                  ),
+                );
+              }
+
+              if (constraints.maxWidth < 900) {
+                return scrolling(
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [account, const SizedBox(height: 40), activity],
+                  ),
+                  const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                );
+              }
+              // Wide: the account rail stays in view while activity scrolls.
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SizedBox(
+                    width: 396,
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(16, 16, 0, 32),
+                      child: account,
+                    ),
+                  ),
+                  const SizedBox(width: 32),
+                  Expanded(
+                    child: scrolling(
+                      activity,
+                      const EdgeInsets.fromLTRB(0, 16, 16, 32),
+                    ),
+                  ),
+                ],
               );
             },
           ),
@@ -217,7 +266,7 @@ String _displayName(app_user.User user) {
 }
 
 // ---------------------------------------------------------------------------
-// Account column: identity, counts, permissions, feature access.
+// Account column: identity, permissions, feature access.
 // ---------------------------------------------------------------------------
 
 class _AccountColumn extends StatelessWidget {
@@ -232,9 +281,6 @@ class _AccountColumn extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _IdentityHeader(user: user),
-        const SizedBox(height: 28),
-        const _SectionHeading(title: 'Activity'),
-        _StatsRow(userId: user.id, service: service),
         const SizedBox(height: 28),
         const _SectionHeading(title: 'Permissions'),
         _ModeratorSwitch(user: user, service: service),
@@ -307,8 +353,9 @@ class _IdentityHeader extends StatelessWidget {
               const SizedBox(height: 4),
               TextButton.icon(
                 style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  minimumSize: const Size(0, 40),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 onPressed: () => context.push(profilePath),
                 icon: const Icon(Icons.person_outline, size: 18),
@@ -345,105 +392,6 @@ class _RoleChip extends StatelessWidget {
         label,
         style: Theme.of(context).textTheme.labelMedium
             ?.copyWith(color: foreground),
-      ),
-    );
-  }
-}
-
-class _StatsRow extends StatelessWidget {
-  const _StatsRow({required this.userId, required this.service});
-
-  final String userId;
-  final UserManagementService service;
-
-  @override
-  Widget build(BuildContext context) {
-    final stats = service.getStats(userId);
-    if (service.isLoadingStats(userId) && stats == null) {
-      return const _LoadingRow();
-    }
-    if (service.statsError(userId) != null && stats == null) {
-      return _InlineError(
-        message: service.statsError(userId)!,
-        onRetry: () => service.loadUserStats(userId, forceRefresh: true),
-      );
-    }
-    if (stats == null) {
-      return _InlineError(
-        message: 'No statistics available.',
-        retryLabel: 'Load stats',
-        onRetry: () => service.loadUserStats(userId, forceRefresh: true),
-      );
-    }
-    return Row(
-      children: [
-        Expanded(
-          child: _StatTile(
-            label: 'Spots created',
-            value: stats.spotsCreated,
-            icon: Icons.place_outlined,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _StatTile(
-            label: 'Spot reports',
-            value: stats.spotReports,
-            icon: Icons.flag_outlined,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _StatTile(
-            label: 'Ratings',
-            value: stats.ratings,
-            icon: Icons.star_outline,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _StatTile extends StatelessWidget {
-  const _StatTile({
-    required this.label,
-    required this.value,
-    required this.icon,
-  });
-
-  final String label;
-  final int value;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        color: scheme.surfaceContainerHigh,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 20, color: scheme.onSurfaceVariant),
-          const SizedBox(height: 8),
-          Text(
-            '$value',
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-          Text(
-            label,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -739,25 +687,30 @@ class _FeatureAccessSectionState extends State<_FeatureAccessSection> {
 }
 
 // ---------------------------------------------------------------------------
-// Activity column: ratings, public sessions, event RSVPs.
+// Activity: everything about spots, then everything about events.
 // ---------------------------------------------------------------------------
 
-class _ActivityColumn extends StatelessWidget {
-  const _ActivityColumn({
+/// Created spots, ratings, and public check-ins / training plans.
+class _SpotsGroup extends StatelessWidget {
+  const _SpotsGroup({
+    required this.userId,
+    required this.service,
+    required this.created,
     required this.ratings,
     required this.sessions,
-    required this.rsvps,
+    required this.onRetryCreated,
     required this.onRetryRatings,
     required this.onRetrySessions,
-    required this.onRetryRsvps,
   });
 
+  final String userId;
+  final UserManagementService service;
+  final _SectionLoad<List<Spot>> created;
   final _SectionLoad<List<AdminUserRating>> ratings;
   final _SectionLoad<AdminUserSessions> sessions;
-  final _SectionLoad<AdminUserRsvps> rsvps;
+  final VoidCallback onRetryCreated;
   final VoidCallback onRetryRatings;
   final VoidCallback onRetrySessions;
-  final VoidCallback onRetryRsvps;
 
   @override
   Widget build(BuildContext context) {
@@ -765,6 +718,24 @@ class _ActivityColumn extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _GroupHeader(
+          icon: Icons.place_outlined,
+          title: 'Spots',
+          summary: _SpotReportsSummary(userId: userId, service: service),
+        ),
+        _SectionHeading(title: 'Created', count: created.data?.length),
+        _sectionBody(
+          load: created,
+          errorMessage: 'Unable to load created spots',
+          onRetry: onRetryCreated,
+          isEmpty: (data) => data.isEmpty,
+          emptyMessage: 'No spots created.',
+          build: (data) => _ExpandableListCard(
+            itemCount: data.length,
+            itemBuilder: (context, i) => _CreatedSpotRow(spot: data[i]),
+          ),
+        ),
+        const _SectionGap(),
         _SectionHeading(title: 'Ratings', count: ratings.data?.length),
         _sectionBody(
           load: ratings,
@@ -777,7 +748,7 @@ class _ActivityColumn extends StatelessWidget {
             itemBuilder: (context, i) => _RatingRow(entry: data[i]),
           ),
         ),
-        const SizedBox(height: 32),
+        const _SectionGap(),
         _SectionHeading(
           title: 'Check-ins and training plans',
           count: sessionData == null
@@ -795,80 +766,219 @@ class _ActivityColumn extends StatelessWidget {
           onRetry: onRetrySessions,
           isEmpty: (data) => data.isEmpty,
           emptyMessage: 'No public check-ins or plans right now.',
-          build: (data) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (data.upcomingPlans.isNotEmpty) ...[
-                _GroupLabel('Upcoming plans', data.upcomingPlans.length),
-                _ExpandableListCard(
-                  itemCount: data.upcomingPlans.length,
-                  itemBuilder: (context, i) =>
-                      _PlanRow(plan: data.upcomingPlans[i]),
-                ),
-              ],
-              if (data.upcomingPlans.isNotEmpty &&
-                  data.recentCheckIns.isNotEmpty)
-                const SizedBox(height: 16),
-              if (data.recentCheckIns.isNotEmpty) ...[
-                _GroupLabel('Recent check-ins', data.recentCheckIns.length),
-                _ExpandableListCard(
-                  itemCount: data.recentCheckIns.length,
-                  itemBuilder: (context, i) =>
-                      _CheckInRow(checkIn: data.recentCheckIns[i]),
-                ),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: 32),
-        _SectionHeading(title: 'Event RSVPs', count: rsvps.data?.length),
-        _sectionBody(
-          load: rsvps,
-          errorMessage: 'Unable to load event RSVPs',
-          onRetry: onRetryRsvps,
-          isEmpty: (data) => data.isEmpty,
-          emptyMessage: 'No Going or Interested RSVPs.',
-          build: (data) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (data.upcoming.isNotEmpty) ...[
-                _GroupLabel('Upcoming', data.upcoming.length),
-                _ExpandableListCard(
-                  itemCount: data.upcoming.length,
-                  itemBuilder: (context, i) => _RsvpRow(rsvp: data.upcoming[i]),
-                ),
-              ],
-              if (data.upcoming.isNotEmpty && data.past.isNotEmpty)
-                const SizedBox(height: 16),
-              if (data.past.isNotEmpty) ...[
-                _GroupLabel('Past', data.past.length),
-                _ExpandableListCard(
-                  itemCount: data.past.length,
-                  itemBuilder: (context, i) => _RsvpRow(rsvp: data.past[i]),
-                ),
-              ],
+          build: (data) => _SplitLists(
+            firstLabel: 'Upcoming plans',
+            first: [for (final p in data.upcomingPlans) _PlanRow(plan: p)],
+            secondLabel: 'Recent check-ins',
+            second: [
+              for (final c in data.recentCheckIns) _CheckInRow(checkIn: c),
             ],
           ),
         ),
       ],
     );
   }
+}
 
-  Widget _sectionBody<T>({
-    required _SectionLoad<T> load,
-    required String errorMessage,
-    required VoidCallback onRetry,
-    required bool Function(T data) isEmpty,
-    required String emptyMessage,
-    required Widget Function(T data) build,
-  }) {
-    if (load.loading) return const _LoadingRow();
-    if (load.failed) {
-      return _InlineError(message: errorMessage, onRetry: onRetry);
+/// Created events and Going / Interested RSVPs.
+class _EventsGroup extends StatelessWidget {
+  const _EventsGroup({
+    required this.created,
+    required this.rsvps,
+    required this.onRetryCreated,
+    required this.onRetryRsvps,
+  });
+
+  final _SectionLoad<AdminUserEvents> created;
+  final _SectionLoad<AdminUserRsvps> rsvps;
+  final VoidCallback onRetryCreated;
+  final VoidCallback onRetryRsvps;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _GroupHeader(icon: Icons.event_outlined, title: 'Events'),
+        _SectionHeading(title: 'Created', count: created.data?.length),
+        _sectionBody(
+          load: created,
+          errorMessage: 'Unable to load created events',
+          onRetry: onRetryCreated,
+          isEmpty: (data) => data.isEmpty,
+          emptyMessage: 'No events created.',
+          build: (data) => _SplitLists(
+            firstLabel: 'Upcoming',
+            first: [for (final e in data.upcoming) _CreatedEventRow(event: e)],
+            secondLabel: 'Past',
+            second: [for (final e in data.past) _CreatedEventRow(event: e)],
+          ),
+        ),
+        const _SectionGap(),
+        _SectionHeading(title: 'RSVPs', count: rsvps.data?.length),
+        _sectionBody(
+          load: rsvps,
+          errorMessage: 'Unable to load event RSVPs',
+          onRetry: onRetryRsvps,
+          isEmpty: (data) => data.isEmpty,
+          emptyMessage: 'No Going or Interested RSVPs.',
+          build: (data) => _SplitLists(
+            firstLabel: 'Upcoming',
+            first: [for (final r in data.upcoming) _RsvpRow(rsvp: r)],
+            secondLabel: 'Past',
+            second: [for (final r in data.past) _RsvpRow(rsvp: r)],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+Widget _sectionBody<T>({
+  required _SectionLoad<T> load,
+  required String errorMessage,
+  required VoidCallback onRetry,
+  required bool Function(T data) isEmpty,
+  required String emptyMessage,
+  required Widget Function(T data) build,
+}) {
+  if (load.loading) return const _LoadingRow();
+  if (load.failed) {
+    return _InlineError(message: errorMessage, onRetry: onRetry);
+  }
+  final data = load.data as T;
+  if (isEmpty(data)) return _EmptyLine(emptyMessage);
+  return build(data);
+}
+
+/// "3 spot reports submitted": the one spot count without a list here.
+class _SpotReportsSummary extends StatelessWidget {
+  const _SpotReportsSummary({required this.userId, required this.service});
+
+  final String userId;
+  final UserManagementService service;
+
+  @override
+  Widget build(BuildContext context) {
+    final stats = service.getStats(userId);
+    if (stats == null) {
+      if (service.statsError(userId) == null) return const SizedBox.shrink();
+      return _InlineError(
+        message: 'Unable to count spot reports',
+        onRetry: () => service.loadUserStats(userId, forceRefresh: true),
+      );
     }
-    final data = load.data as T;
-    if (isEmpty(data)) return _EmptyLine(emptyMessage);
-    return build(data);
+    final n = stats.spotReports;
+    final theme = Theme.of(context);
+    return Text(
+      n == 1 ? '1 spot report submitted' : '$n spot reports submitted',
+      style: theme.textTheme.bodyMedium?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+      ),
+    );
+  }
+}
+
+/// Two labelled cards (e.g. Upcoming / Past); a side with no rows is left out.
+class _SplitLists extends StatelessWidget {
+  const _SplitLists({
+    required this.firstLabel,
+    required this.first,
+    required this.secondLabel,
+    required this.second,
+  });
+
+  final String firstLabel;
+  final List<Widget> first;
+  final String secondLabel;
+  final List<Widget> second;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (first.isNotEmpty) ...[
+          _GroupLabel(firstLabel, first.length),
+          _ExpandableListCard(
+            itemCount: first.length,
+            itemBuilder: (context, i) => first[i],
+          ),
+        ],
+        if (first.isNotEmpty && second.isNotEmpty) const SizedBox(height: 16),
+        if (second.isNotEmpty) ...[
+          _GroupLabel(secondLabel, second.length),
+          _ExpandableListCard(
+            itemCount: second.length,
+            itemBuilder: (context, i) => second[i],
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _CreatedSpotRow extends StatelessWidget {
+  const _CreatedSpotRow({required this.spot});
+
+  final Spot spot;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final place = _joinPlace(spot.city, spot.countryCode);
+    final details = [
+      if (spot.createdAt != null) 'Added ${_formatDate(spot.createdAt!)}',
+      if (place.isNotEmpty) place,
+    ].join(' · ');
+    final name = spot.name.trim();
+    return _LinkRow(
+      title: name.isEmpty ? 'Unnamed spot' : name,
+      titleMuted: name.isEmpty,
+      onTap: () => context.push('/spot/${spot.id}'),
+      badges: [
+        if (spot.hidden) const _Badge(label: 'Hidden'),
+        if (spot.duplicateOf != null) const _Badge(label: 'Duplicate'),
+      ],
+      subtitle: details.isEmpty
+          ? null
+          : Text(
+              details,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+    );
+  }
+}
+
+class _CreatedEventRow extends StatelessWidget {
+  const _CreatedEventRow({required this.event});
+
+  final ParkourEvent event;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final place = _joinPlace(event.effectiveCity, event.effectiveCountryCode);
+    final details = [
+      _formatDate(event.startAt),
+      if (place.isNotEmpty) place,
+    ].join(' · ');
+    return _LinkRow(
+      title: event.title,
+      onTap: () => context.push('/event/${event.id}'),
+      badges: [
+        if (event.needsModeratorReview) const _Badge(label: 'In review'),
+        if (event.duplicateOf != null) const _Badge(label: 'Duplicate'),
+      ],
+      subtitle: Text(
+        details,
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
   }
 }
 
@@ -948,7 +1058,7 @@ class _PlanRow extends StatelessWidget {
         when: _formatRange(plan.plannedStartAt, plan.plannedEndAt),
         comment: plan.comment,
       ),
-      badge: plan.contains(now) ? 'Now' : null,
+      badges: [if (plan.contains(now)) const _Badge(label: 'Now', live: true)],
     );
   }
 }
@@ -970,7 +1080,10 @@ class _CheckInRow extends StatelessWidget {
         when: _formatRange(checkIn.checkedInAt, checkIn.expectedEndAt),
         comment: checkIn.comment,
       ),
-      badge: checkIn.isActiveAt(now) ? 'Here now' : null,
+      badges: [
+        if (checkIn.isActiveAt(now))
+          const _Badge(label: 'Here now', live: true),
+      ],
     );
   }
 }
@@ -1018,10 +1131,7 @@ class _RsvpRow extends StatelessWidget {
     final scheme = theme.colorScheme;
     final event = rsvp.event;
     final start = rsvp.startAt;
-    final place = [
-      event?.effectiveCity,
-      event?.effectiveCountryCode,
-    ].whereType<String>().where((s) => s.trim().isNotEmpty).join(', ');
+    final place = _joinPlace(event?.effectiveCity, event?.effectiveCountryCode);
     final details = [
       if (start != null) _formatDate(start),
       if (place.isNotEmpty) place,
@@ -1081,7 +1191,7 @@ class _LinkRow extends StatelessWidget {
     this.subtitle,
     this.icon,
     this.titleMuted = false,
-    this.badge,
+    this.badges = const [],
     this.status,
   });
 
@@ -1091,8 +1201,8 @@ class _LinkRow extends StatelessWidget {
   final IconData? icon;
   final bool titleMuted;
 
-  /// Short live-state label, e.g. "Here now".
-  final String? badge;
+  /// Short state labels after the title, e.g. "Here now" or "Hidden".
+  final List<_Badge> badges;
 
   /// Trailing status shown before the chevron, e.g. Going / Interested.
   final Widget? status;
@@ -1131,7 +1241,7 @@ class _LinkRow extends StatelessWidget {
                           fontStyle: titleMuted ? FontStyle.italic : null,
                         ),
                       ),
-                      if (badge != null) _LiveBadge(label: badge!),
+                      ...badges,
                     ],
                   ),
                   if (subtitle != null) ...[
@@ -1154,10 +1264,13 @@ class _LinkRow extends StatelessWidget {
   }
 }
 
-class _LiveBadge extends StatelessWidget {
-  const _LiveBadge({required this.label});
+/// Small state label. [live] tints it for something happening now; the
+/// default is neutral, for moderation states like Hidden or In review.
+class _Badge extends StatelessWidget {
+  const _Badge({required this.label, this.live = false});
 
   final String label;
+  final bool live;
 
   @override
   Widget build(BuildContext context) {
@@ -1165,13 +1278,14 @@ class _LiveBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: scheme.primaryContainer,
+        color: live ? scheme.primaryContainer : scheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(8),
       ),
       child: Text(
         label,
-        style: Theme.of(context).textTheme.labelSmall
-            ?.copyWith(color: scheme.onPrimaryContainer),
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: live ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
+        ),
       ),
     );
   }
@@ -1242,6 +1356,51 @@ class _ListCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Top-level heading for the Spots and Events groups.
+class _GroupHeader extends StatelessWidget {
+  const _GroupHeader({required this.icon, required this.title, this.summary});
+
+  final IconData icon;
+  final String title;
+  final Widget? summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 24, color: scheme.primary),
+              const SizedBox(width: 10),
+              Text(
+                title,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+          if (summary != null) ...[const SizedBox(height: 4), summary!],
+          const SizedBox(height: 12),
+          const Divider(height: 1),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionGap extends StatelessWidget {
+  const _SectionGap();
+
+  @override
+  Widget build(BuildContext context) => const SizedBox(height: 28);
 }
 
 class _SectionHeading extends StatelessWidget {
@@ -1351,15 +1510,10 @@ class _EmptyLine extends StatelessWidget {
 }
 
 class _InlineError extends StatelessWidget {
-  const _InlineError({
-    required this.message,
-    required this.onRetry,
-    this.retryLabel = 'Retry',
-  });
+  const _InlineError({required this.message, required this.onRetry});
 
   final String message;
   final VoidCallback onRetry;
-  final String retryLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -1377,7 +1531,7 @@ class _InlineError extends StatelessWidget {
         TextButton.icon(
           onPressed: onRetry,
           icon: const Icon(Icons.refresh, size: 18),
-          label: Text(retryLabel),
+          label: const Text('Retry'),
         ),
       ],
     );
@@ -1388,6 +1542,12 @@ String _spotTitle(String? name) =>
     _isBlank(name) ? 'Spot unavailable' : name!.trim();
 
 bool _isBlank(String? value) => value == null || value.trim().isEmpty;
+
+String _joinPlace(String? city, String? countryCode) => [city, countryCode]
+    .whereType<String>()
+    .map((s) => s.trim())
+    .where((s) => s.isNotEmpty)
+    .join(', ');
 
 String _formatDate(DateTime date) => DateFormat.yMMMd().format(date.toLocal());
 
