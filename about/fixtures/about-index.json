@@ -6,6 +6,12 @@
       "cityCount": 1,
       "spotCount": 5,
       "eventCount": 2
+    },
+    {
+      "code": "us",
+      "cityCount": 1,
+      "spotCount": 1,
+      "eventCount": 0
     }
   ],
   "eventCount": 3,

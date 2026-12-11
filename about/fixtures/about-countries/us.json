@@ -1,0 +1,30 @@
+{
+  "countryCode": "us",
+  "generatedAt": "2026-10-02T00:00:00.000Z",
+  "spotCount": 1,
+  "cities": [
+    {
+      "city": "New York",
+      "citySlug": "new-york",
+      "spotCount": 1,
+      "eventCount": 0
+    }
+  ],
+  "spots": [
+    {
+      "id": "spot-brooklyn-bridge-park",
+      "name": "Brooklyn Bridge Park walls",
+      "averageRating": 4.3,
+      "ratingCount": 5,
+      "ranking": 12.1,
+      "imageUrl": null,
+      "city": "New York",
+      "citySlug": "new-york",
+      "countryCode": "us",
+      "latitude": 40.7003,
+      "longitude": -73.9967,
+      "address": "Brooklyn Bridge Park, Brooklyn, NY"
+    }
+  ],
+  "events": []
+}

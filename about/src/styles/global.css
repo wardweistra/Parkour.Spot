@@ -716,6 +716,10 @@ img {
   border-radius: var(--radius-md);
 }
 
+.events-empty__next {
+  margin-top: var(--space-lg);
+}
+
 .prose {
   max-width: var(--measure);
 }

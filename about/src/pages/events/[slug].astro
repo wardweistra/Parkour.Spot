@@ -15,6 +15,7 @@ import {
 } from "../../lib/citation";
 import {buildEventJsonLd, buildEventsListJsonLd} from "../../lib/schema";
 import {
+  listCountryCodes,
   listEventSlugs,
   loadCity,
   loadCountry,
@@ -41,10 +42,15 @@ export async function getStaticPaths() {
   const slugs = await listEventSlugs();
   const slugSet = new Set(slugs);
   const index = await loadEventsIndex();
+  // Every country with an area hub links here ("Full calendar"), so build the
+  // page even when the country has no upcoming events: it shows an empty state.
   const countries = [
     ...new Set(
-      (index.events ?? [])
-        .map((event) => event.countryCode?.trim().toLowerCase() ?? "")
+      [
+        ...(index.events ?? []).map((event) => event.countryCode ?? ""),
+        ...(await listCountryCodes()),
+      ]
+        .map((code) => code.trim().toLowerCase())
         .filter((code) => /^[a-z]{2}$/.test(code) && !slugSet.has(code)),
     ),
   ];
@@ -69,6 +75,9 @@ let countryTitle = "";
 let countryDescription = "";
 let countryCanonical = "";
 let countryJsonLd: Record<string, unknown> | null = null;
+let countryIsEmpty = false;
+let countryInLabel = "";
+let countryHubHref: string | null = null;
 let eventsIndex: Awaited<ReturnType<typeof loadEventsIndex>> | null = null;
 
 if (isCountry) {
@@ -79,12 +88,19 @@ if (isCountry) {
     (event) => event.countryCode?.trim().toLowerCase() === countryCodeParam,
   );
   const inPhrase = countryInPhrase(countryCodeParam);
+  countryInLabel = inPhrase;
+  countryIsEmpty = countryEvents.length === 0;
+  countryHubHref = (await loadCountry(countryCodeParam))
+    ? aboutCountryPath(countryCodeParam)
+    : null;
   const phrase = upcomingEventsPhrase({
     ...stats,
     upcomingEventCount: countryEvents.length,
     eventCountryCount: undefined,
   });
-  countryDescription = phrase
+  countryDescription = countryIsEmpty
+    ? `No upcoming parkour events in ${inPhrase} on ${SITE_NAME} right now.`
+    : phrase
     ? `${phrase.charAt(0).toUpperCase()}${phrase.slice(1)} in ${inPhrase} on ${SITE_NAME}: jams, workshops, and gatherings from the parkour community.`
     : `Upcoming public parkour events in ${inPhrase} from the ${SITE_NAME} community.`;
   countryTitle = `Events in ${inPhrase}`;
@@ -173,7 +189,27 @@ if (!isCountry) {
 ---
 
 {
-  isCountry && eventsIndex ? (
+  isCountry && countryIsEmpty ? (
+    <BaseLayout
+      title={countryTitle}
+      description={countryDescription}
+      canonicalPath={countryCanonical}
+      noIndex
+    >
+      <h1 class="page-title">{countryTitle}</h1>
+      <p class="empty">No upcoming events in {countryInLabel}.</p>
+      <p class="page-lede events-empty__next">
+        Organizing a jam, workshop, or meetup?{" "}
+        <a href={appPath("/events/add")}>Add your event</a>, and a moderator
+        will check it before it goes live. Until then,{" "}
+        <a href={aboutEventsPath()}>browse events worldwide</a>{countryHubHref ? (
+          <>
+            {" "}or <a href={countryHubHref}>find spots in {countryInLabel}</a>.
+          </>
+        ) : "."}
+      </p>
+    </BaseLayout>
+  ) : isCountry && eventsIndex ? (
     <BaseLayout
       title={countryTitle}
       description={countryDescription}
