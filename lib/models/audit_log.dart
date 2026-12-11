@@ -41,6 +41,7 @@ enum AuditLogAction {
   ratingDelete,
   checkInDelete,
   trainingPlanDelete,
+  eventInterestDelete,
 }
 
 class AuditLog {

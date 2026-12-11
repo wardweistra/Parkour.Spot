@@ -86,6 +86,10 @@ void main() {
         AuditLogCategory.moderatorActions,
       );
       expect(
+        auditLogCategoryForAction(AuditLogAction.eventInterestDelete),
+        AuditLogCategory.moderatorActions,
+      );
+      expect(
         auditLogCategoryForAction(AuditLogAction.userModeratorChanged),
         AuditLogCategory.moderatorActions,
       );
@@ -310,6 +314,35 @@ void main() {
 
     test('copes with missing metadata', () {
       expect(communityPresenceDeleteAuditDetails(null), 'By: unknown name');
+    });
+  });
+
+  group('eventInterestDeleteAuditDetails', () {
+    test('names the person and their RSVP', () {
+      expect(
+        eventInterestDeleteAuditDetails({
+          'owner': {'userId': 'u1', 'userName': 'Ann'},
+          'status': 'going',
+          'eventInterestEventIds': ['e1'],
+        }),
+        'By: Ann (u1)\nRSVP: Going',
+      );
+    });
+
+    test('lists listings when removed from duplicates too', () {
+      expect(
+        eventInterestDeleteAuditDetails({
+          'owner': {'userId': 'u1', 'userName': null},
+          'status': 'interested',
+          'eventInterestEventIds': ['e1', 'e2'],
+        }),
+        'By: unknown name (u1)\nRSVP: Interested\n'
+        'Removed from listings: e1, e2',
+      );
+    });
+
+    test('copes with missing metadata', () {
+      expect(eventInterestDeleteAuditDetails(null), 'By: unknown name');
     });
   });
 }

@@ -284,8 +284,8 @@ async function deleteUserAccount(deps, uid) {
       (d) => (d.metadata && d.metadata.rater &&
         d.metadata.rater.userName != null ?
         {"metadata.rater.userName": null} : null));
-  // Check-ins and training plans an admin deleted: the person is
-  // `metadata.owner`, and the entry keeps their comment.
+  // Check-ins, training plans and RSVPs an admin deleted: the person is
+  // `metadata.owner`, and check-in and plan entries keep their comment.
   summary.auditLogOwner = await updateWhere(db, "auditLog",
       "metadata.owner.userId", uid,
       (d) => {

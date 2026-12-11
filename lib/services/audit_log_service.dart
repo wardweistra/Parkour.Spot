@@ -465,6 +465,43 @@ class AuditLogService {
     }
   }
 
+  /// Log when an admin removes someone's Going / Interested RSVP.
+  ///
+  /// [eventId] is the event whose roster showed them (the native listing).
+  /// The person goes in `metadata.owner`, as for [logCheckInDelete], so
+  /// account deletion clears their name. [eventInterestEventIds] are the
+  /// listings their RSVP was removed from.
+  Future<void> logEventInterestDelete({
+    required String eventId,
+    required String? userId,
+    required String? userName,
+    required String ownerUserId,
+    required String? ownerUserName,
+    required String status,
+    required List<String> eventInterestEventIds,
+  }) async {
+    try {
+      await _firestore.collection('auditLog').add({
+        'action': AuditLogAction.eventInterestDelete.name,
+        'eventId': eventId,
+        'userId': userId,
+        'userName': userName,
+        'timestamp': FieldValue.serverTimestamp(),
+        'metadata': {
+          'owner': {
+            'userId': ownerUserId,
+            'userName': knownPersonName(ownerUserName),
+          },
+          'status': status,
+          'eventInterestEventIds': eventInterestEventIds,
+        },
+      });
+    } catch (e) {
+      debugPrint('Error logging event interest delete: $e');
+      // Don't throw - audit logging should not break the main operation
+    }
+  }
+
   static String? _nonEmpty(String? value) {
     final trimmed = value?.trim();
     return (trimmed == null || trimmed.isEmpty) ? null : trimmed;

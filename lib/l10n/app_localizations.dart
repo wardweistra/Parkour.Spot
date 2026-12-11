@@ -5602,6 +5602,36 @@ abstract class AppLocalizations {
   /// **'No public check-ins left to remove'**
   String get communityAdminRemoveRecentTrainerNothing;
 
+  /// Event Going / Interested dialog, admins only: tooltip of the button that removes someone's RSVP
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from the list'**
+  String get eventInterestAdminRemove;
+
+  /// Admin confirm dialog title: remove someone's Going / Interested RSVP from an event
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this person?'**
+  String get eventInterestAdminRemoveTitle;
+
+  /// Admin confirm dialog body: remove someone's RSVP. status is their RSVP label (Going, Interested or Attended)
+  ///
+  /// In en, this message translates to:
+  /// **'This removes {name} ({status}) from this event\'s list. This can\'t be undone.'**
+  String eventInterestAdminRemoveMessage(String name, String status);
+
+  /// Snackbar after an admin removed someone's RSVP
+  ///
+  /// In en, this message translates to:
+  /// **'Removed from the list'**
+  String get eventInterestAdminRemoved;
+
+  /// Snackbar when an admin could not remove someone's RSVP
+  ///
+  /// In en, this message translates to:
+  /// **'Could not remove them from the list'**
+  String get eventInterestAdminRemoveFailed;
+
   /// No description provided for @spotDetailRatingSubmitError.
   ///
   /// In en, this message translates to:

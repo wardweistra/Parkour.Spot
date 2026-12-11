@@ -4,15 +4,28 @@ import 'package:flutter/foundation.dart';
 import '../models/event_interest.dart';
 import '../models/parkour_event.dart';
 import '../utils/event_interest_utils.dart';
+import 'audit_log_service.dart';
 import 'auth_service.dart';
 
 /// Reads and writes event RSVPs (`users/{uid}/eventInterests/{eventId}`).
 class EventInterestService extends ChangeNotifier {
-  EventInterestService(this._authService, {FirebaseFirestore? firestore})
-    : _firestore = firestore ?? FirebaseFirestore.instance;
+  EventInterestService(
+    this._authService, {
+    FirebaseFirestore? firestore,
+    AuditLogService? auditLogService,
+  }) : _firestore = firestore ?? FirebaseFirestore.instance,
+       _auditLogServiceOverride = auditLogService;
 
   final AuthService _authService;
   final FirebaseFirestore _firestore;
+  final AuditLogService? _auditLogServiceOverride;
+  AuditLogService? _defaultAuditLogService;
+
+  /// Created on first use, so tests with a fake [FirebaseFirestore] don't need
+  /// the default instance.
+  AuditLogService get _auditLogService =>
+      _auditLogServiceOverride ??
+      (_defaultAuditLogService ??= AuditLogService());
 
   static const int _inQueryLimit = 30;
 
@@ -236,6 +249,61 @@ class EventInterestService extends ChangeNotifier {
       debugPrint('EventInterestService.setInterest: $e\n$st');
       _error = 'Could not update your interest';
       _isSaving = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  /// Admins: remove [person]'s RSVP from every listing in [clusterEventIds]
+  /// (see firestore.rules) and record it in the audit log under
+  /// [statsEventId], the event whose roster showed them. Totals and the
+  /// roster update through the RSVP trigger.
+  Future<bool> deleteInterestAsAdmin({
+    required EventInterestPerson person,
+    required String statsEventId,
+    required Iterable<String> clusterEventIds,
+  }) async {
+    final admin = _authService.userProfile;
+    final col = _interestsColFor(person.userId.trim());
+    final ids = {
+      statsEventId,
+      ...clusterEventIds,
+    }.map((id) => id.trim()).where((id) => id.isNotEmpty).toSet();
+    if (admin == null || !admin.isAdmin || col == null || ids.isEmpty) {
+      return false;
+    }
+    try {
+      _error = null;
+      final docs = await Future.wait(ids.map((id) => col.doc(id).get()));
+      final existing = docs.where((doc) => doc.exists).toList();
+      // Already gone (the roster lags the trigger): nothing to remove or log.
+      if (existing.isEmpty) return true;
+      final batch = _firestore.batch();
+      for (final doc in existing) {
+        batch.delete(doc.reference);
+      }
+      await batch.commit();
+      final status =
+          clusterEventInterestStatus(
+            existing.map(
+              (doc) => EventInterest.fromFirestore(doc, userId: person.userId),
+            ),
+          ) ??
+          person.status;
+      await _auditLogService.logEventInterestDelete(
+        eventId: statsEventId,
+        userId: admin.id,
+        userName: admin.displayName,
+        ownerUserId: person.userId,
+        ownerUserName: person.displayName,
+        status: status.wireValue,
+        eventInterestEventIds: existing.map((doc) => doc.id).toList(),
+      );
+      notifyListeners();
+      return true;
+    } catch (e, st) {
+      debugPrint('EventInterestService.deleteInterestAsAdmin: $e\n$st');
+      _error = 'Could not remove this RSVP';
       notifyListeners();
       return false;
     }

@@ -3513,6 +3513,23 @@ class AppLocalizationsEs extends AppLocalizations {
       'No quedan check-ins públicos por eliminar';
 
   @override
+  String get eventInterestAdminRemove => 'Quitar de la lista';
+
+  @override
+  String get eventInterestAdminRemoveTitle => '¿Quitar a esta persona?';
+
+  @override
+  String eventInterestAdminRemoveMessage(String name, String status) {
+    return 'Se quitará a $name ($status) de la lista de este evento. No se puede deshacer.';
+  }
+
+  @override
+  String get eventInterestAdminRemoved => 'Quitado de la lista';
+
+  @override
+  String get eventInterestAdminRemoveFailed => 'No se pudo quitar de la lista';
+
+  @override
   String spotDetailRatingSubmitError(String error) {
     return 'Error al enviar la valoración: $error';
   }

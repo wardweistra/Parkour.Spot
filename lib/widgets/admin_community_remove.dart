@@ -9,7 +9,7 @@ import '../services/spot_check_in_service.dart';
 import '../services/spot_training_plan_service.dart';
 import '../utils/person_name.dart';
 
-/// Admin-only delete button on a Community check-in or planned-session card.
+/// Admin-only delete button on a Community card or an event's people list.
 class AdminCommunityRemoveButton extends StatelessWidget {
   const AdminCommunityRemoveButton({
     super.key,
@@ -45,7 +45,7 @@ Future<void> removeCheckInAsAdmin(
   final name =
       knownPersonName(checkIn.displayName) ??
       l10n.communityStreamAnonymousActor;
-  await _confirmAndRemove(
+  await confirmAndRemoveAsAdmin(
     context,
     title: l10n.communityAdminRemoveCheckInTitle,
     message: l10n.communityAdminRemoveCheckInMessage(name),
@@ -67,7 +67,7 @@ Future<void> removeTrainingPlanAsAdmin(
   final l10n = AppLocalizations.of(context)!;
   final name =
       knownPersonName(plan.displayName) ?? l10n.communityStreamAnonymousActor;
-  await _confirmAndRemove(
+  await confirmAndRemoveAsAdmin(
     context,
     title: l10n.communityAdminRemoveTrainingPlanTitle,
     message: l10n.communityAdminRemoveTrainingPlanMessage(name),
@@ -113,7 +113,7 @@ Future<void> removeRecentTrainerCheckInsAsAdmin(
   final name =
       knownPersonName(trainer.displayName) ??
       l10n.communityStreamAnonymousActor;
-  await _confirmAndRemove(
+  await confirmAndRemoveAsAdmin(
     context,
     title: l10n.communityAdminRemoveRecentTrainerTitle,
     message: l10n.communityAdminRemoveRecentTrainerMessage(
@@ -144,7 +144,9 @@ void _showResult(
   );
 }
 
-Future<void> _confirmAndRemove(
+/// Asks the admin to confirm, runs [remove], and shows its result (`(ok,
+/// message)`) in a snackbar.
+Future<void> confirmAndRemoveAsAdmin(
   BuildContext context, {
   required String title,
   required String message,

@@ -3403,6 +3403,36 @@
   "@communityAdminRemoveRecentTrainerNothing": {
     "description": "Snackbar: the person has no public check-ins at this spot left in the window (stats not refreshed yet)"
   },
+  "eventInterestAdminRemove": "Remove from the list",
+  "@eventInterestAdminRemove": {
+    "description": "Event Going / Interested dialog, admins only: tooltip of the button that removes someone's RSVP"
+  },
+  "eventInterestAdminRemoveTitle": "Remove this person?",
+  "@eventInterestAdminRemoveTitle": {
+    "description": "Admin confirm dialog title: remove someone's Going / Interested RSVP from an event"
+  },
+  "eventInterestAdminRemoveMessage": "This removes {name} ({status}) from this event's list. This can't be undone.",
+  "@eventInterestAdminRemoveMessage": {
+    "description": "Admin confirm dialog body: remove someone's RSVP. status is their RSVP label (Going, Interested or Attended)",
+    "placeholders": {
+      "name": {
+        "type": "String",
+        "example": "Ann"
+      },
+      "status": {
+        "type": "String",
+        "example": "Going"
+      }
+    }
+  },
+  "eventInterestAdminRemoved": "Removed from the list",
+  "@eventInterestAdminRemoved": {
+    "description": "Snackbar after an admin removed someone's RSVP"
+  },
+  "eventInterestAdminRemoveFailed": "Could not remove them from the list",
+  "@eventInterestAdminRemoveFailed": {
+    "description": "Snackbar when an admin could not remove someone's RSVP"
+  },
   "spotDetailRatingSubmitError": "Error submitting rating: {error}",
   "@spotDetailRatingSubmitError": {
     "placeholders": {

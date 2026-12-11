@@ -3500,6 +3500,24 @@ class AppLocalizationsNl extends AppLocalizations {
       'Geen openbare check-ins meer om te verwijderen';
 
   @override
+  String get eventInterestAdminRemove => 'Van de lijst verwijderen';
+
+  @override
+  String get eventInterestAdminRemoveTitle => 'Deze persoon verwijderen?';
+
+  @override
+  String eventInterestAdminRemoveMessage(String name, String status) {
+    return 'Hiermee verwijder je $name ($status) van de lijst van dit event. Dit kan niet ongedaan worden gemaakt.';
+  }
+
+  @override
+  String get eventInterestAdminRemoved => 'Van de lijst verwijderd';
+
+  @override
+  String get eventInterestAdminRemoveFailed =>
+      'Kon niet van de lijst worden verwijderd';
+
+  @override
   String spotDetailRatingSubmitError(String error) {
     return 'Fout bij beoordeling: $error';
   }

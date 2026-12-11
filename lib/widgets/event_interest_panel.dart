@@ -13,6 +13,8 @@ import '../services/auth_service.dart';
 import '../services/event_interest_service.dart';
 import '../services/snackbar_service.dart';
 import '../utils/event_interest_utils.dart';
+import '../utils/person_name.dart';
+import 'admin_community_remove.dart';
 import 'spot_check_in_presence.dart' show navigateToUserProfileForCheckIn;
 import 'stacked_user_avatars.dart';
 
@@ -391,6 +393,8 @@ void showEventInterestPeopleDialog(
   required bool isPast,
   int? goingCount,
   int? interestedCount,
+  bool Function(EventInterestPerson person)? canRemovePerson,
+  Future<bool> Function(EventInterestPerson person)? onRemovePerson,
 }) {
   final hostContext = context;
   final theme = Theme.of(context);
@@ -399,108 +403,174 @@ void showEventInterestPeopleDialog(
   final title = isPast
       ? l10n.eventInterestPeopleTitlePast
       : l10n.eventInterestPeopleTitle;
-  final going =
-      goingCount ??
-      people.where((p) => p.status == EventInterestStatus.going).length;
-  final interested =
-      interestedCount ??
-      people.where((p) => p.status == EventInterestStatus.interested).length;
-  final subtitle = isPast
-      ? l10n.eventInterestPeopleSubtitlePast(going, interested)
-      : l10n.eventInterestPeopleSubtitle(going, interested);
+  // People an admin removed while the dialog is open; [people] is a snapshot.
+  final removed = <EventInterestPerson>[];
 
   showDialog<void>(
     context: context,
-    builder: (ctx) {
-      final maxH = MediaQuery.sizeOf(ctx).height * 0.58;
-      return AlertDialog(
-        backgroundColor: cs.surface,
-        surfaceTintColor: cs.primaryContainer.withValues(alpha: 0.35),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        titlePadding: const EdgeInsets.fromLTRB(20, 18, 8, 0),
-        contentPadding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
-        title: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: cs.primaryContainer.withValues(alpha: 0.55),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(Icons.groups_2_rounded, color: cs.primary, size: 22),
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setDialogState) {
+        final removedIds = {for (final p in removed) p.userId};
+        final shown = people
+            .where((p) => !removedIds.contains(p.userId))
+            .toList(growable: false);
+        int removedWith(EventInterestStatus status) =>
+            removed.where((p) => p.status == status).length;
+        final going = goingCount != null
+            ? math.max(0, goingCount - removedWith(EventInterestStatus.going))
+            : shown.where((p) => p.status == EventInterestStatus.going).length;
+        final interested = interestedCount != null
+            ? math.max(
+                0,
+                interestedCount - removedWith(EventInterestStatus.interested),
+              )
+            : shown
+                  .where((p) => p.status == EventInterestStatus.interested)
+                  .length;
+        final subtitle = isPast
+            ? l10n.eventInterestPeopleSubtitlePast(going, interested)
+            : l10n.eventInterestPeopleSubtitle(going, interested);
+
+        Future<void> removePerson(EventInterestPerson person) async {
+          final name =
+              knownPersonName(person.displayName) ??
+              l10n.communityStreamAnonymousActor;
+          await confirmAndRemoveAsAdmin(
+            ctx,
+            title: l10n.eventInterestAdminRemoveTitle,
+            message: l10n.eventInterestAdminRemoveMessage(
+              name,
+              eventInterestStatusLabel(l10n, person.status, isPast: isPast),
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 2),
-                  Text(
-                    title,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      height: 1.2,
-                    ),
-                  ),
-                  if (people.isNotEmpty) ...[
-                    const SizedBox(height: 4),
+            remove: () async {
+              final ok = await onRemovePerson!(person);
+              if (ok && ctx.mounted) setDialogState(() => removed.add(person));
+              return ok
+                  ? (true, l10n.eventInterestAdminRemoved)
+                  : (false, l10n.eventInterestAdminRemoveFailed);
+            },
+          );
+        }
+
+        final maxH = MediaQuery.sizeOf(ctx).height * 0.58;
+        return AlertDialog(
+          backgroundColor: cs.surface,
+          surfaceTintColor: cs.primaryContainer.withValues(alpha: 0.35),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          titlePadding: const EdgeInsets.fromLTRB(20, 18, 8, 0),
+          contentPadding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
+          title: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: cs.primaryContainer.withValues(alpha: 0.55),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.groups_2_rounded,
+                  color: cs.primary,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 2),
                     Text(
-                      subtitle,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: cs.onSurfaceVariant,
-                        height: 1.3,
+                      title,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        height: 1.2,
                       ),
                     ),
+                    if (shown.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        subtitle,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: cs.onSurfaceVariant,
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
                   ],
-                ],
-              ),
-            ),
-            IconButton(
-              tooltip: MaterialLocalizations.of(ctx).closeButtonTooltip,
-              onPressed: () => Navigator.of(ctx).pop(),
-              icon: const Icon(Icons.close_rounded),
-            ),
-          ],
-        ),
-        content: SizedBox(
-          width: double.maxFinite,
-          height: math.min(440, maxH),
-          child: people.isEmpty
-              ? Center(
-                  child: Text(
-                    l10n.eventInterestPeopleEmpty,
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: cs.onSurfaceVariant,
-                    ),
-                  ),
-                )
-              : _EventInterestRosterList(
-                  people: people,
-                  isPast: isPast,
-                  onPersonTap: (person) {
-                    Navigator.of(ctx).pop();
-                    navigateToUserProfileForCheckIn(hostContext, person.userId);
-                  },
                 ),
-        ),
-      );
-    },
+              ),
+              IconButton(
+                tooltip: MaterialLocalizations.of(ctx).closeButtonTooltip,
+                onPressed: () => Navigator.of(ctx).pop(),
+                icon: const Icon(Icons.close_rounded),
+              ),
+            ],
+          ),
+          content: SizedBox(
+            width: double.maxFinite,
+            height: math.min(440, maxH),
+            child: shown.isEmpty
+                ? Center(
+                    child: Text(
+                      l10n.eventInterestPeopleEmpty,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  )
+                : _EventInterestRosterList(
+                    people: shown,
+                    isPast: isPast,
+                    onPersonTap: (person) {
+                      Navigator.of(ctx).pop();
+                      navigateToUserProfileForCheckIn(
+                        hostContext,
+                        person.userId,
+                      );
+                    },
+                    canRemove: onRemovePerson == null ? null : canRemovePerson,
+                    onRemove: removePerson,
+                  ),
+          ),
+        );
+      },
+    ),
   );
 }
+
+/// Label for [status] as the people list shows it: Going (Attended once the
+/// event is past) or Interested.
+String eventInterestStatusLabel(
+  AppLocalizations l10n,
+  EventInterestStatus status, {
+  required bool isPast,
+}) => switch (status) {
+  EventInterestStatus.going =>
+    isPast ? l10n.eventInterestAttended : l10n.eventInterestGoing,
+  EventInterestStatus.interested => l10n.eventInterestInterested,
+};
 
 class _EventInterestRosterList extends StatefulWidget {
   const _EventInterestRosterList({
     required this.people,
     required this.isPast,
     required this.onPersonTap,
+    this.canRemove,
+    this.onRemove,
   });
 
   final List<EventInterestPerson> people;
   final bool isPast;
   final ValueChanged<EventInterestPerson> onPersonTap;
+
+  /// Whether a row gets a remove button (admins). When null, no row has one.
+  final bool Function(EventInterestPerson person)? canRemove;
+  final ValueChanged<EventInterestPerson>? onRemove;
 
   @override
   State<_EventInterestRosterList> createState() =>
@@ -552,6 +622,11 @@ class _EventInterestRosterListState extends State<_EventInterestRosterList>
           onTap: context.watch<ProfileLinkService>().canOpen(person.userId)
               ? () => widget.onPersonTap(person)
               : null,
+          onRemove:
+              (widget.onRemove != null &&
+                  (widget.canRemove?.call(person) ?? false))
+              ? () => widget.onRemove!(person)
+              : null,
         );
         if (reduceMotion || _controller.value >= 1) return tile;
 
@@ -588,9 +663,7 @@ class _EventInterestStatusBadge extends StatelessWidget {
     final cs = theme.colorScheme;
     final l10n = AppLocalizations.of(context)!;
     final going = status == EventInterestStatus.going;
-    final label = going
-        ? (isPast ? l10n.eventInterestAttended : l10n.eventInterestGoing)
-        : l10n.eventInterestInterested;
+    final label = eventInterestStatusLabel(l10n, status, isPast: isPast);
     final icon = going
         ? (isPast ? Icons.how_to_reg_rounded : Icons.check_circle_rounded)
         : Icons.star_rounded;
@@ -633,11 +706,15 @@ class _EventInterestPersonTile extends StatelessWidget {
     required this.person,
     required this.isPast,
     this.onTap,
+    this.onRemove,
   });
 
   final EventInterestPerson person;
   final bool isPast;
   final VoidCallback? onTap;
+
+  /// Removes the person's RSVP (admins); null hides the button.
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -680,6 +757,13 @@ class _EventInterestPersonTile extends StatelessWidget {
                   status: person.status,
                   isPast: isPast,
                 ),
+                if (onRemove != null) ...[
+                  const SizedBox(width: 4),
+                  AdminCommunityRemoveButton(
+                    tooltip: l10n.eventInterestAdminRemove,
+                    onPressed: onRemove!,
+                  ),
+                ],
               ],
             ),
           ),
@@ -916,6 +1000,17 @@ class _EventInterestSectionState extends State<EventInterestSection> {
                         isPast: isPast,
                         goingCount: stats.goingCount,
                         interestedCount: stats.interestedCount,
+                        // Admins can remove anyone else's RSVP.
+                        canRemovePerson: auth.isAdmin
+                            ? (person) => person.userId != auth.currentUser?.uid
+                            : null,
+                        onRemovePerson: auth.isAdmin
+                            ? (person) => service.deleteInterestAsAdmin(
+                                person: person,
+                                statsEventId: statsEventId,
+                                clusterEventIds: _clusterIds,
+                              )
+                            : null,
                       ),
                     );
                   },

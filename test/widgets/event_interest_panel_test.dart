@@ -213,4 +213,115 @@ void main() {
     expect(find.text('Going'), findsOneWidget);
     expect(find.text('Interested'), findsOneWidget);
   });
+
+  group('people dialog admin remove', () {
+    const people = [
+      EventInterestPerson(
+        userId: 'u1',
+        status: EventInterestStatus.going,
+        displayName: 'Ada',
+      ),
+      EventInterestPerson(
+        userId: 'u2',
+        status: EventInterestStatus.interested,
+        displayName: 'Bea',
+      ),
+    ];
+
+    Future<void> openDialog(
+      WidgetTester tester, {
+      bool Function(EventInterestPerson person)? canRemovePerson,
+      Future<bool> Function(EventInterestPerson person)? onRemovePerson,
+    }) async {
+      await tester.pumpWidget(
+        ChangeNotifierProvider(
+          create: (_) => ProfileLinkService(lookup: (_) async => const {}),
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: TextButton(
+                  onPressed: () => showEventInterestPeopleDialog(
+                    context,
+                    isPast: false,
+                    goingCount: 1,
+                    interestedCount: 1,
+                    people: people,
+                    canRemovePerson: canRemovePerson,
+                    onRemovePerson: onRemovePerson,
+                  ),
+                  child: const Text('Open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('no remove buttons without onRemovePerson', (tester) async {
+      await openDialog(tester, canRemovePerson: (_) => true);
+      expect(find.byTooltip('Remove from the list'), findsNothing);
+    });
+
+    testWidgets('only rows that can be removed show a button', (tester) async {
+      await openDialog(
+        tester,
+        canRemovePerson: (person) => person.userId == 'u1',
+        onRemovePerson: (_) async => true,
+      );
+      expect(find.byTooltip('Remove from the list'), findsOneWidget);
+    });
+
+    testWidgets('confirming removes the person and updates the counts', (
+      tester,
+    ) async {
+      final removed = <String>[];
+      await openDialog(
+        tester,
+        canRemovePerson: (person) => person.userId == 'u1',
+        onRemovePerson: (person) async {
+          removed.add(person.userId);
+          return true;
+        },
+      );
+      expect(find.text('1 going · 1 interested'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Remove from the list'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          "This removes Ada (Going) from this event's list. "
+          "This can't be undone.",
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Remove'));
+      await tester.pumpAndSettle();
+
+      expect(removed, ['u1']);
+      expect(find.text('Ada'), findsNothing);
+      expect(find.text('Bea'), findsOneWidget);
+      expect(find.text('0 going · 1 interested'), findsOneWidget);
+      expect(find.text('Removed from the list'), findsOneWidget);
+    });
+
+    testWidgets('a failed removal keeps the person', (tester) async {
+      await openDialog(
+        tester,
+        canRemovePerson: (_) => true,
+        onRemovePerson: (_) async => false,
+      );
+      await tester.tap(find.byTooltip('Remove from the list').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Remove'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Ada'), findsOneWidget);
+      expect(find.text('Could not remove them from the list'), findsOneWidget);
+    });
+  });
 }

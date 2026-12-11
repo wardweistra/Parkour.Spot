@@ -81,6 +81,7 @@ AuditLogCategory auditLogCategoryForAction(AuditLogAction action) {
     case AuditLogAction.ratingDelete:
     case AuditLogAction.checkInDelete:
     case AuditLogAction.trainingPlanDelete:
+    case AuditLogAction.eventInterestDelete:
       return AuditLogCategory.moderatorActions;
   }
 }
@@ -131,6 +132,30 @@ String communityPresenceDeleteAuditDetails(Map<String, dynamic>? metadata) {
   }
   final comment = knownPersonName(metadata?['comment']);
   if (comment != null) lines.add('Comment: $comment');
+  return lines.join('\n');
+}
+
+/// Details line for a [AuditLogAction.eventInterestDelete] entry: whose RSVP,
+/// Going or Interested, and the listings it was removed from. The person's
+/// name is null once their account is deleted.
+String eventInterestDeleteAuditDetails(Map<String, dynamic>? metadata) {
+  final owner = metadata?['owner'];
+  final ownerMap = owner is Map ? owner : const {};
+  final ownerName = knownPersonName(ownerMap['userName']);
+  final ownerId = knownPersonName(ownerMap['userId']);
+  final lines = <String>[
+    'By: ${ownerName ?? 'unknown name'}${ownerId != null ? ' ($ownerId)' : ''}',
+  ];
+  final status = switch (metadata?['status']) {
+    'going' => 'Going',
+    'interested' => 'Interested',
+    _ => null,
+  };
+  if (status != null) lines.add('RSVP: $status');
+  final eventIds = metadata?['eventInterestEventIds'];
+  if (eventIds is List && eventIds.length > 1) {
+    lines.add('Removed from listings: ${eventIds.join(', ')}');
+  }
   return lines.join('\n');
 }
 

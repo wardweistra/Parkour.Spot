@@ -3480,6 +3480,24 @@ class AppLocalizationsEn extends AppLocalizations {
       'No public check-ins left to remove';
 
   @override
+  String get eventInterestAdminRemove => 'Remove from the list';
+
+  @override
+  String get eventInterestAdminRemoveTitle => 'Remove this person?';
+
+  @override
+  String eventInterestAdminRemoveMessage(String name, String status) {
+    return 'This removes $name ($status) from this event\'s list. This can\'t be undone.';
+  }
+
+  @override
+  String get eventInterestAdminRemoved => 'Removed from the list';
+
+  @override
+  String get eventInterestAdminRemoveFailed =>
+      'Could not remove them from the list';
+
+  @override
   String spotDetailRatingSubmitError(String error) {
     return 'Error submitting rating: $error';
   }
