@@ -737,10 +737,10 @@ packages:
     dependency: "direct main"
     description:
       name: heic_to_png_jpg
-      sha256: "8c442c5be05fcc772db60293a7ca04b78fe5143f738cdb13487b633b9773c745"
+      sha256: "01f1dc02be760d313cc10b74679a34a83fd8736bafe664ffcf8b977fae2a0cd9"
       url: "https://pub.dev"
     source: hosted
-    version: "0.0.6"
+    version: "0.1.2"
   heif_converter:
     dependency: transitive
     description:
