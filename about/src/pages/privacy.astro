@@ -9,7 +9,7 @@ import {
 } from "../lib/urls";
 
 const pageTitle = "Privacy policy";
-const lastUpdated = "5 December 2026";
+const lastUpdated = "11 December 2026";
 const lede =
   `How ${SITE_NAME} handles your data: what we collect, what other people can see, ` +
   "who helps us run the service, and how to get your data or delete your account.";
@@ -51,8 +51,8 @@ const mailto = `mailto:${CONTACT_EMAIL}`;
         under the EU General Data Protection Regulation (GDPR).
       </p>
       <p>
-        This policy covers the {SITE_NAME} app on Android, the web app at
-        parkour.spot, and this site, about.parkour.spot. Questions or requests:
+        This policy covers the {SITE_NAME} apps on Android and iOS, the web
+        app at parkour.spot, and this site, about.parkour.spot. Questions or requests:
         email <a href={mailto}>{CONTACT_EMAIL}</a>.
       </p>
     </section>
@@ -99,13 +99,15 @@ const mailto = `mailto:${CONTACT_EMAIL}`;
           from your IP address) and a random app or browser identifier. We use
           Google Analytics for Firebase (in the app) and Google Analytics (on
           the web). This helps us see which features are used and fix
-          problems. We never collect your phone's advertising ID.
+          problems. We never collect your phone's advertising ID, and we don't
+          track you across other companies' apps or websites.
         </li>
         <li>
           <strong>Security checks.</strong> The Android app uses Google Play
-          Integrity and the web app uses Google reCAPTCHA to confirm requests
-          come from the real app, so the map can't be abused. These services
-          receive technical information about your device or browser.
+          Integrity, the iOS app uses Apple's App Attest and DeviceCheck, and
+          the web app uses Google reCAPTCHA to confirm requests come from the
+          real app, so the map can't be abused. These services receive
+          technical information about your device or browser.
         </li>
         <li>
           <strong>Your location, on your device.</strong> If you allow
@@ -126,7 +128,10 @@ const mailto = `mailto:${CONTACT_EMAIL}`;
           <strong>Account details.</strong> Your email address, and a password
           (stored only in encrypted form by Firebase Authentication). If you
           sign in with Google, we receive your name, email address and profile
-          photo from Google.
+          photo from Google. If you sign in with Apple, we receive your email
+          address and, the first time only, your name from Apple. If you
+          choose <em>Hide My Email</em>, we only get a random address from
+          Apple that forwards our emails to you.
         </li>
         <li>
           <strong>Profile.</strong> Display name, username, profile photo, bio
@@ -167,6 +172,8 @@ const mailto = `mailto:${CONTACT_EMAIL}`;
         <li>
           <strong>Notifications.</strong> If you allow notifications, we store a
           push token for your device or browser, so we can deliver them.
+          Notifications to iPhones and iPads go through Apple's push
+          service.
         </li>
         <li>
           <strong>Photos.</strong> Photos you upload for spots, events or your
@@ -266,6 +273,12 @@ const mailto = `mailto:${CONTACT_EMAIL}`;
           <strong>Google Fonts and Google Play:</strong> fonts are loaded from
           Google's servers, and the Android app is distributed through Google
           Play.
+        </li>
+        <li>
+          <strong>Apple:</strong> Sign in with Apple (if you use it), push
+          notifications to iPhones and iPads, security checks in the iOS app
+          (App Attest and DeviceCheck), and distribution of the iOS app
+          through the App Store.
         </li>
         <li>
           <strong>Brevo (Sendinblue SAS, France):</strong> sends our emails.
