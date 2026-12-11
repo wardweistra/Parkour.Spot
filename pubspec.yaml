@@ -12,8 +12,8 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
-  material_ui: ^1.12.0
-  cupertino_ui: ^1.1.7
+  material_ui: ^1.13.0
+  cupertino_ui: ^1.1.8
 
   # Firebase
   firebase_core: ^5.2.0
@@ -30,16 +30,16 @@ dependencies:
   # UI Components
   font_awesome_flutter: ^11.0.0
   google_fonts: ^9.0.0
-  google_maps_flutter: ^2.12.0
+  google_maps_flutter: ^2.20.1
   image_picker: ^1.1.2
-  cached_network_image: ^4.0.7
+  cached_network_image: ^4.1.1
   cached_network_image_platform_interface: ^5.0.4
   flutter_svg: ^2.5.1
   lottie: ^3.1.2
   photo_view: ^0.15.0
   
   # Location & Maps
-  geolocator: ^14.0.2
+  geolocator: ^14.2.0
   
   # Utilities
   http: ^1.2.2
@@ -52,7 +52,7 @@ dependencies:
   
   # Deep Linking & Navigation
   url_launcher: ^6.3.1
-  go_router: ^18.1.5
+  go_router: ^18.2.0
   
   # Web
   web: ^1.1.0
