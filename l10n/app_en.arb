@@ -3307,6 +3307,24 @@
   "@spotDetailCurrentRatings": {
     "description": "Rate-this-spot sheet: heading above the list of people who rated"
   },
+  "spotDetailRemoveRaterRating": "Remove rating",
+  "@spotDetailRemoveRaterRating": {
+    "description": "Rate-this-spot sheet, admins only: tooltip of the button that removes someone's rating"
+  },
+  "spotDetailRemoveRaterRatingTitle": "Remove this rating?",
+  "@spotDetailRemoveRaterRatingTitle": {
+    "description": "Admin confirm dialog title: remove someone's rating from the spot"
+  },
+  "spotDetailRemoveRaterRatingMessage": "This removes {name}'s rating ({score} ★) from this spot and updates its average rating. This can't be undone.",
+  "@spotDetailRemoveRaterRatingMessage": {
+    "description": "Admin confirm dialog body: remove someone's rating from the spot",
+    "placeholders": {
+      "name": {"type": "String", "example": "Ann"},
+      "score": {"type": "String", "example": "4"}
+    }
+  },
+  "spotDetailRemoveRaterRatingConfirm": "Remove",
+  "spotDetailRemoveRaterRatingCancel": "Cancel",
   "spotDetailRatingSubmitError": "Error submitting rating: {error}",
   "@spotDetailRatingSubmitError": {
     "placeholders": {

@@ -4,6 +4,11 @@ import '../l10n/app_localizations.dart';
 import '../models/rating.dart';
 import '../utils/person_name.dart';
 
+/// A rating as shown to people: "4" or "3.5".
+String formatRaterScore(double rating) => rating == rating.roundToDouble()
+    ? rating.toStringAsFixed(0)
+    : rating.toStringAsFixed(1);
+
 /// Rows of who rated a spot (avatar, name, score).
 class SpotRaterList extends StatelessWidget {
   const SpotRaterList({
@@ -11,6 +16,8 @@ class SpotRaterList extends StatelessWidget {
     required this.ratings,
     required this.onRaterTap,
     this.canOpenProfile,
+    this.canRemove,
+    this.onRemove,
   });
 
   final List<Rating> ratings;
@@ -20,6 +27,13 @@ class SpotRaterList extends StatelessWidget {
   /// Rows of raters whose profile can't be opened aren't tappable. When null,
   /// every named rater is.
   final bool Function(String userId)? canOpenProfile;
+
+  /// Whether to show a remove button on a rater's row (admins). When null, no
+  /// row has one.
+  final bool Function(Rating rating)? canRemove;
+
+  /// Called when the remove button on a row is pressed.
+  final ValueChanged<Rating>? onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -35,6 +49,10 @@ class SpotRaterList extends StatelessWidget {
             onTap: (canOpenProfile?.call(ratings[i].userId) ?? true)
                 ? () => onRaterTap(ratings[i])
                 : null,
+            onRemove:
+                (onRemove != null && (canRemove?.call(ratings[i]) ?? false))
+                ? () => onRemove!(ratings[i])
+                : null,
           ),
         ],
       ],
@@ -43,12 +61,20 @@ class SpotRaterList extends StatelessWidget {
 }
 
 class SpotRaterListTile extends StatelessWidget {
-  const SpotRaterListTile({super.key, required this.rating, this.onTap});
+  const SpotRaterListTile({
+    super.key,
+    required this.rating,
+    this.onTap,
+    this.onRemove,
+  });
 
   final Rating rating;
 
   /// Opens the rater's profile; null when it can't be opened.
   final VoidCallback? onTap;
+
+  /// Removes the rating; null hides the remove button.
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -59,9 +85,7 @@ class SpotRaterListTile extends StatelessWidget {
     final label =
         name ?? AppLocalizations.of(context)!.communityStreamAnonymousActor;
     final photo = rating.photoURL?.trim();
-    final scoreLabel = rating.rating == rating.rating.roundToDouble()
-        ? rating.rating.toStringAsFixed(0)
-        : rating.rating.toStringAsFixed(1);
+    final scoreLabel = formatRaterScore(rating.rating);
 
     return Material(
       color: Colors.transparent,
@@ -109,6 +133,17 @@ class SpotRaterListTile extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+                if (onRemove != null) ...[
+                  const SizedBox(width: 4),
+                  IconButton(
+                    icon: const Icon(Icons.delete_outline),
+                    tooltip: AppLocalizations.of(context)!
+                        .spotDetailRemoveRaterRating,
+                    color: cs.error,
+                    visualDensity: VisualDensity.compact,
+                    onPressed: onRemove,
+                  ),
+                ],
               ],
             ),
           ),

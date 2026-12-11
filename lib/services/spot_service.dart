@@ -16,6 +16,7 @@ import '../utils/image_preparation.dart';
 import '../utils/replay_latest_stream.dart';
 import '../utils/spot_duplicate_merge.dart';
 import '../utils/spot_duplicate_review.dart';
+import '../utils/person_name.dart';
 import '../utils/spot_rating_utils.dart';
 import '../utils/spots_added_by_user.dart';
 import '../utils/ui_yield.dart';
@@ -1670,6 +1671,55 @@ class SpotService extends ChangeNotifier {
       return true;
     } catch (e) {
       debugPrint('Error clearing user rating: $e');
+      return false;
+    }
+  }
+
+  /// Admins: delete [rating]'s author's rating on [spotId] and its sibling
+  /// cluster listings (see firestore.rules), and record it in the audit log.
+  Future<bool> deleteRatingAsAdmin({
+    required String spotId,
+    required Rating rating,
+    required String adminUserId,
+    required String? adminUserName,
+    Iterable<String>? clusterSpotIds,
+  }) async {
+    try {
+      final listingId = spotId.trim();
+      if (listingId.isEmpty || rating.userId.isEmpty) return false;
+
+      final cluster = await getRatingClusterIds(
+        listingId,
+        extraIds: clusterSpotIds ?? const <String>[],
+      );
+      final toClear = spotRatingSpotIdsToDelete(
+        listingSpotId: listingId,
+        clusterSpotIds: cluster,
+        clearing: true,
+      );
+      final docs = await _userRatingDocsOnSpots(rating.userId, toClear);
+      if (docs.isEmpty) return true;
+
+      final batch = _firestore.batch();
+      for (final doc in docs) {
+        batch.delete(doc.reference);
+      }
+      await batch.commit();
+
+      await _auditLogService.logRatingDelete(
+        spotId: listingId,
+        userId: adminUserId,
+        userName: adminUserName,
+        raterUserId: rating.userId,
+        raterUserName: knownPersonName(rating.displayName),
+        score: rating.rating,
+        ratingSpotIds: {
+          for (final doc in docs) (doc.data()['spotId'] as String?) ?? '',
+        }.where((id) => id.isNotEmpty).toList(),
+      );
+      return true;
+    } catch (e) {
+      debugPrint('Error deleting rating as admin: $e');
       return false;
     }
   }

@@ -5490,6 +5490,36 @@ abstract class AppLocalizations {
   /// **'Who rated'**
   String get spotDetailCurrentRatings;
 
+  /// Rate-this-spot sheet, admins only: tooltip of the button that removes someone's rating
+  ///
+  /// In en, this message translates to:
+  /// **'Remove rating'**
+  String get spotDetailRemoveRaterRating;
+
+  /// Admin confirm dialog title: remove someone's rating from the spot
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this rating?'**
+  String get spotDetailRemoveRaterRatingTitle;
+
+  /// Admin confirm dialog body: remove someone's rating from the spot
+  ///
+  /// In en, this message translates to:
+  /// **'This removes {name}\'s rating ({score} ★) from this spot and updates its average rating. This can\'t be undone.'**
+  String spotDetailRemoveRaterRatingMessage(String name, String score);
+
+  /// No description provided for @spotDetailRemoveRaterRatingConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get spotDetailRemoveRaterRatingConfirm;
+
+  /// No description provided for @spotDetailRemoveRaterRatingCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get spotDetailRemoveRaterRatingCancel;
+
   /// No description provided for @spotDetailRatingSubmitError.
   ///
   /// In en, this message translates to:

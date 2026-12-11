@@ -361,6 +361,40 @@ class AuditLogService {
     }
   }
 
+  /// Log when an admin deletes someone's rating.
+  ///
+  /// [userId]/[userName] are the admin (audit actor). The rater goes in
+  /// `metadata.rater`; account deletion clears `metadata.rater.userName`.
+  /// [ratingSpotIds] are the listings the rating was removed from (this spot
+  /// and its duplicates).
+  Future<void> logRatingDelete({
+    required String spotId,
+    required String? userId,
+    required String? userName,
+    required String raterUserId,
+    required String? raterUserName,
+    required double score,
+    required List<String> ratingSpotIds,
+  }) async {
+    try {
+      await _firestore.collection('auditLog').add({
+        'action': AuditLogAction.ratingDelete.name,
+        'spotId': spotId,
+        'userId': userId,
+        'userName': userName,
+        'timestamp': FieldValue.serverTimestamp(),
+        'metadata': {
+          'rater': {'userId': raterUserId, 'userName': raterUserName},
+          'score': score,
+          'ratingSpotIds': ratingSpotIds,
+        },
+      });
+    } catch (e) {
+      debugPrint('Error logging rating delete: $e');
+      // Don't throw - audit logging should not break the main operation
+    }
+  }
+
   /// Log when a spot is deleted
   Future<void> logSpotDelete({
     required String spotId,

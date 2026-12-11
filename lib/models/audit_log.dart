@@ -38,6 +38,7 @@ enum AuditLogAction {
   spotListEdit,
   spotListDelete,
   spotListFeatured,
+  ratingDelete,
 }
 
 class AuditLog {

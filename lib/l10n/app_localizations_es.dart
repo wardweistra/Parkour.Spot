@@ -3427,6 +3427,23 @@ class AppLocalizationsEs extends AppLocalizations {
   String get spotDetailCurrentRatings => 'Quién valoró';
 
   @override
+  String get spotDetailRemoveRaterRating => 'Eliminar valoración';
+
+  @override
+  String get spotDetailRemoveRaterRatingTitle => '¿Eliminar esta valoración?';
+
+  @override
+  String spotDetailRemoveRaterRatingMessage(String name, String score) {
+    return 'Se eliminará la valoración de $name ($score ★) de este spot y se actualizará la valoración media. No se puede deshacer.';
+  }
+
+  @override
+  String get spotDetailRemoveRaterRatingConfirm => 'Eliminar';
+
+  @override
+  String get spotDetailRemoveRaterRatingCancel => 'Cancelar';
+
+  @override
   String spotDetailRatingSubmitError(String error) {
     return 'Error al enviar la valoración: $error';
   }

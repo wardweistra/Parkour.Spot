@@ -3413,6 +3413,24 @@ class AppLocalizationsNl extends AppLocalizations {
   String get spotDetailCurrentRatings => 'Wie beoordeelde';
 
   @override
+  String get spotDetailRemoveRaterRating => 'Beoordeling verwijderen';
+
+  @override
+  String get spotDetailRemoveRaterRatingTitle =>
+      'Deze beoordeling verwijderen?';
+
+  @override
+  String spotDetailRemoveRaterRatingMessage(String name, String score) {
+    return 'Hiermee verwijder je de beoordeling van $name ($score ★) van deze spot en wordt de gemiddelde beoordeling bijgewerkt. Dit kan niet ongedaan worden gemaakt.';
+  }
+
+  @override
+  String get spotDetailRemoveRaterRatingConfirm => 'Verwijderen';
+
+  @override
+  String get spotDetailRemoveRaterRatingCancel => 'Annuleren';
+
+  @override
   String spotDetailRatingSubmitError(String error) {
     return 'Fout bij beoordeling: $error';
   }

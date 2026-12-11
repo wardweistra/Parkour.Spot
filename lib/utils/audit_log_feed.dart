@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/audit_log.dart';
 import '../models/audit_log_entry.dart';
+import '../widgets/spot_rater_list.dart' show formatRaterScore;
+import 'person_name.dart';
 
 /// High-level buckets for filtering the admin audit log feed.
 enum AuditLogCategory {
@@ -74,8 +76,31 @@ AuditLogCategory auditLogCategoryForAction(AuditLogAction action) {
     case AuditLogAction.apiClientUpdate:
     case AuditLogAction.apiClientDelete:
     case AuditLogAction.spotListFeatured:
+    case AuditLogAction.ratingDelete:
       return AuditLogCategory.moderatorActions;
   }
+}
+
+/// Details line for a [AuditLogAction.ratingDelete] entry: whose rating, the
+/// score, and the listings it was removed from. The rater's name is null once
+/// their account is deleted.
+String ratingDeleteAuditDetails(Map<String, dynamic>? metadata) {
+  final rater = metadata?['rater'];
+  final raterMap = rater is Map ? rater : const {};
+  final raterName = knownPersonName(raterMap['userName']);
+  final raterId = knownPersonName(raterMap['userId']);
+  final lines = <String>[
+    'Rater: ${raterName ?? 'unknown name'}${raterId != null ? ' ($raterId)' : ''}',
+  ];
+  final score = metadata?['score'];
+  if (score is num) {
+    lines.add('Score: ${formatRaterScore(score.toDouble())} ★');
+  }
+  final spotIds = metadata?['ratingSpotIds'];
+  if (spotIds is List && spotIds.length > 1) {
+    lines.add('Removed from listings: ${spotIds.join(', ')}');
+  }
+  return lines.join('\n');
 }
 
 /// Resolves [AuditLogAction] from feed metadata (`AuditLogAction.foo` or `foo`).

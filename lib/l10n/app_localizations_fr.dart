@@ -3447,6 +3447,23 @@ class AppLocalizationsFr extends AppLocalizations {
   String get spotDetailCurrentRatings => 'Qui a noté';
 
   @override
+  String get spotDetailRemoveRaterRating => 'Supprimer la note';
+
+  @override
+  String get spotDetailRemoveRaterRatingTitle => 'Supprimer cette note ?';
+
+  @override
+  String spotDetailRemoveRaterRatingMessage(String name, String score) {
+    return 'La note de $name ($score ★) sera supprimée de ce spot et la note moyenne sera mise à jour. Cette action est irréversible.';
+  }
+
+  @override
+  String get spotDetailRemoveRaterRatingConfirm => 'Supprimer';
+
+  @override
+  String get spotDetailRemoveRaterRatingCancel => 'Annuler';
+
+  @override
   String spotDetailRatingSubmitError(String error) {
     return 'Erreur lors de l’envoi de la note : $error';
   }

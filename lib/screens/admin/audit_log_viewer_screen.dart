@@ -1094,6 +1094,15 @@ class _AuditLogViewerScreenState extends State<AuditLogViewerScreen> {
                 : 'Deleted by unknown';
             details = _spotListCrudDetails(auditLog);
             break;
+          case AuditLogAction.ratingDelete:
+            title = 'Rating Deleted';
+            subtitle = auditLog.userName != null
+                ? 'Deleted by ${auditLog.userName}'
+                : auditLog.userId != null
+                ? 'Deleted by ${auditLog.userId}'
+                : 'Deleted by unknown';
+            details = ratingDeleteAuditDetails(auditLog.metadata);
+            break;
           case AuditLogAction.spotListFeatured:
             final featuredTo = auditLog.changes?['featured']?['to'] == true;
             title = featuredTo ? 'Spot list featured' : 'Spot list unfeatured';

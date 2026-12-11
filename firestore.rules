@@ -681,11 +681,15 @@ service cloud.firestore {
       }
     }
     
-    // Ratings collection - users can read all ratings, authenticated users can create their own
+    // Ratings collection - users can read all ratings, authenticated users can create their own.
+    // Admins can delete any rating.
     match /ratings/{ratingId} {
       allow read: if true;
       allow create: if request.auth != null && request.auth.uid == request.resource.data.userId;
-      allow update, delete: if request.auth != null && request.auth.uid == resource.data.userId;
+      allow update: if request.auth != null && request.auth.uid == resource.data.userId;
+      allow delete: if request.auth != null && (
+        request.auth.uid == resource.data.userId || requestingUserIsAdmin()
+      );
     }
     
     // Spot reports - anyone can submit, only moderators/admins can view or manage

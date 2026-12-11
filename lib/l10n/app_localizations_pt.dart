@@ -3436,6 +3436,23 @@ class AppLocalizationsPt extends AppLocalizations {
   String get spotDetailCurrentRatings => 'Quem avaliou';
 
   @override
+  String get spotDetailRemoveRaterRating => 'Remover avaliação';
+
+  @override
+  String get spotDetailRemoveRaterRatingTitle => 'Remover esta avaliação?';
+
+  @override
+  String spotDetailRemoveRaterRatingMessage(String name, String score) {
+    return 'A avaliação de $name ($score ★) será removida deste spot e a avaliação média será atualizada. Não é possível anular.';
+  }
+
+  @override
+  String get spotDetailRemoveRaterRatingConfirm => 'Remover';
+
+  @override
+  String get spotDetailRemoveRaterRatingCancel => 'Cancelar';
+
+  @override
   String spotDetailRatingSubmitError(String error) {
     return 'Erro ao enviar avaliação: $error';
   }

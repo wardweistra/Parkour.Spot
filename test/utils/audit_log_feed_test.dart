@@ -73,6 +73,10 @@ void main() {
         AuditLogCategory.moderatorActions,
       );
       expect(
+        auditLogCategoryForAction(AuditLogAction.ratingDelete),
+        AuditLogCategory.moderatorActions,
+      );
+      expect(
         auditLogCategoryForAction(AuditLogAction.userModeratorChanged),
         AuditLogCategory.moderatorActions,
       );
@@ -237,6 +241,35 @@ void main() {
         timestamp: DateTime(2026, 1, 1),
       );
       expect(syncRunIdFromAuditLogEntry(entry), isNull);
+    });
+  });
+
+  group('ratingDeleteAuditDetails', () {
+    test('names the rater and score', () {
+      expect(
+        ratingDeleteAuditDetails({
+          'rater': {'userId': 'u1', 'userName': 'Ann'},
+          'score': 3.5,
+          'ratingSpotIds': ['s1'],
+        }),
+        'Rater: Ann (u1)\nScore: 3.5 ★',
+      );
+    });
+
+    test('lists listings when removed from duplicates too', () {
+      expect(
+        ratingDeleteAuditDetails({
+          'rater': {'userId': 'u1', 'userName': null},
+          'score': 4,
+          'ratingSpotIds': ['s1', 's2'],
+        }),
+        'Rater: unknown name (u1)\nScore: 4 ★\n'
+        'Removed from listings: s1, s2',
+      );
+    });
+
+    test('copes with missing metadata', () {
+      expect(ratingDeleteAuditDetails(null), 'Rater: unknown name');
     });
   });
 }

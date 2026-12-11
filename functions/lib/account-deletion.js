@@ -278,6 +278,12 @@ async function deleteUserAccount(deps, uid) {
       (d) => (d.metadata && d.metadata.contributor &&
         d.metadata.contributor.userName != null ?
         {"metadata.contributor.userName": null} : null));
+  // Ratings an admin deleted: the rater is `metadata.rater`.
+  summary.auditLogRater = await updateWhere(db, "auditLog",
+      "metadata.rater.userId", uid,
+      (d) => (d.metadata && d.metadata.rater &&
+        d.metadata.rater.userName != null ?
+        {"metadata.rater.userName": null} : null));
   for (const reports of ["spotReports", "eventReports"]) {
     summary[reports] = await updateWhere(db, reports, "reporterUserId", uid,
         {reporterName: null, reporterEmail: null});

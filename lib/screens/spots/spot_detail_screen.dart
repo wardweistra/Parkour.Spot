@@ -1286,6 +1286,8 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
         builder: (context, snapshot) {
           final ratings = snapshot.data ?? const <Rating>[];
           if (ratings.isEmpty) return const SizedBox.shrink();
+          final profileLinks = context.watch<ProfileLinkService>();
+          final isAdmin = context.watch<AuthService>().isAdmin;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
@@ -1298,11 +1300,14 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
               const SizedBox(height: 8),
               SpotRaterList(
                 ratings: ratings,
-                canOpenProfile: context.watch<ProfileLinkService>().canOpen,
+                canOpenProfile: profileLinks.canOpen,
                 onRaterTap: (rating) {
                   Navigator.pop(sheetContext);
                   _navigateToUserProfile(rating.userId);
                 },
+                // Admins can remove anyone's rating.
+                canRemove: isAdmin ? (_) => true : null,
+                onRemove: isAdmin ? _removeRaterRating : null,
               ),
             ],
           );
@@ -4512,6 +4517,69 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
         );
       }
     }
+  }
+
+  /// Admins: remove someone's rating, on this listing and its duplicates,
+  /// with an audit log entry. The live "Who rated" list and the aggregates
+  /// update through their streams.
+  Future<void> _removeRaterRating(Rating rating) async {
+    final spotId = widget.spot.id;
+    if (spotId == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        final l10n = AppLocalizations.of(dialogContext)!;
+        final name =
+            knownPersonName(rating.displayName) ??
+            l10n.communityStreamAnonymousActor;
+        return AlertDialog(
+          title: Text(l10n.spotDetailRemoveRaterRatingTitle),
+          content: Text(
+            l10n.spotDetailRemoveRaterRatingMessage(
+              name,
+              formatRaterScore(rating.rating),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(l10n.spotDetailRemoveRaterRatingCancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(dialogContext).colorScheme.error,
+              ),
+              child: Text(l10n.spotDetailRemoveRaterRatingConfirm),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed != true || !mounted) return;
+
+    final spotService = Provider.of<SpotService>(context, listen: false);
+    final admin = Provider.of<AuthService>(context, listen: false).userProfile;
+    if (admin == null) return;
+    final success = await spotService.deleteRatingAsAdmin(
+      spotId: spotId,
+      rating: rating,
+      adminUserId: admin.id,
+      adminUserName: admin.displayName,
+      clusterSpotIds: _ratingClusterExtraIds(),
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success
+              ? _l10n.spotDetailRatingCleared
+              : _l10n.spotDetailRatingClearFailed,
+        ),
+        backgroundColor: success ? Colors.green : Colors.red,
+        duration: const Duration(seconds: 2),
+      ),
+    );
   }
 
   Future<void> _clearRatingDirectly({VoidCallback? refreshModal}) async {
