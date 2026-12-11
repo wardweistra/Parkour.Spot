@@ -157,7 +157,7 @@ That browser key is restricted in [Google Cloud credentials](https://console.clo
 - **Application restrictions:** HTTP referrers for `https://parkour.spot/*`, `https://www.parkour.spot/*`, Firebase Hosting defaults, and local web (`http://localhost:*/*`, `http://127.0.0.1:*/*`).
 - **API restrictions:** Firebase/Auth/FCM APIs only. Do **not** enable Maps, Places, or Geocoding on this key.
 
-Keep Maps on the separate browser key in `web/index.html` / `functions/html-template.js`, the Android Maps key (`GOOGLE_MAPS_ANDROID_API_KEY`), and the Functions secret `GOOGLE_MAPS_API_KEY`. Native Android Firebase uses the key in `google-services.json`, not the web key.
+Keep Maps on the separate browser key in `web/index.html` / `functions/html-template.js`, the Android Maps key (`GOOGLE_MAPS_ANDROID_API_KEY`), the iOS Maps key (`GOOGLE_MAPS_IOS_API_KEY`), and the Functions secret `GOOGLE_MAPS_API_KEY`. Native Android and iOS Firebase use the keys in `google-services.json` / `GoogleService-Info.plist`, not the web key.
 
 ### **Android App Check**
 
@@ -232,12 +232,58 @@ The Flutter engine artifacts (`io.flutter:*`) are deliberately **not** locked (`
 
 The Android project follows the versions in the current Flutter stable template: Gradle 9.5.0 (`android/gradle/wrapper/gradle-wrapper.properties`), Android Gradle Plugin 9.3.1 and Kotlin 2.4.20 (`android/settings.gradle.kts`). Flutter 3.50 refuses to build with anything below Gradle 9.3.1 / AGP 9.1.1 / Kotlin 2.4.10, so keep these at or above the minimums of the Flutter stable you build with (same channel as CI and Cloud Agents). `android.builtInKotlin=false` and `android.newDsl=false` in `android/gradle.properties` are set by the Flutter tool; leave them in place. When a later Flutter stable raises its minimums, bump these three versions together and regenerate the lockfiles.
 
+### **iOS app**
+
+The iOS project uses **Swift Package Manager** only: every plugin ships as a Swift package, so there is no Podfile and CocoaPods is not needed. `ios/Runner.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved` pins the native dependency graph (the iOS counterpart of the Gradle lockfiles); Xcode updates it when plugins change, so commit it with the `pubspec.lock` change.
+
+Two local files are gitignored and must exist before building:
+
+| File | What |
+|------|------|
+| `ios/Runner/GoogleService-Info.plist` | Firebase Console → Project settings → iOS app `parkour.spot` (`…:ios:ff99a9aac3ff2902926548`). Native Firebase reads it; the build fails without it. |
+| `ios/Flutter/Secrets.xcconfig` | Copy `Secrets.xcconfig.example` and set `GOOGLE_MAPS_IOS_API_KEY`: a separate Maps key, restricted to **iOS apps** with bundle ID `parkour.spot` and to the **Maps SDK for iOS**. Without it the map stays blank. |
+
+Run against the emulators on a simulator (`xcrun simctl list devices` for IDs; install a runtime with `xcodebuild -downloadPlatform iOS`). The simulator reaches the emulators on `127.0.0.1`.
+
+```bash
+./scripts/start_emulators.sh                     # other terminal
+./scripts/run_ios_with_emulators.sh "iPhone 17"
+```
+
+**Apple Developer setup** (needed for devices, push, Universal Links, Sign in with Apple and the App Store):
+
+1. Enroll in the Apple Developer Program. In Xcode → Runner target → Signing & Capabilities pick the team (automatic signing). This writes `DEVELOPMENT_TEAM` into `project.pbxproj` and registers the App ID `parkour.spot` with the capabilities in `ios/Runner/Runner.entitlements`: Push Notifications, Associated Domains, Sign in with Apple and App Attest.
+2. Replace `TEAMID` in `web/.well-known/apple-app-site-association` with the Team ID and deploy Hosting. Check what Apple's CDN serves: `https://app-site-association.cdn-apple.com/a/v1/parkour.spot` (it caches for up to a day).
+3. **Push:** create an APNs authentication key (Keys → +, Apple Push Notifications service) and upload the `.p8` in Firebase Console → Project settings → Cloud Messaging → Apple app configuration.
+4. **App Check:** Firebase Console → App Check → Apps → iOS app: register **App Attest**, and **DeviceCheck** (needs a DeviceCheck key) for devices without App Attest. Debug builds use the debug provider; register the token the app prints in the Xcode console on first run. Do not switch enforcement on before `placesAppCheck.missing` stops appearing for iOS in the Functions logs.
+
+**Universal Links** cover all of `https://parkour.spot` except the paths Hosting serves itself (auth action links, `/api`, `/calendar`, sitemaps, unsubscribe, share images), which the AASA file excludes so they open in Safari. Keep that list in step with `lib/utils/app_link_paths.dart` (Android has no exclusions and uses that list to open them in an in-app web view). The same file's `webcredentials` entry lets iOS Password AutoFill offer passwords saved for parkour.spot.
+
+**Google Sign-In** returns to the app through the URL scheme in `ios/Runner/Info.plist` (`CFBundleURLTypes`), which is the `REVERSED_CLIENT_ID` from `GoogleService-Info.plist`. Update both together if the iOS OAuth client changes.
+
+**Privacy:** `ios/Runner/PrivacyInfo.xcprivacy` declares the data the app collects, mirroring the privacy policy; keep the App Store Connect privacy answers in step with it. Analytics never collects the advertising ID (`GOOGLE_ANALYTICS_ADID_COLLECTION_ENABLED` in `Info.plist`).
+
+**Release:** `./scripts/build_ios_production.sh` (bump `version:` in `pubspec.yaml` first) builds `build/ios/ipa/` and an archive; upload with Apple's Transporter app or Xcode Organizer.
+
+### **Sign in with Apple**
+
+`AuthService.signInWithApple` uses the native Apple sheet on iOS, a popup on web and Apple's web flow in a browser tab on Android. The **Continue with Apple** button only shows when the app is built with `APPLE_SIGN_IN_ENABLED=true`; every build and run script passes it through from `.env` / `.env.emulator`. Turn it on once the provider is set up:
+
+1. Firebase Console → Authentication → Sign-in method → **Apple**: enable. This is all the iOS app needs.
+2. Web and Android also need Apple's web flow. In Apple Developer → Identifiers create a **Services ID**, enable Sign in with Apple on it with domain `parkour.spot` and return URL `https://parkour.spot/__/auth/handler`. Create a **key** with Sign in with Apple. Enter the Services ID, Team ID, Key ID and private key in the Firebase Apple provider.
+3. **Private relay email:** people who hide their email get a `@privaterelay.appleid.com` address. Apple only forwards mail from registered senders: add `noreply@parkour.spot` (and the domain) under Certificates, Identifiers & Profiles → Services → Sign in with Apple for Email Communication, or Brevo and Firebase Auth emails to those users bounce.
+
+Signing in with Apple when an account with the same email already exists (Google or password) fails with `account-exists-with-different-credential`; the login screen asks the user to use their original method.
+
 ### **Common Workflows**
 
 #### **Production Build**
 ```bash
 # Build the Flutter app for production
 ./scripts/build_production.sh
+
+# Build the iOS IPA for App Store Connect / TestFlight (see "iOS app")
+./scripts/build_ios_production.sh
 
 # Build the signed Android App Bundle for Google Play
 # (bump `version:` in pubspec.yaml first; output: build/app/outputs/bundle/release/app-release.aab)
@@ -526,6 +572,8 @@ flutter upgrade
 | **Web** | ✅ Ready | Firebase Hosting + PWA |
 | **Mobile Web** | ✅ Ready | Works on iOS Safari, Android Chrome |
 | **PWA** | ✅ Ready | Installable on mobile devices |
+| **Android** | ✅ Ready | Google Play (`parkour.spot`) |
+| **iOS** | 🚧 In progress | Builds and runs; needs Apple Developer setup before TestFlight (see "iOS app") |
 
 ## 🤝 Contributing
 

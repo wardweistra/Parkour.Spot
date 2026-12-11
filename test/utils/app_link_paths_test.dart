@@ -13,6 +13,9 @@ void main() {
       expect(isNonAppLinkPath('/sitemaps/spots-1.xml'), isTrue);
       expect(isNonAppLinkPath('/.well-known/assetlinks.json'), isTrue);
       expect(isNonAppLinkPath('/API/v1/spots'), isTrue);
+      expect(isNonAppLinkPath('/email/unsubscribe'), isTrue);
+      expect(isNonAppLinkPath('/year/2026/someone/story.jpg'), isTrue);
+      expect(isNonAppLinkPath('/year/2026/someone/square.jpg'), isTrue);
     });
 
     test('leaves app routes alone', () {
@@ -22,6 +25,7 @@ void main() {
       expect(isNonAppLinkPath('/event/abc'), isFalse);
       expect(isNonAppLinkPath('/user/someone'), isFalse);
       expect(isNonAppLinkPath('/list/abc'), isFalse);
+      expect(isNonAppLinkPath('/year/2026/someone'), isFalse);
       expect(isNonAppLinkPath('/nl'), isFalse);
       expect(isNonAppLinkPath('/nl/amsterdam'), isFalse);
       expect(isNonAppLinkPath('/nl/amsterdam/abc'), isFalse);

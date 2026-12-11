@@ -195,6 +195,9 @@ void main() async {
   // Android: Play Integrity in release builds; debug/profile builds use the
   // debug provider, whose token is printed to logcat on first run and has to
   // be registered in the Firebase console.
+  // iOS: App Attest (DeviceCheck on devices without it) in release builds;
+  // debug/profile builds use the debug provider, whose token is printed to the
+  // Xcode console on first run.
   const recaptchaSiteKey = String.fromEnvironment('RECAPTCHA_SITE_KEY');
   var webAppCheckActive = false;
   if (!useEmulator) {
@@ -211,6 +214,12 @@ void main() async {
           providerAndroid: kReleaseMode
               ? const AndroidPlayIntegrityProvider()
               : const AndroidDebugProvider(),
+        );
+      } else if (defaultTargetPlatform == TargetPlatform.iOS) {
+        await FirebaseAppCheck.instance.activate(
+          providerApple: kReleaseMode
+              ? const AppleAppAttestWithDeviceCheckFallbackProvider()
+              : const AppleDebugProvider(),
         );
       }
     } catch (e) {
@@ -622,7 +631,7 @@ class _ParkourSpotAppState extends State<ParkourSpotApp> {
 }
 
 /// Ensures [WebPushSubscriptionService] is built after the first frame on
-/// platforms that support push (web + Android).
+/// platforms that support push (web, Android, iOS).
 class _EagerWebPushInit extends StatefulWidget {
   const _EagerWebPushInit({required this.child});
 
@@ -636,8 +645,7 @@ class _EagerWebPushInitState extends State<_EagerWebPushInit> {
   @override
   void initState() {
     super.initState();
-    final supported = kIsWeb || defaultTargetPlatform == TargetPlatform.android;
-    if (supported) {
+    if (WebPushSubscriptionService.isSupportedPlatform) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         Provider.of<WebPushSubscriptionService>(context, listen: false);

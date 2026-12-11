@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Push notifications through APNs (FCM). Xcode switches this to
+	     production when exporting for TestFlight / the App Store. -->
+	<key>aps-environment</key>
+	<string>development</string>
+	<key>com.apple.developer.applesignin</key>
+	<array>
+		<string>Default</string>
+	</array>
+	<!-- Universal Links for https://parkour.spot/... and Password AutoFill
+	     with passwords saved for the web app, both verified via
+	     web/.well-known/apple-app-site-association. -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:parkour.spot</string>
+		<string>webcredentials:parkour.spot</string>
+	</array>
+	<!-- App Check: App Attest (falls back to DeviceCheck), release builds. -->
+	<key>com.apple.developer.devicecheck.appattest-environment</key>
+	<string>production</string>
+</dict>
+</plist>
