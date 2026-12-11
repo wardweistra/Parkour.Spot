@@ -136,13 +136,17 @@ Reuse existing conditional-import pattern (`if (dart.library.js_interop)`).
 
 ### Phase 2 — iOS MVP
 
-- [ ] Firebase iOS app + `GoogleService-Info.plist`
-- [ ] Google Sign-In URL schemes / reversed client ID
-- [ ] APNs key in Firebase; notification entitlements
-- [ ] Universal Links + `apple-app-site-association`
-- [ ] Camera / photo / location Info.plist strings
-- [ ] Apple Maps preferred when `Platform.isIOS`
+- [x] Firebase iOS app + `GoogleService-Info.plist` (now bundled into the app)
+- [x] Google Sign-In URL schemes / reversed client ID
+- [ ] APNs key in Firebase; [x] notification entitlements
+- [x] Universal Links + `apple-app-site-association` (Team ID still a placeholder)
+- [x] Camera / photo / location Info.plist strings
+- [x] Apple Maps preferred when `Platform.isIOS`
+- [x] Sign in with Apple (all platforms, behind `APPLE_SIGN_IN_ENABLED`)
+- [ ] In-app account deletion (App Review 5.1.1(v))
 - [ ] TestFlight → App Review
+
+**Status:** **Code complete** (2026-12-11), blocked on Apple Developer enrollment. See [phase-2-ios-mvp.md](phase-2-ios-mvp.md).
 
 **Exit criteria:** TestFlight build passes core parity checklist; App Review submission ready.
 
@@ -192,5 +196,7 @@ Native is **not** “same as PWA with a different icon”:
 | 2026-09-05 | **Phase 1 code complete.** Permissions/Maps wiring, Google Sign-In native path, Android FCM + Functions payloads, App Links + assetlinks, share sheet, analytics, release signing. Console/Play upload steps documented in [phase-1-android-mvp.md](phase-1-android-mvp.md). |
 | 2026-09-05 | Renamed application / bundle ID to `parkour.spot` (Android + iOS). New Firebase apps: Android `…:android:c50362d42802754e926548`, iOS `…:ios:ff99a9aac3ff2902926548`. Old Android app `spot.parkour.app` left in Firebase unused. |
 | 2026-11-14 | **Android web-parity pass.** Build toolchain moved to Gradle 9.5.0 / AGP 9.3.1 / Kotlin 2.4.20 so the app builds on current Flutter stable again. External links (`<queries>`), branded launcher/notification icons, device timezone for events, App Check (Play Integrity), non-app `parkour.spot` paths in a web view, system back handling, device-worded push copy, native KML picker. Details in [phase-1-android-mvp.md](phase-1-android-mvp.md#web-parity-pass-2026-11-14). Needs device verification + App Check console registration. |
+
+| 2026-12-11 | **Phase 2 code complete.** iOS builds again on Flutter 3.50 / Xcode 27 (CocoaPods removed, Swift Package Manager only) and runs in the simulator. `GoogleService-Info.plist` bundled, Maps key, Google + Apple sign-in, push, App Check (App Attest), Universal Links, icons, privacy manifest. Waiting on Apple Developer enrollment; in-app account deletion needed before App Review. Details in [phase-2-ios-mvp.md](phase-2-ios-mvp.md). |
 
 Update this table as phases complete.

@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
+import '../../config/app_config.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/custom_text_field.dart';
 import '../../widgets/custom_button.dart';
@@ -25,6 +27,10 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isLogin = true;
   bool _isLoading = false;
   bool _isGoogleSignInLoading = false;
+  bool _isAppleSignInLoading = false;
+
+  bool get _isBusy =>
+      _isLoading || _isGoogleSignInLoading || _isAppleSignInLoading;
 
   /// Sign-up only: newsletter email such as the yearly review. On by default.
   bool _emailNewsletter = true;
@@ -416,6 +422,71 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// Closing the Apple sheet (iOS), popup (web) or browser tab (Android) is
+  /// not an error worth a snackbar.
+  static const _appleSignInCancelCodes = {
+    'canceled',
+    'popup-closed-by-user',
+    'cancelled-popup-request',
+    'web-context-canceled',
+  };
+
+  Future<void> _signInWithApple() async {
+    setState(() {
+      _isAppleSignInLoading = true;
+    });
+
+    try {
+      final authService = Provider.of<AuthService>(context, listen: false);
+      final success = await authService.signInWithApple(
+        signUpEmailNewsletter: _isLogin ? null : _emailNewsletter,
+      );
+      if (!mounted) return;
+
+      if (success && authService.isAuthenticated) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Signed in with Apple successfully!'),
+            backgroundColor: Colors.green,
+          ),
+        );
+        _redirectAfterAuth();
+      } else if (authService.lastAppleSignInErrorCode ==
+          'account-exists-with-different-credential') {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'An account with this email already exists. Sign in with '
+              'Google or your email and password instead.',
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      } else if (!_appleSignInCancelCodes.contains(
+        authService.lastAppleSignInErrorCode,
+      )) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Apple Sign-In failed. Please try again.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isAppleSignInLoading = false;
+        });
+      }
+    }
+  }
+
   void _goBack() {
     // Check if we can pop back to a previous page
     if (Navigator.canPop(context)) {
@@ -493,7 +564,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       if (!_isLogin) ...[
                         CheckboxListTile(
                           value: _emailNewsletter,
-                          onChanged: (_isLoading || _isGoogleSignInLoading)
+                          onChanged: _isBusy
                               ? null
                               : (value) => setState(
                                   () => _emailNewsletter = value ?? false,
@@ -510,11 +581,55 @@ class _LoginScreenState extends State<LoginScreen> {
                         const SizedBox(height: 16),
                       ],
 
+                      // Sign in with Apple: black button with the Apple
+                      // logo, per Apple's guidelines; listed before Google.
+                      if (AppConfig.appleSignInEnabled) ...[
+                        ElevatedButton.icon(
+                          onPressed: _isBusy ? null : _signInWithApple,
+                          icon: _isAppleSignInLoading
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      Colors.white,
+                                    ),
+                                  ),
+                                )
+                              : const FaIcon(
+                                  FontAwesomeIcons.apple,
+                                  size: 20,
+                                  color: Colors.white,
+                                ),
+                          label: Text(
+                            _isAppleSignInLoading
+                                ? 'Signing in...'
+                                : 'Continue with Apple',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              color: Colors.white,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.black,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 12,
+                              horizontal: 16,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            elevation: 2,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+
                       // Google Sign-In Button
                       ElevatedButton.icon(
-                        onPressed: (_isLoading || _isGoogleSignInLoading)
-                            ? null
-                            : _signInWithGoogle,
+                        onPressed: _isBusy ? null : _signInWithGoogle,
                         icon: _isGoogleSignInLoading
                             ? const SizedBox(
                                 width: 20,
@@ -643,7 +758,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             : const [AutofillHints.newPassword],
                         textInputAction: TextInputAction.done,
                         onFieldSubmitted: (_) {
-                          if (!_isLoading && !_isGoogleSignInLoading) {
+                          if (!_isBusy) {
                             _submitForm();
                           }
                         },
@@ -662,9 +777,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                       // Submit Button
                       CustomButton(
-                        onPressed: (_isLoading || _isGoogleSignInLoading)
-                            ? null
-                            : _submitForm,
+                        onPressed: _isBusy ? null : _submitForm,
                         text: _isLoading
                             ? 'Please wait...'
                             : (_isLogin ? 'Login' : 'Sign Up'),
@@ -675,9 +788,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                       // Toggle Mode Button
                       TextButton(
-                        onPressed: (_isLoading || _isGoogleSignInLoading)
-                            ? null
-                            : _toggleMode,
+                        onPressed: _isBusy ? null : _toggleMode,
                         child: Text(
                           _isLogin
                               ? 'Don\'t have an account? Sign Up'
@@ -689,7 +800,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       if (_isLogin) ...[
                         const SizedBox(height: 16),
                         TextButton(
-                          onPressed: (_isLoading || _isGoogleSignInLoading)
+                          onPressed: _isBusy
                               ? null
                               : () {
                                   _showForgotPasswordDialog();

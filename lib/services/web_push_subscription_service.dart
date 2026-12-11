@@ -16,7 +16,7 @@ enum WebPushPermissionState { unknown, notDetermined, denied, authorized }
 
 class WebPushSubscriptionService extends ChangeNotifier {
   WebPushSubscriptionService() {
-    _isSupported = kIsWeb || defaultTargetPlatform == TargetPlatform.android;
+    _isSupported = isSupportedPlatform;
     _platform = kIsWeb
         ? 'web'
         : (defaultTargetPlatform == TargetPlatform.android
@@ -25,6 +25,12 @@ class WebPushSubscriptionService extends ChangeNotifier {
                     ? 'ios'
                     : defaultTargetPlatform.name));
   }
+
+  /// Web (FCM web push), Android (FCM) and iOS (FCM over APNs).
+  static bool get isSupportedPlatform =>
+      kIsWeb ||
+      defaultTargetPlatform == TargetPlatform.android ||
+      defaultTargetPlatform == TargetPlatform.iOS;
 
   static const _installationIdPrefsKey = 'web_push_installation_id';
   static const _androidPermissionRequestedPrefsKey =

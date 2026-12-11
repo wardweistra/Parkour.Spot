@@ -2,32 +2,92 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>FirebaseMessagingInstallationIdEnabled</key>
-	<true/>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Parkour Spot</string>
+	<string>Parkour·Spot</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
+	<!-- The languages the app is translated into (l10n/*.arb). iOS uses this
+	     list to pick the language of system UI shown for the app. -->
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>de</string>
+		<string>es</string>
+		<string>fr</string>
+		<string>nl</string>
+		<string>pt</string>
+	</array>
 	<key>CFBundleName</key>
-	<string>parkour_spot</string>
+	<string>Parkour·Spot</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>$(FLUTTER_BUILD_NAME)</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
+	<!-- Sign in with Google: the reversed iOS OAuth client ID
+	     (REVERSED_CLIENT_ID in GoogleService-Info.plist), so the Google
+	     sign-in page can return to the app. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.999200005209-cuql0pscigbh2c5h9fqrq7q8gf98a82n</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<!-- FCM direct send: register()/onRegistered deliver the Firebase
+	     Installation ID instead of a registration token. -->
+	<key>FirebaseMessagingInstallationIdEnabled</key>
+	<true/>
+	<!-- Incoming Universal Links are handled by app_links in lib/main.dart
+	     (which sends API/calendar/etc. paths to an in-app web view). Disable
+	     Flutter's built-in deep linking so GoRouter doesn't also route them. -->
+	<key>FlutterDeepLinkingEnabled</key>
+	<false/>
+	<!-- Google Maps SDK key, read by AppDelegate. Set GOOGLE_MAPS_IOS_API_KEY
+	     in ios/Flutter/Secrets.xcconfig (see Secrets.xcconfig.example). -->
+	<key>GMSApiKey</key>
+	<string>$(GOOGLE_MAPS_IOS_API_KEY)</string>
+	<!-- Firebase Analytics only counts screen views; never collect the
+	     advertising ID or use the data for ads personalization. -->
+	<key>GOOGLE_ANALYTICS_ADID_COLLECTION_ENABLED</key>
+	<false/>
+	<key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS</key>
+	<false/>
+	<!-- Only standard HTTPS encryption: skips the export compliance question
+	     on every App Store Connect upload. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<!-- url_launcher: canLaunchUrl() returns false for any scheme other than
+	     http(s) unless it is listed here. -->
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>instagram</string>
+		<string>mailto</string>
+		<string>webcal</string>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Parkour·Spot uses the camera so you can photograph spots you add or edit.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Parkour·Spot uses your location to find nearby spots and place new ones on the map.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Parkour·Spot accesses your photo library so you can attach spot photos.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -51,6 +111,12 @@
 	</dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<!-- Lets FCM deliver notification opens and data while the app is in the
+	     background. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>
@@ -68,11 +134,5 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
-	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>ParkourSpot uses your location to find nearby spots and place new ones on the map.</string>
-	<key>NSCameraUsageDescription</key>
-	<string>ParkourSpot uses the camera so you can photograph spots you add or edit.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>ParkourSpot accesses your photo library so you can attach spot photos.</string>
 </dict>
 </plist>

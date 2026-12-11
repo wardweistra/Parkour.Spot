@@ -1,4 +1,5 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 
 /// Compile-time environment variables (from `--dart-define` / `.env` scripts).
 class FirebaseEnvVars {
@@ -10,6 +11,9 @@ class FirebaseEnvVars {
   );
   static const String firebaseAppIdAndroid = String.fromEnvironment(
     'FIREBASE_APP_ID_ANDROID',
+  );
+  static const String firebaseAppIdIos = String.fromEnvironment(
+    'FIREBASE_APP_ID_IOS',
   );
   static const String firebaseMessagingSenderId = String.fromEnvironment(
     'FIREBASE_MESSAGING_SENDER_ID',
@@ -29,6 +33,12 @@ class FirebaseEnvVars {
   static const String firebaseWebPushVapidKey = String.fromEnvironment(
     'FIREBASE_WEB_PUSH_VAPID_KEY',
   );
+
+  /// Shows "Continue with Apple". Leave off until the Apple provider is set
+  /// up in Firebase Authentication (see README, Sign in with Apple).
+  static const bool appleSignInEnabled = bool.fromEnvironment(
+    'APPLE_SIGN_IN_ENABLED',
+  );
 }
 
 class AppConfig {
@@ -44,6 +54,8 @@ class AppConfig {
 
   static String get firebaseAppIdAndroid =>
       FirebaseEnvVars.firebaseAppIdAndroid;
+
+  static String get firebaseAppIdIos => FirebaseEnvVars.firebaseAppIdIos;
 
   static String get firebaseMessagingSenderId =>
       FirebaseEnvVars.firebaseMessagingSenderId;
@@ -66,11 +78,16 @@ class AppConfig {
   static String get firebaseWebPushVapidKey =>
       FirebaseEnvVars.firebaseWebPushVapidKey;
 
+  static bool get appleSignInEnabled => FirebaseEnvVars.appleSignInEnabled;
+
   // Validation
   static bool get isConfigured {
     final hasCore = firebaseApiKey.isNotEmpty && firebaseProjectId.isNotEmpty;
     if (!hasCore) return false;
     if (kIsWeb) return firebaseAppIdWeb.isNotEmpty;
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      return firebaseAppIdIos.isNotEmpty;
+    }
     return firebaseAppIdAndroid.isNotEmpty;
   }
 
@@ -83,6 +100,7 @@ class AppConfig {
         - FIREBASE_API_KEY
         - FIREBASE_APP_ID_WEB (web builds)
         - FIREBASE_APP_ID_ANDROID (Android builds)
+        - FIREBASE_APP_ID_IOS (iOS builds)
         - FIREBASE_PROJECT_ID
         - FIREBASE_MESSAGING_SENDER_ID
         - FIREBASE_AUTH_DOMAIN

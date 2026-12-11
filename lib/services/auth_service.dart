@@ -516,6 +516,51 @@ class AuthService extends ChangeNotifier {
     }
   }
 
+  /// Firebase error code of the last failed [signInWithApple], so the UI can
+  /// explain `account-exists-with-different-credential`.
+  String? get lastAppleSignInErrorCode => _lastAppleSignInErrorCode;
+  String? _lastAppleSignInErrorCode;
+
+  /// Sign in with Apple. iOS uses the native Apple sheet; web opens Apple's
+  /// page in a popup; Android goes through Apple's web flow in a browser tab.
+  /// Needs the Apple provider in Firebase Authentication (web and Android also
+  /// need its Services ID, key and team), see README.
+  ///
+  /// Apple sends the user's name only on the very first sign-in; on iOS
+  /// Firebase stores it as the display name.
+  Future<bool> signInWithApple({bool? signUpEmailNewsletter}) async {
+    try {
+      _isLoading = true;
+      _lastAppleSignInErrorCode = null;
+      // Set before signing in: the auth listener may create the profile
+      // before the sign-in call returns.
+      _pendingSignUpEmailNewsletter = signUpEmailNewsletter;
+      notifyListeners();
+
+      final provider = AppleAuthProvider()
+        ..addScope('email')
+        ..addScope('name');
+      final userCredential = kIsWeb
+          ? await _auth.signInWithPopup(provider)
+          : await _auth.signInWithProvider(provider);
+
+      if (userCredential.user != null) {
+        await _updateLastLogin();
+      }
+      return true;
+    } on FirebaseAuthException catch (e) {
+      _lastAppleSignInErrorCode = e.code;
+      debugPrint('Apple Sign-In error: ${e.code} ${e.message}');
+      return false;
+    } catch (e) {
+      debugPrint('Apple Sign-In error: $e');
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
   /// Native Google Sign-In → Firebase credential (Android / iOS).
   Future<UserCredential> _signInWithGoogleNative() async {
     final googleSignIn = GoogleSignIn.instance;

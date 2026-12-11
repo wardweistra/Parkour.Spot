@@ -1,0 +1,86 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": [
+          "TEAMID.parkour.spot"
+        ],
+        "components": [
+          {
+            "/": "/__/*",
+            "exclude": true,
+            "comment": "Served by Hosting, not the app (lib/utils/app_link_paths.dart)"
+          },
+          {
+            "/": "/api/*",
+            "exclude": true,
+            "comment": "Served by Hosting, not the app (lib/utils/app_link_paths.dart)"
+          },
+          {
+            "/": "/calendar/*",
+            "exclude": true,
+            "comment": "Served by Hosting, not the app (lib/utils/app_link_paths.dart)"
+          },
+          {
+            "/": "/mcp",
+            "exclude": true,
+            "comment": "Served by Hosting, not the app (lib/utils/app_link_paths.dart)"
+          },
+          {
+            "/": "/mcp/*",
+            "exclude": true,
+            "comment": "Served by Hosting, not the app (lib/utils/app_link_paths.dart)"
+          },
+          {
+            "/": "/email/unsubscribe",
+            "exclude": true,
+            "comment": "Served by Hosting, not the app (lib/utils/app_link_paths.dart)"
+          },
+          {
+            "/": "/sitemap.xml",
+            "exclude": true,
+            "comment": "Served by Hosting, not the app (lib/utils/app_link_paths.dart)"
+          },
+          {
+            "/": "/sitemaps/*",
+            "exclude": true,
+            "comment": "Served by Hosting, not the app (lib/utils/app_link_paths.dart)"
+          },
+          {
+            "/": "/robots.txt",
+            "exclude": true,
+            "comment": "Served by Hosting, not the app (lib/utils/app_link_paths.dart)"
+          },
+          {
+            "/": "/manifest.json",
+            "exclude": true,
+            "comment": "Served by Hosting, not the app (lib/utils/app_link_paths.dart)"
+          },
+          {
+            "/": "/favicon.ico",
+            "exclude": true,
+            "comment": "Served by Hosting, not the app (lib/utils/app_link_paths.dart)"
+          },
+          {
+            "/": "/.well-known/*",
+            "exclude": true,
+            "comment": "Served by Hosting, not the app (lib/utils/app_link_paths.dart)"
+          },
+          {
+            "/": "/year/*/*/*.jpg",
+            "exclude": true,
+            "comment": "Served by Hosting, not the app (lib/utils/app_link_paths.dart)"
+          },
+          {
+            "/": "*"
+          }
+        ]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": [
+      "TEAMID.parkour.spot"
+    ]
+  }
+}
