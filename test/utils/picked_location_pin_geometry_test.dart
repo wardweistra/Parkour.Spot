@@ -1,5 +1,3 @@
-import 'dart:ui' show Offset;
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:parkour_spot/utils/marker_icon_utils.dart';
 import 'package:parkour_spot/utils/picked_location_pin_geometry.dart';
