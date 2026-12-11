@@ -2006,9 +2006,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get spotDetailImprovedByAfterAnd => ' en verbeterd door ';
 
   @override
-  String get spotDetailUnknownUser => 'Onbekend';
-
-  @override
   String get spotDetailListJoinAnd => ' en ';
 
   @override
@@ -5905,7 +5902,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get settingsDeleteAccountSubtitle =>
-      'Zo verwijder je je account en gegevens';
+      'Je account en gegevens definitief verwijderen';
 
   @override
   String get parkourScoreCardUpcoming => 'Scores komen live op ParkourScore';
@@ -6177,4 +6174,65 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get eventClusterLoadError =>
       'Kon dit event niet laden. Ga terug en probeer het opnieuw.';
+
+  @override
+  String get deleteAccountDialogTitle => 'Account verwijderen?';
+
+  @override
+  String get deleteAccountDialogDeleted =>
+      'We verwijderen je profiel, opgeslagen spots en lijsten, check-ins, geplande sessies, instellingen en meldingen.';
+
+  @override
+  String get deleteAccountDialogKept =>
+      'Spots, foto\'s, events, beoordelingen en openbare lijsten die je hebt toegevoegd blijven op de kaart, zonder je naam.';
+
+  @override
+  String get deleteAccountDialogIrreversible =>
+      'Dit kan niet ongedaan worden gemaakt.';
+
+  @override
+  String get deleteAccountMoreInfo => 'Wat er verwijderd wordt en wat blijft';
+
+  @override
+  String get deleteAccountPasswordPrompt =>
+      'Vul je wachtwoord in om te bevestigen.';
+
+  @override
+  String get deleteAccountPasswordLabel => 'Wachtwoord';
+
+  @override
+  String get deleteAccountGooglePrompt =>
+      'Ter bevestiging log je nog een keer in met Google.';
+
+  @override
+  String get deleteAccountConfirmButton => 'Account verwijderen';
+
+  @override
+  String get deleteAccountCancel => 'Annuleren';
+
+  @override
+  String get deleteAccountWrongPassword =>
+      'Dat wachtwoord klopt niet. Probeer het opnieuw.';
+
+  @override
+  String get deleteAccountReauthFailed =>
+      'We konden niet bevestigen dat jij het bent. Probeer het opnieuw.';
+
+  @override
+  String get deleteAccountAdminError =>
+      'Beheerdersaccounts kun je hier niet verwijderen. Vraag eerst een andere beheerder om je beheerdersrol weg te halen.';
+
+  @override
+  String get deleteAccountRecentLoginError =>
+      'Log uit, log opnieuw in en probeer het nog een keer.';
+
+  @override
+  String get deleteAccountFailed =>
+      'Je account kon niet worden verwijderd. Probeer het opnieuw.';
+
+  @override
+  String get deleteAccountDeleting => 'Je account wordt verwijderd…';
+
+  @override
+  String get deleteAccountDone => 'Je account is verwijderd.';
 }

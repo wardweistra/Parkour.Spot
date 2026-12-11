@@ -2021,9 +2021,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get spotDetailImprovedByAfterAnd => ' und verbessert von ';
 
   @override
-  String get spotDetailUnknownUser => 'Unbekannt';
-
-  @override
   String get spotDetailListJoinAnd => ' und ';
 
   @override
@@ -5958,7 +5955,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get settingsDeleteAccountSubtitle =>
-      'So löschst du dein Konto und deine Daten';
+      'Dein Konto und deine Daten endgültig löschen';
 
   @override
   String get parkourScoreCardUpcoming =>
@@ -6232,4 +6229,65 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get eventClusterLoadError =>
       'Dieses Event konnte nicht geladen werden. Geh zurück und versuche es erneut.';
+
+  @override
+  String get deleteAccountDialogTitle => 'Konto löschen?';
+
+  @override
+  String get deleteAccountDialogDeleted =>
+      'Wir löschen dein Profil, deine gespeicherten Spots und Listen, Check-ins, geplanten Sessions, Einstellungen und Benachrichtigungen.';
+
+  @override
+  String get deleteAccountDialogKept =>
+      'Spots, Fotos, Events, Bewertungen und öffentliche Listen, die du hinzugefügt hast, bleiben auf der Karte, ohne deinen Namen.';
+
+  @override
+  String get deleteAccountDialogIrreversible =>
+      'Das kann nicht rückgängig gemacht werden.';
+
+  @override
+  String get deleteAccountMoreInfo => 'Was gelöscht wird und was bleibt';
+
+  @override
+  String get deleteAccountPasswordPrompt =>
+      'Gib zur Bestätigung dein Passwort ein.';
+
+  @override
+  String get deleteAccountPasswordLabel => 'Passwort';
+
+  @override
+  String get deleteAccountGooglePrompt =>
+      'Zur Bestätigung meldest du dich noch einmal mit Google an.';
+
+  @override
+  String get deleteAccountConfirmButton => 'Konto löschen';
+
+  @override
+  String get deleteAccountCancel => 'Abbrechen';
+
+  @override
+  String get deleteAccountWrongPassword =>
+      'Das Passwort stimmt nicht. Versuch es noch einmal.';
+
+  @override
+  String get deleteAccountReauthFailed =>
+      'Wir konnten nicht bestätigen, dass du es bist. Versuch es noch einmal.';
+
+  @override
+  String get deleteAccountAdminError =>
+      'Admin-Konten können hier nicht gelöscht werden. Bitte zuerst einen anderen Admin, dir die Admin-Rolle zu entziehen.';
+
+  @override
+  String get deleteAccountRecentLoginError =>
+      'Bitte melde dich ab, wieder an und versuch es dann noch einmal.';
+
+  @override
+  String get deleteAccountFailed =>
+      'Dein Konto konnte nicht gelöscht werden. Bitte versuch es noch einmal.';
+
+  @override
+  String get deleteAccountDeleting => 'Dein Konto wird gelöscht…';
+
+  @override
+  String get deleteAccountDone => 'Dein Konto wurde gelöscht.';
 }

@@ -35,6 +35,10 @@ const yauzl = require("yauzl");
 const https = require("https");
 const path = require("path");
 const {downloadTextFromUrl, looksLikeIcs} = require("./lib/download-text");
+const {
+  assertRecentSignIn,
+  deleteUserAccount,
+} = require("./lib/account-deletion");
 const countries = require("i18n-iso-countries");
 
 // Initialize Firebase Admin. v14 removed the namespaced root API.
@@ -7315,6 +7319,34 @@ exports.onSpotListUpdatedClearFeatured = onDocumentUpdated(
 );
 
 // Spot list sharing: owner invites another user (edit or view).
+/**
+ * Callable: the signed-in user deletes their own account (Settings → Delete
+ * account). Requires a sign-in from the last few minutes; the app signs the
+ * user in again first. See lib/account-deletion.js for what is deleted and
+ * what stays.
+ */
+exports.deleteMyAccount = onCall(
+    {region: "europe-west1", timeoutSeconds: 540, memory: "512MiB"},
+    async (request) => {
+      const uid = assertRecentSignIn({auth: request.auth, HttpsError});
+      try {
+        const summary = await deleteUserAccount({
+          db,
+          FieldValue,
+          auth: firebaseAuth,
+          bucket,
+          HttpsError,
+        }, uid);
+        logger.info("Account deleted", {uid, summary});
+        return {deleted: true};
+      } catch (error) {
+        if (error instanceof HttpsError) throw error;
+        logger.error("Account deletion failed", {uid, error: error.message});
+        throw new HttpsError("internal", "Account deletion failed");
+      }
+    },
+);
+
 exports.inviteToSpotList = onCall(
     {region: "europe-west1"},
     async (request) => {

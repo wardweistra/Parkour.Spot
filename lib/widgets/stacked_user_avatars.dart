@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../utils/person_name.dart';
+
 /// Compact overlapping circle avatars for presence / who-rated chips.
 class StackedUserAvatars extends StatelessWidget {
   const StackedUserAvatars({
@@ -124,10 +126,7 @@ class _StackedAvatarCircle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final photo = entry.photoURL?.trim();
-    final name = entry.displayName?.trim();
-    final initial = (name != null && name.isNotEmpty)
-        ? name[0].toUpperCase()
-        : '?';
+    final name = knownPersonName(entry.displayName);
 
     return CircleAvatar(
       radius: radius,
@@ -136,14 +135,17 @@ class _StackedAvatarCircle extends StatelessWidget {
           ? NetworkImage(photo)
           : null,
       child: (photo == null || photo.isEmpty)
-          ? Text(
-              initial,
-              style: TextStyle(
-                fontSize: radius * 0.9,
-                fontWeight: FontWeight.w600,
-                color: foregroundColor,
-              ),
-            )
+          ? (name == null
+                // No name (none set, or a deleted account).
+                ? Icon(Icons.person, size: radius * 1.3, color: foregroundColor)
+                : Text(
+                    name[0].toUpperCase(),
+                    style: TextStyle(
+                      fontSize: radius * 0.9,
+                      fontWeight: FontWeight.w600,
+                      color: foregroundColor,
+                    ),
+                  ))
           : null,
     );
   }

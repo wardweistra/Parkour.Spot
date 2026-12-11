@@ -8,6 +8,7 @@ import '../constants/spot_detail_ui.dart';
 import '../l10n/app_localizations.dart';
 import '../models/event_interest.dart';
 import '../models/parkour_event.dart';
+import '../services/profile_link_service.dart';
 import '../services/auth_service.dart';
 import '../services/event_interest_service.dart';
 import '../services/snackbar_service.dart';
@@ -547,7 +548,10 @@ class _EventInterestRosterListState extends State<_EventInterestRosterList>
         final tile = _EventInterestPersonTile(
           person: person,
           isPast: widget.isPast,
-          onTap: () => widget.onPersonTap(person),
+          // Private profiles don't open.
+          onTap: context.watch<ProfileLinkService>().canOpen(person.userId)
+              ? () => widget.onPersonTap(person)
+              : null,
         );
         if (reduceMotion || _controller.value >= 1) return tile;
 
@@ -628,12 +632,12 @@ class _EventInterestPersonTile extends StatelessWidget {
   const _EventInterestPersonTile({
     required this.person,
     required this.isPast,
-    required this.onTap,
+    this.onTap,
   });
 
   final EventInterestPerson person;
   final bool isPast;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {

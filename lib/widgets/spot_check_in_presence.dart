@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
 import '../models/spot_check_in.dart';
+import '../services/profile_link_service.dart';
 import '../services/auth_service.dart';
 import '../services/spot_check_in_service.dart';
 import '../services/user_profile_service.dart';
@@ -701,11 +702,14 @@ class CheckInUserCard extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () async {
-          final uid = c.userId;
-          Navigator.of(context).pop();
-          await navigateToUserProfileForCheckIn(hostContext, uid);
-        },
+        // Private profiles don't open.
+        onTap: context.watch<ProfileLinkService>().canOpen(c.userId)
+            ? () async {
+                final uid = c.userId;
+                Navigator.of(context).pop();
+                await navigateToUserProfileForCheckIn(hostContext, uid);
+              }
+            : null,
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(

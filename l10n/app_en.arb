@@ -2455,7 +2455,6 @@
   "spotDetailFromFolder": " from the folder ",
   "spotDetailImprovedByAfterComma": ", improved by ",
   "spotDetailImprovedByAfterAnd": " and improved by ",
-  "spotDetailUnknownUser": "Unknown",
   "spotDetailListJoinAnd": " and ",
   "spotDetailListJoinComma": ", ",
   "spotDetailLastUpdatedAfterCommaAnd": ", and last updated {date}.",
@@ -6205,9 +6204,9 @@
   },
   "settingsDeleteAccountTitle": "Delete account",
   "@settingsDeleteAccountTitle": {
-    "description": "Account settings: row that opens the delete-account page"
+    "description": "Account settings: row that starts deleting the account"
   },
-  "settingsDeleteAccountSubtitle": "How to delete your account and data",
+  "settingsDeleteAccountSubtitle": "Permanently delete your account and data",
   "@settingsDeleteAccountSubtitle": {
     "description": "Account settings: subtitle of the delete account row"
   },
@@ -6529,5 +6528,73 @@
   "eventClusterLoadError": "Couldn't load this event. Go back and try again.",
   "@eventClusterLoadError": {
     "description": "Error when the seed event can't be loaded"
+  },
+  "deleteAccountDialogTitle": "Delete your account?",
+  "@deleteAccountDialogTitle": {
+    "description": "Delete account dialog: title"
+  },
+  "deleteAccountDialogDeleted": "We delete your profile, saved spots and lists, check-ins, planned sessions, settings and notifications.",
+  "@deleteAccountDialogDeleted": {
+    "description": "Delete account dialog: what gets deleted"
+  },
+  "deleteAccountDialogKept": "Spots, photos, events, ratings and public lists you added stay on the map, without your name.",
+  "@deleteAccountDialogKept": {
+    "description": "Delete account dialog: what stays on the map"
+  },
+  "deleteAccountDialogIrreversible": "This can't be undone.",
+  "@deleteAccountDialogIrreversible": {
+    "description": "Delete account dialog: warning"
+  },
+  "deleteAccountMoreInfo": "What's deleted and what stays",
+  "@deleteAccountMoreInfo": {
+    "description": "Delete account dialog: link to the delete-account page on the About site"
+  },
+  "deleteAccountPasswordPrompt": "Enter your password to confirm.",
+  "@deleteAccountPasswordPrompt": {
+    "description": "Delete account dialog: asks for the password to confirm"
+  },
+  "deleteAccountPasswordLabel": "Password",
+  "@deleteAccountPasswordLabel": {
+    "description": "Delete account dialog: password field label"
+  },
+  "deleteAccountGooglePrompt": "To confirm, you'll sign in with Google again.",
+  "@deleteAccountGooglePrompt": {
+    "description": "Delete account dialog: Google accounts confirm by signing in again"
+  },
+  "deleteAccountConfirmButton": "Delete account",
+  "@deleteAccountConfirmButton": {
+    "description": "Delete account dialog: destructive confirm button"
+  },
+  "deleteAccountCancel": "Cancel",
+  "@deleteAccountCancel": {
+    "description": "Delete account dialog: cancel button"
+  },
+  "deleteAccountWrongPassword": "That password isn't right. Try again.",
+  "@deleteAccountWrongPassword": {
+    "description": "Delete account dialog: the password was wrong"
+  },
+  "deleteAccountReauthFailed": "Couldn't confirm it's you. Try again.",
+  "@deleteAccountReauthFailed": {
+    "description": "Delete account dialog: confirming the sign-in failed"
+  },
+  "deleteAccountAdminError": "Admin accounts can't be deleted here. Ask another admin to remove your admin role first.",
+  "@deleteAccountAdminError": {
+    "description": "Delete account: admin accounts are refused"
+  },
+  "deleteAccountRecentLoginError": "Please sign out, sign in again and try once more.",
+  "@deleteAccountRecentLoginError": {
+    "description": "Delete account: the server wants a fresh sign-in and the app could not get one"
+  },
+  "deleteAccountFailed": "Couldn't delete your account. Please try again.",
+  "@deleteAccountFailed": {
+    "description": "Delete account: something else went wrong"
+  },
+  "deleteAccountDeleting": "Deleting your account…",
+  "@deleteAccountDeleting": {
+    "description": "Delete account: shown while the account is being deleted"
+  },
+  "deleteAccountDone": "Your account has been deleted.",
+  "@deleteAccountDone": {
+    "description": "Delete account: snackbar after the account was deleted"
   }
 }

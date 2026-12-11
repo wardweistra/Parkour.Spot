@@ -15,6 +15,7 @@ import 'package:uuid/uuid.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import '../../services/event_map_service.dart';
+import '../../services/profile_link_service.dart';
 import '../../services/admin_events_service.dart';
 import '../../services/spot_service.dart';
 import '../../models/event_map_pin.dart';
@@ -3708,7 +3709,7 @@ class SearchScreenState extends State<SearchScreen>
     );
   }
 
-  Widget _buildCommunityStream() {
+  Widget _buildCommunityStream(ProfileLinkService profileLinks) {
     // Key by loaded bounds so a map-move reload remounts the stream and
     // re-centers on "now"; "Show earlier" keeps the same bounds/key.
     // Include lens so switching filters remounts and re-centers cleanly.
@@ -3749,6 +3750,7 @@ class SearchScreenState extends State<SearchScreen>
       onLocateSpot: (item) => _locateSpotById(item.spotId),
       onLocateEvent: (pin) => _selectEventPin(pin, focusMap: true),
       onOpenActor: (userId) => navigateToUserProfileForCheckIn(context, userId),
+      canOpenActor: profileLinks.canOpen,
     );
   }
 
@@ -3775,7 +3777,11 @@ class SearchScreenState extends State<SearchScreen>
       }
       return _buildExploreCommunityEmptyState(context);
     }
-    return _buildCommunityStream();
+    // Only the stream rebuilds when profile lookups finish.
+    return Consumer<ProfileLinkService>(
+      builder: (context, profileLinks, _) =>
+          _buildCommunityStream(profileLinks),
+    );
   }
 
   /// Full-bleed scroll so the scrollbar hugs the sheet; content stays at the

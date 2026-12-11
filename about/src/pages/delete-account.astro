@@ -23,24 +23,31 @@ const mailto = `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`;
 
   <div class="prose policy">
     <section class="section">
-      <h2 class="section__title">How to ask</h2>
+      <h2 class="section__title">In the app</h2>
       <ol>
+        <li>Sign in and open <strong>Account → Settings</strong>.</li>
+        <li>Tap <strong>Delete account</strong>.</li>
         <li>
-          Send an email to <a href={mailto}>{CONTACT_EMAIL}</a> from the email
-          address you use to sign in, with the subject
-          “Delete my {SITE_NAME} account”.
-        </li>
-        <li>
-          If you can't send it from that address, tell us your username and
-          we'll confirm through the account's email address that the request
-          is yours.
-        </li>
-        <li>
-          We delete the account within 30 days and email you when it's done.
+          Confirm with your password, or by signing in with Google again.
         </li>
       </ol>
       <p>
-        <a class="btn btn--primary" href={mailto}>Email a deletion request</a>
+        Your account is deleted right away. This can't be undone.
+      </p>
+    </section>
+
+    <section class="section">
+      <h2 class="section__title">Can't sign in?</h2>
+      <p>
+        Send an email to <a href={mailto}>{CONTACT_EMAIL}</a> from the email
+        address you use to sign in, with the subject
+        “Delete my {SITE_NAME} account”. If you can't send it from that
+        address, tell us your username and we'll confirm through the account's
+        email address that the request is yours. We delete the account within
+        30 days and email you when it's done.
+      </p>
+      <p>
+        <a class="btn btn--outlined" href={mailto}>Email a deletion request</a>
       </p>
     </section>
 
@@ -52,11 +59,13 @@ const mailto = `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`;
           Your profile: display name, username, photo, bio and links.
         </li>
         <li>
-          Your saved spots, want-to-visit and been-to lists, private lists,
-          check-ins, planned sessions and event interest.
+          Your saved spots, want-to-visit and been-to lists, lists that aren't
+          public, list invitations, check-ins, planned sessions and event
+          interest.
         </li>
         <li>
-          Your settings, stored locations and notification tokens.
+          Your settings, stored locations, notification tokens and calendar
+          feed.
         </li>
         <li>
           Our records of the emails we sent you. Our email provider deletes
@@ -68,10 +77,11 @@ const mailto = `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`;
     <section class="section">
       <h2 class="section__title">What stays</h2>
       <p>
-        Spots, photos, events, ratings and edits you added to the shared map
-        stay, so the community keeps them. We remove your name and the link to
-        your account from them. Want something you added removed as well? Say
-        so in your email.
+        Spots, photos, events, ratings, public lists and edits you added to
+        the shared map stay, so the community keeps them. We remove your name
+        and photo from them, and the account they came from no longer exists.
+        Want something you added removed as well? Email us before or after you
+        delete your account.
       </p>
       <p>
         Usage statistics aren't linked to your account and expire on their own

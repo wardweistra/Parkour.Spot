@@ -144,6 +144,10 @@ Mail is sent from `noreply@parkour.spot` (on the domain authenticated in Brevo) 
 - **Locally:** without `BREVO_API_KEY` in the emulator, sends are logged as `[brevo dry-run]` and recorded as sent.
 - **Adding email for other events:** add a category to `EMAIL_CATEGORIES` in `functions/lib/email-preferences.js` (default off), a toggle next to the newsletter one, and an email channel in `lib/deliver-notification.js` that checks `isEmailCategoryEnabled` and uses `unsubscribeUrl` for that category.
 
+### **Account deletion**
+
+Account → Settings → Delete account calls `deleteMyAccount` (`functions/lib/account-deletion.js`), as Google Play and the App Store require. The user confirms with their password or by signing in with Google again; the function rejects sign-ins older than five minutes and refuses admin accounts. It deletes the personal data, clears the name and photo from what stays on the map (spots, events, ratings, public lists, edit log, reports, activity feed; the random user ID stays on those), and deletes the Auth account last, so a failed run can be retried. `deletedAccounts/{uid}` keeps triggers from rebuilding `userStats` for the deleted account. What is deleted and what stays is promised on about.parkour.spot/delete-account and in the privacy policy: when a new collection stores personal data, add it to the function and keep those pages in step.
+
 ### **Firebase Web API key (public client identifier)**
 
 The Firebase **Web** API key in `FIREBASE_API_KEY` is a public client identifier. Background FCM requires it inside generated `web/firebase-messaging-sw.js` (gitignored; rebuilt by `scripts/generate-firebase-messaging-sw.js`). Security scanners that report this as a leaked GCP key are false positives: the key cannot be removed from the service worker, and data access is enforced by Auth, App Check, and Firestore/Storage rules.

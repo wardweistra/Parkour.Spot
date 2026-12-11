@@ -8,6 +8,7 @@ import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import '../../models/spot_list.dart';
 import '../../models/spot.dart';
+import '../../services/profile_link_service.dart';
 import '../../services/spot_list_service.dart';
 import '../../services/spot_service.dart';
 import '../../services/auth_service.dart';
@@ -72,7 +73,6 @@ class _SpotListDetailScreenState extends State<SpotListDetailScreen> {
   BitmapDescriptor? _spotVisitedSelectedIcon;
   Spot? _selectedSpot; // Currently selected/highlighted spot
   final ScrollController _scrollController = ScrollController();
-  String? _creatorName;
   Future<LinkedSpotEvents>? _linkedEventsFuture;
   bool _isEditing = false;
   bool _isSavingEdits = false;
@@ -188,23 +188,6 @@ class _SpotListDetailScreenState extends State<SpotListDetailScreen> {
             upcomingLinkedEventsFromParkourEvents(events),
           ),
         );
-
-    // Load creator display name
-    if (list.createdBy.isNotEmpty) {
-      final userProfileService = Provider.of<UserProfileService>(
-        context,
-        listen: false,
-      );
-      final user = await userProfileService.getUserProfile(list.createdBy);
-      if (mounted) {
-        setState(() {
-          _creatorName =
-              user?.displayName ??
-              user?.username ??
-              _l10n.spotDetailUnknownUser;
-        });
-      }
-    }
 
     // Load spots (use effectiveSpotIds for advanced lists)
     final spotIdsToLoad = list.effectiveSpotIds;
@@ -746,7 +729,12 @@ class _SpotListDetailScreenState extends State<SpotListDetailScreen> {
     );
     final visibilityLabel = _visibilitySummary(list.visibility);
     final createdDateText = _formatRelativeDate(list.createdAt);
-    final creatorName = _creatorName;
+    // Lists don't store the owner's name: it comes from their public profile,
+    // which private profiles keep too. The name links only when the profile
+    // opens: not deleted, not private.
+    final profileLinks = context.watch<ProfileLinkService>();
+    final creator = profileLinks.summaryFor(list.createdBy);
+    final creatorName = creator?.name;
     final hasCreator = list.createdBy.isNotEmpty;
     final hasUpdated = list.updatedAt != list.createdAt;
     final updatedDateText = hasUpdated
@@ -770,14 +758,21 @@ class _SpotListDetailScreenState extends State<SpotListDetailScreen> {
 
     // Creator name (clickable if we have userId)
     if (hasCreator) {
-      final name = creatorName ?? _l10n.spotDetailUnknownUser;
       children.add(
-        TextSpan(
-          text: name,
-          style: textStyle?.copyWith(color: theme.colorScheme.primary),
-          recognizer: TapGestureRecognizer()
-            ..onTap = () => _navigateToUserProfile(list.createdBy),
-        ),
+        creatorName == null || !profileLinks.canOpen(list.createdBy)
+            ? TextSpan(
+                // Still loading, or no name (none set, or a deleted account).
+                text: creator == null
+                    ? '…'
+                    : (creatorName ?? _l10n.communityStreamAnonymousActor),
+                style: textStyle,
+              )
+            : TextSpan(
+                text: creatorName,
+                style: textStyle?.copyWith(color: theme.colorScheme.primary),
+                recognizer: TapGestureRecognizer()
+                  ..onTap = () => _navigateToUserProfile(list.createdBy),
+              ),
       );
     }
 

@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
@@ -618,6 +619,83 @@ class AuthService extends ChangeNotifier {
     }
   }
 
+  /// Sign-in methods of the current user that can confirm a sensitive action
+  /// such as deleting the account.
+  bool get canReauthenticateWithPassword => _hasProvider('password');
+  bool get canReauthenticateWithGoogle => _hasProvider('google.com');
+
+  bool _hasProvider(String providerId) =>
+      _auth.currentUser?.providerData.any((p) => p.providerId == providerId) ??
+      false;
+
+  /// Confirms the current user's identity with their password. Throws
+  /// [FirebaseAuthException] (e.g. `wrong-password`, `invalid-credential`).
+  Future<void> reauthenticateWithPassword(String password) async {
+    final user = _auth.currentUser;
+    final email = user?.email;
+    if (user == null || email == null) {
+      throw FirebaseAuthException(code: 'no-current-user');
+    }
+    await user.reauthenticateWithCredential(
+      EmailAuthProvider.credential(email: email, password: password),
+    );
+  }
+
+  /// Confirms the current user's identity by signing in with Google again.
+  /// Throws [FirebaseAuthException] or [GoogleSignInException].
+  Future<void> reauthenticateWithGoogle() async {
+    final user = _auth.currentUser;
+    if (user == null) throw FirebaseAuthException(code: 'no-current-user');
+    if (kIsWeb) {
+      await user.reauthenticateWithPopup(GoogleAuthProvider());
+      return;
+    }
+    final googleSignIn = GoogleSignIn.instance;
+    if (!_googleSignInInitialized) {
+      await googleSignIn.initialize();
+      _googleSignInInitialized = true;
+    }
+    final googleUser = await googleSignIn.authenticate();
+    final idToken = googleUser.authentication.idToken;
+    if (idToken == null || idToken.isEmpty) {
+      throw FirebaseAuthException(code: 'missing-id-token');
+    }
+    await user.reauthenticateWithCredential(
+      GoogleAuthProvider.credential(idToken: idToken),
+    );
+  }
+
+  /// Deletes the current user's account and personal data
+  /// (`deleteMyAccount`, see functions/lib/account-deletion.js), then signs
+  /// out. Call right after one of the reauthenticate methods: the server
+  /// requires a sign-in from the last few minutes.
+  ///
+  /// Throws [AccountDeletionException].
+  Future<void> deleteAccount() async {
+    try {
+      await FirebaseFunctions.instanceFor(region: 'europe-west1')
+          .httpsCallable('deleteMyAccount')
+          .call<void>();
+    } on FirebaseFunctionsException catch (e) {
+      throw AccountDeletionException(switch (e.message) {
+        'requires-recent-login' => AccountDeletionError.requiresRecentLogin,
+        'admin-account' => AccountDeletionError.adminAccount,
+        _ => AccountDeletionError.failed,
+      });
+    } catch (e) {
+      debugPrint('Account deletion error: $e');
+      throw const AccountDeletionException(AccountDeletionError.failed);
+    }
+    // The server has deleted the sign-in account; drop the local session
+    // right away so nothing writes to the deleted profile.
+    await signOut();
+    if (!kIsWeb && _googleSignInInitialized) {
+      try {
+        await GoogleSignIn.instance.signOut();
+      } catch (_) {}
+    }
+  }
+
   Future<void> signOut() async {
     try {
       await _auth.signOut();
@@ -1178,4 +1256,22 @@ class AuthService extends ChangeNotifier {
       rethrow;
     }
   }
+}
+
+enum AccountDeletionError {
+  /// The server wants a fresh sign-in; ask the user to confirm again.
+  requiresRecentLogin,
+
+  /// Admin accounts can't delete themselves.
+  adminAccount,
+  failed,
+}
+
+class AccountDeletionException implements Exception {
+  const AccountDeletionException(this.error);
+
+  final AccountDeletionError error;
+
+  @override
+  String toString() => 'AccountDeletionException($error)';
 }

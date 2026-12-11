@@ -39,6 +39,7 @@ import 'package:parkour_spot/services/spot_training_stats_service.dart';
 import 'package:parkour_spot/services/event_interest_service.dart';
 import 'package:parkour_spot/services/spot_training_plan_service.dart';
 import 'package:parkour_spot/services/pwa_install_service.dart';
+import 'package:parkour_spot/services/profile_link_service.dart';
 import 'package:parkour_spot/services/user_profile_service.dart';
 import 'package:parkour_spot/services/user_locations_of_interest_service.dart';
 import 'package:parkour_spot/services/user_notification_service.dart';
@@ -463,6 +464,14 @@ class _ParkourSpotAppState extends State<ParkourSpotApp> {
           create: (_) => PwaInstallService()..initialize(),
         ),
         ChangeNotifierProvider(create: (_) => UserProfileService()),
+        ChangeNotifierProvider(
+          create: (context) {
+            final auth = Provider.of<AuthService>(context, listen: false);
+            return ProfileLinkService(
+              currentUserId: () => auth.currentUser?.uid,
+            );
+          },
+        ),
         ChangeNotifierProxyProvider<
           AuthService,
           UserLocationsOfInterestService
