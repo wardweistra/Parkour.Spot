@@ -6257,4 +6257,185 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get deleteAccountDone => 'Tu cuenta se ha eliminado.';
+
+  @override
+  String get loginWelcomeBack => '¡Hola de nuevo!';
+
+  @override
+  String get loginCreateAccountHeading => 'Crea tu cuenta';
+
+  @override
+  String get loginAccountExistsNotice =>
+      'Ya tienes una cuenta con este correo. Inicia sesión abajo o continúa con Google si te registraste así.';
+
+  @override
+  String get loginNewsletterTitle =>
+      'Envíame un correo de vez en cuando, como mi resumen del año';
+
+  @override
+  String get loginNewsletterSubtitle =>
+      'Sin spam. Puedes cambiarlo cuando quieras en Ajustes.';
+
+  @override
+  String get loginContinueWithApple => 'Continuar con Apple';
+
+  @override
+  String get loginContinueWithGoogle => 'Continuar con Google';
+
+  @override
+  String get loginSigningIn => 'Iniciando sesión…';
+
+  @override
+  String get loginOr => 'O';
+
+  @override
+  String get loginDisplayNameLabel => 'Nombre visible';
+
+  @override
+  String get loginDisplayNameRequired => 'Introduce tu nombre visible';
+
+  @override
+  String get loginEmailLabel => 'Correo electrónico';
+
+  @override
+  String get loginEmailRequired => 'Introduce tu correo electrónico';
+
+  @override
+  String get loginEmailInvalid => 'Introduce un correo electrónico válido';
+
+  @override
+  String get loginPasswordLabel => 'Contraseña';
+
+  @override
+  String get loginPasswordRequired => 'Introduce tu contraseña';
+
+  @override
+  String loginPasswordTooShort(int minLength) {
+    return 'La contraseña debe tener al menos $minLength caracteres';
+  }
+
+  @override
+  String get loginPleaseWait => 'Espera…';
+
+  @override
+  String get loginLogInButton => 'Iniciar sesión';
+
+  @override
+  String get loginSignUpButton => 'Crear cuenta';
+
+  @override
+  String get loginSwitchToSignUp => '¿No tienes cuenta? Regístrate';
+
+  @override
+  String get loginSwitchToLogIn => '¿Ya tienes cuenta? Inicia sesión';
+
+  @override
+  String get loginForgotPassword => '¿Olvidaste tu contraseña?';
+
+  @override
+  String get loginResetPasswordTitle => 'Restablecer contraseña';
+
+  @override
+  String get loginResetPasswordSent =>
+      'Si la dirección existe, te hemos enviado un correo para restablecer la contraseña.';
+
+  @override
+  String get loginResetPasswordFailed =>
+      'No se pudo enviar el correo. Inténtalo de nuevo.';
+
+  @override
+  String get loginCancel => 'Cancelar';
+
+  @override
+  String get loginSend => 'Enviar';
+
+  @override
+  String get loginSuccess => '¡Sesión iniciada!';
+
+  @override
+  String get loginGoogleSuccess => '¡Sesión iniciada con Google!';
+
+  @override
+  String get loginGoogleFailed =>
+      'No se pudo iniciar sesión con Google. Inténtalo de nuevo.';
+
+  @override
+  String get loginAppleSuccess => '¡Sesión iniciada con Apple!';
+
+  @override
+  String get loginAppleFailed =>
+      'No se pudo iniciar sesión con Apple. Inténtalo de nuevo.';
+
+  @override
+  String get loginAppleAccountExists =>
+      'Ya existe una cuenta con este correo. Inicia sesión con Google o con tu correo y contraseña.';
+
+  @override
+  String get loginNotVerifiedYet =>
+      'Aún no está verificado. Haz clic en el enlace del correo que te enviamos y vuelve a intentarlo.';
+
+  @override
+  String get loginVerifyTitle => 'Revisa tu bandeja de entrada';
+
+  @override
+  String loginVerifyBody(String email) {
+    return 'Para verificar tu dirección, haz clic en el enlace del correo que enviamos a $email. Luego vuelve aquí.';
+  }
+
+  @override
+  String get loginVerifyWaiting =>
+      'Continuaremos automáticamente cuando lo hayas verificado, o inicia sesión abajo. ¿No te ha llegado? Revisa la carpeta de spam.';
+
+  @override
+  String get loginVerifyResend => 'Reenviar correo';
+
+  @override
+  String loginVerifyResendCountdown(int seconds) {
+    return 'Reenviar correo ($seconds s)';
+  }
+
+  @override
+  String get loginVerifyUseDifferentEmail => 'Usar otro correo';
+
+  @override
+  String get loginVerifySuccess =>
+      'Correo verificado. ¡Te damos la bienvenida a Parkour·Spot!';
+
+  @override
+  String get loginVerifyResendNeedsLogin =>
+      'Primero inicia sesión abajo y luego podremos enviarte un enlace nuevo.';
+
+  @override
+  String loginVerifyResent(String email) {
+    return 'Hemos enviado un enlace nuevo a $email.';
+  }
+
+  @override
+  String get loginVerifyResendFailed =>
+      'No se pudo enviar el correo. Espera unos minutos e inténtalo de nuevo.';
+
+  @override
+  String get loginErrorWrongCredentials =>
+      'El correo o la contraseña no son correctos.';
+
+  @override
+  String get loginErrorInvalidEmail =>
+      'Ese correo no parece correcto. Revísalo e inténtalo de nuevo.';
+
+  @override
+  String get loginErrorWeakPassword => 'Elige una contraseña más segura.';
+
+  @override
+  String get loginErrorUserDisabled => 'Esta cuenta se ha desactivado.';
+
+  @override
+  String get loginErrorTooManyRequests =>
+      'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.';
+
+  @override
+  String get loginErrorNetwork =>
+      'Sin conexión. Comprueba tu conexión a internet e inténtalo de nuevo.';
+
+  @override
+  String get loginErrorGeneric => 'Algo salió mal. Inténtalo de nuevo.';
 }

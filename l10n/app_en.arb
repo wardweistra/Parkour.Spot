@@ -6600,5 +6600,233 @@
   "deleteAccountDone": "Your account has been deleted.",
   "@deleteAccountDone": {
     "description": "Delete account: snackbar after the account was deleted"
+  },
+  "loginWelcomeBack": "Welcome back!",
+  "@loginWelcomeBack": {
+    "description": "Login screen: greeting above the login form"
+  },
+  "loginCreateAccountHeading": "Create your account",
+  "@loginCreateAccountHeading": {
+    "description": "Login screen: greeting above the sign-up form"
+  },
+  "loginAccountExistsNotice": "You already have an account with this email. Log in below, or continue with Google if you signed up that way.",
+  "@loginAccountExistsNotice": {
+    "description": "Login screen: shown in place of the greeting after signing up with an email that already has an account; the form switched to login"
+  },
+  "loginNewsletterTitle": "Email me now and then, like my yearly review",
+  "@loginNewsletterTitle": {
+    "description": "Sign-up form: checkbox to receive occasional emails such as the yearly review"
+  },
+  "loginNewsletterSubtitle": "No spam. You can change this any time in Settings.",
+  "@loginNewsletterSubtitle": {
+    "description": "Sign-up form: helper under the newsletter checkbox"
+  },
+  "loginContinueWithApple": "Continue with Apple",
+  "@loginContinueWithApple": {
+    "description": "Login screen: Sign in with Apple button"
+  },
+  "loginContinueWithGoogle": "Continue with Google",
+  "@loginContinueWithGoogle": {
+    "description": "Login screen: Sign in with Google button"
+  },
+  "loginSigningIn": "Signing in…",
+  "@loginSigningIn": {
+    "description": "Login screen: Apple or Google button label while signing in"
+  },
+  "loginOr": "OR",
+  "@loginOr": {
+    "description": "Login screen: divider between the Apple/Google buttons and the email form"
+  },
+  "loginDisplayNameLabel": "Display name",
+  "@loginDisplayNameLabel": {
+    "description": "Sign-up form: display name field label"
+  },
+  "loginDisplayNameRequired": "Please enter your display name",
+  "@loginDisplayNameRequired": {
+    "description": "Sign-up form: display name left empty"
+  },
+  "loginEmailLabel": "Email",
+  "@loginEmailLabel": {
+    "description": "Login screen: email field label"
+  },
+  "loginEmailRequired": "Please enter your email",
+  "@loginEmailRequired": {
+    "description": "Login screen: email left empty"
+  },
+  "loginEmailInvalid": "Please enter a valid email",
+  "@loginEmailInvalid": {
+    "description": "Login screen: email is not a valid address"
+  },
+  "loginPasswordLabel": "Password",
+  "@loginPasswordLabel": {
+    "description": "Login screen: password field label"
+  },
+  "loginPasswordRequired": "Please enter your password",
+  "@loginPasswordRequired": {
+    "description": "Login screen: password left empty"
+  },
+  "loginPasswordTooShort": "Password must be at least {minLength} characters",
+  "@loginPasswordTooShort": {
+    "description": "Sign-up form: password shorter than the minimum",
+    "placeholders": {
+      "minLength": {
+        "type": "int"
+      }
+    }
+  },
+  "loginPleaseWait": "Please wait…",
+  "@loginPleaseWait": {
+    "description": "Login screen: main button label while logging in or signing up"
+  },
+  "loginLogInButton": "Log in",
+  "@loginLogInButton": {
+    "description": "Login screen: main button to log in"
+  },
+  "loginSignUpButton": "Sign up",
+  "@loginSignUpButton": {
+    "description": "Sign-up form: main button to create the account"
+  },
+  "loginSwitchToSignUp": "Don’t have an account? Sign up",
+  "@loginSwitchToSignUp": {
+    "description": "Login screen: link to switch to the sign-up form"
+  },
+  "loginSwitchToLogIn": "Already have an account? Log in",
+  "@loginSwitchToLogIn": {
+    "description": "Sign-up form: link to switch to the login form"
+  },
+  "loginForgotPassword": "Forgot password?",
+  "@loginForgotPassword": {
+    "description": "Login screen: link that opens the reset password dialog"
+  },
+  "loginResetPasswordTitle": "Reset password",
+  "@loginResetPasswordTitle": {
+    "description": "Reset password dialog: title"
+  },
+  "loginResetPasswordSent": "Password reset email sent if the address exists.",
+  "@loginResetPasswordSent": {
+    "description": "Reset password dialog: snackbar after sending; does not reveal whether the account exists"
+  },
+  "loginResetPasswordFailed": "Could not send the reset email. Please try again.",
+  "@loginResetPasswordFailed": {
+    "description": "Reset password dialog: sending failed"
+  },
+  "loginCancel": "Cancel",
+  "@loginCancel": {
+    "description": "Reset password dialog: cancel button"
+  },
+  "loginSend": "Send",
+  "@loginSend": {
+    "description": "Reset password dialog: send button"
+  },
+  "loginSuccess": "Login successful!",
+  "@loginSuccess": {
+    "description": "Login screen: snackbar after logging in with email and password"
+  },
+  "loginGoogleSuccess": "Signed in with Google successfully!",
+  "@loginGoogleSuccess": {
+    "description": "Login screen: snackbar after signing in with Google"
+  },
+  "loginGoogleFailed": "Google sign-in failed. Please try again.",
+  "@loginGoogleFailed": {
+    "description": "Login screen: Google sign-in failed"
+  },
+  "loginAppleSuccess": "Signed in with Apple successfully!",
+  "@loginAppleSuccess": {
+    "description": "Login screen: snackbar after signing in with Apple"
+  },
+  "loginAppleFailed": "Apple sign-in failed. Please try again.",
+  "@loginAppleFailed": {
+    "description": "Login screen: Apple sign-in failed"
+  },
+  "loginAppleAccountExists": "An account with this email already exists. Sign in with Google or your email and password instead.",
+  "@loginAppleAccountExists": {
+    "description": "Login screen: Apple sign-in found an account with the same email that uses another sign-in method"
+  },
+  "loginNotVerifiedYet": "Not verified yet. Click the link in the email we sent you, then try again.",
+  "@loginNotVerifiedYet": {
+    "description": "Login screen: tapped Log in while the email is still not verified"
+  },
+  "loginVerifyTitle": "Check your inbox",
+  "@loginVerifyTitle": {
+    "description": "Verification panel: title, shown after signing up until the email is verified"
+  },
+  "loginVerifyBody": "To verify your address, click the link in the email we sent to {email}. Then come back here.",
+  "@loginVerifyBody": {
+    "description": "Verification panel: what to do; {email} is shown in bold",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "loginVerifyWaiting": "We continue automatically once you have verified, or log in below. No email? Check your spam folder.",
+  "@loginVerifyWaiting": {
+    "description": "Verification panel: next to a small spinner; the page continues by itself once verified"
+  },
+  "loginVerifyResend": "Resend email",
+  "@loginVerifyResend": {
+    "description": "Verification panel: button to send the verification email again"
+  },
+  "loginVerifyResendCountdown": "Resend email ({seconds}s)",
+  "@loginVerifyResendCountdown": {
+    "description": "Verification panel: resend button while waiting; {seconds} counts down",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "loginVerifyUseDifferentEmail": "Use a different email",
+  "@loginVerifyUseDifferentEmail": {
+    "description": "Verification panel: signs out the unverified account and returns to the form, e.g. to fix a typo"
+  },
+  "loginVerifySuccess": "Email verified. Welcome to Parkour·Spot!",
+  "@loginVerifySuccess": {
+    "description": "Verification panel: snackbar once the email is verified, just before continuing"
+  },
+  "loginVerifyResendNeedsLogin": "Log in below first, then we can send a new link.",
+  "@loginVerifyResendNeedsLogin": {
+    "description": "Verification panel: resend tapped while no longer signed in"
+  },
+  "loginVerifyResent": "We sent a new link to {email}.",
+  "@loginVerifyResent": {
+    "description": "Verification panel: snackbar after resending the email",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "loginVerifyResendFailed": "Could not send the email. Wait a few minutes and try again.",
+  "@loginVerifyResendFailed": {
+    "description": "Verification panel: resending failed, often because of rate limits"
+  },
+  "loginErrorWrongCredentials": "Email or password is incorrect.",
+  "@loginErrorWrongCredentials": {
+    "description": "Login screen: email or password is wrong"
+  },
+  "loginErrorInvalidEmail": "That email address does not look right. Check it and try again.",
+  "@loginErrorInvalidEmail": {
+    "description": "Login screen: Firebase rejected the email address"
+  },
+  "loginErrorWeakPassword": "Choose a stronger password.",
+  "@loginErrorWeakPassword": {
+    "description": "Sign-up form: Firebase rejected the password as too weak"
+  },
+  "loginErrorUserDisabled": "This account has been disabled.",
+  "@loginErrorUserDisabled": {
+    "description": "Login screen: the account has been disabled"
+  },
+  "loginErrorTooManyRequests": "Too many attempts. Wait a few minutes and try again.",
+  "@loginErrorTooManyRequests": {
+    "description": "Login screen: rate limited after too many attempts"
+  },
+  "loginErrorNetwork": "No connection. Check your internet and try again.",
+  "@loginErrorNetwork": {
+    "description": "Login screen: no network connection"
+  },
+  "loginErrorGeneric": "Something went wrong. Please try again.",
+  "@loginErrorGeneric": {
+    "description": "Login screen: any other failure while logging in or signing up"
   }
 }

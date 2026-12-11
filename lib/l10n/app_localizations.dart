@@ -9891,6 +9891,318 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your account has been deleted.'**
   String get deleteAccountDone;
+
+  /// Login screen: greeting above the login form
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back!'**
+  String get loginWelcomeBack;
+
+  /// Login screen: greeting above the sign-up form
+  ///
+  /// In en, this message translates to:
+  /// **'Create your account'**
+  String get loginCreateAccountHeading;
+
+  /// Login screen: shown in place of the greeting after signing up with an email that already has an account; the form switched to login
+  ///
+  /// In en, this message translates to:
+  /// **'You already have an account with this email. Log in below, or continue with Google if you signed up that way.'**
+  String get loginAccountExistsNotice;
+
+  /// Sign-up form: checkbox to receive occasional emails such as the yearly review
+  ///
+  /// In en, this message translates to:
+  /// **'Email me now and then, like my yearly review'**
+  String get loginNewsletterTitle;
+
+  /// Sign-up form: helper under the newsletter checkbox
+  ///
+  /// In en, this message translates to:
+  /// **'No spam. You can change this any time in Settings.'**
+  String get loginNewsletterSubtitle;
+
+  /// Login screen: Sign in with Apple button
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Apple'**
+  String get loginContinueWithApple;
+
+  /// Login screen: Sign in with Google button
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get loginContinueWithGoogle;
+
+  /// Login screen: Apple or Google button label while signing in
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in…'**
+  String get loginSigningIn;
+
+  /// Login screen: divider between the Apple/Google buttons and the email form
+  ///
+  /// In en, this message translates to:
+  /// **'OR'**
+  String get loginOr;
+
+  /// Sign-up form: display name field label
+  ///
+  /// In en, this message translates to:
+  /// **'Display name'**
+  String get loginDisplayNameLabel;
+
+  /// Sign-up form: display name left empty
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter your display name'**
+  String get loginDisplayNameRequired;
+
+  /// Login screen: email field label
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get loginEmailLabel;
+
+  /// Login screen: email left empty
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter your email'**
+  String get loginEmailRequired;
+
+  /// Login screen: email is not a valid address
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a valid email'**
+  String get loginEmailInvalid;
+
+  /// Login screen: password field label
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get loginPasswordLabel;
+
+  /// Login screen: password left empty
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter your password'**
+  String get loginPasswordRequired;
+
+  /// Sign-up form: password shorter than the minimum
+  ///
+  /// In en, this message translates to:
+  /// **'Password must be at least {minLength} characters'**
+  String loginPasswordTooShort(int minLength);
+
+  /// Login screen: main button label while logging in or signing up
+  ///
+  /// In en, this message translates to:
+  /// **'Please wait…'**
+  String get loginPleaseWait;
+
+  /// Login screen: main button to log in
+  ///
+  /// In en, this message translates to:
+  /// **'Log in'**
+  String get loginLogInButton;
+
+  /// Sign-up form: main button to create the account
+  ///
+  /// In en, this message translates to:
+  /// **'Sign up'**
+  String get loginSignUpButton;
+
+  /// Login screen: link to switch to the sign-up form
+  ///
+  /// In en, this message translates to:
+  /// **'Don’t have an account? Sign up'**
+  String get loginSwitchToSignUp;
+
+  /// Sign-up form: link to switch to the login form
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account? Log in'**
+  String get loginSwitchToLogIn;
+
+  /// Login screen: link that opens the reset password dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Forgot password?'**
+  String get loginForgotPassword;
+
+  /// Reset password dialog: title
+  ///
+  /// In en, this message translates to:
+  /// **'Reset password'**
+  String get loginResetPasswordTitle;
+
+  /// Reset password dialog: snackbar after sending; does not reveal whether the account exists
+  ///
+  /// In en, this message translates to:
+  /// **'Password reset email sent if the address exists.'**
+  String get loginResetPasswordSent;
+
+  /// Reset password dialog: sending failed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not send the reset email. Please try again.'**
+  String get loginResetPasswordFailed;
+
+  /// Reset password dialog: cancel button
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get loginCancel;
+
+  /// Reset password dialog: send button
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get loginSend;
+
+  /// Login screen: snackbar after logging in with email and password
+  ///
+  /// In en, this message translates to:
+  /// **'Login successful!'**
+  String get loginSuccess;
+
+  /// Login screen: snackbar after signing in with Google
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in with Google successfully!'**
+  String get loginGoogleSuccess;
+
+  /// Login screen: Google sign-in failed
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in failed. Please try again.'**
+  String get loginGoogleFailed;
+
+  /// Login screen: snackbar after signing in with Apple
+  ///
+  /// In en, this message translates to:
+  /// **'Signed in with Apple successfully!'**
+  String get loginAppleSuccess;
+
+  /// Login screen: Apple sign-in failed
+  ///
+  /// In en, this message translates to:
+  /// **'Apple sign-in failed. Please try again.'**
+  String get loginAppleFailed;
+
+  /// Login screen: Apple sign-in found an account with the same email that uses another sign-in method
+  ///
+  /// In en, this message translates to:
+  /// **'An account with this email already exists. Sign in with Google or your email and password instead.'**
+  String get loginAppleAccountExists;
+
+  /// Login screen: tapped Log in while the email is still not verified
+  ///
+  /// In en, this message translates to:
+  /// **'Not verified yet. Click the link in the email we sent you, then try again.'**
+  String get loginNotVerifiedYet;
+
+  /// Verification panel: title, shown after signing up until the email is verified
+  ///
+  /// In en, this message translates to:
+  /// **'Check your inbox'**
+  String get loginVerifyTitle;
+
+  /// Verification panel: what to do; {email} is shown in bold
+  ///
+  /// In en, this message translates to:
+  /// **'To verify your address, click the link in the email we sent to {email}. Then come back here.'**
+  String loginVerifyBody(String email);
+
+  /// Verification panel: next to a small spinner; the page continues by itself once verified
+  ///
+  /// In en, this message translates to:
+  /// **'We continue automatically once you have verified, or log in below. No email? Check your spam folder.'**
+  String get loginVerifyWaiting;
+
+  /// Verification panel: button to send the verification email again
+  ///
+  /// In en, this message translates to:
+  /// **'Resend email'**
+  String get loginVerifyResend;
+
+  /// Verification panel: resend button while waiting; {seconds} counts down
+  ///
+  /// In en, this message translates to:
+  /// **'Resend email ({seconds}s)'**
+  String loginVerifyResendCountdown(int seconds);
+
+  /// Verification panel: signs out the unverified account and returns to the form, e.g. to fix a typo
+  ///
+  /// In en, this message translates to:
+  /// **'Use a different email'**
+  String get loginVerifyUseDifferentEmail;
+
+  /// Verification panel: snackbar once the email is verified, just before continuing
+  ///
+  /// In en, this message translates to:
+  /// **'Email verified. Welcome to Parkour·Spot!'**
+  String get loginVerifySuccess;
+
+  /// Verification panel: resend tapped while no longer signed in
+  ///
+  /// In en, this message translates to:
+  /// **'Log in below first, then we can send a new link.'**
+  String get loginVerifyResendNeedsLogin;
+
+  /// Verification panel: snackbar after resending the email
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a new link to {email}.'**
+  String loginVerifyResent(String email);
+
+  /// Verification panel: resending failed, often because of rate limits
+  ///
+  /// In en, this message translates to:
+  /// **'Could not send the email. Wait a few minutes and try again.'**
+  String get loginVerifyResendFailed;
+
+  /// Login screen: email or password is wrong
+  ///
+  /// In en, this message translates to:
+  /// **'Email or password is incorrect.'**
+  String get loginErrorWrongCredentials;
+
+  /// Login screen: Firebase rejected the email address
+  ///
+  /// In en, this message translates to:
+  /// **'That email address does not look right. Check it and try again.'**
+  String get loginErrorInvalidEmail;
+
+  /// Sign-up form: Firebase rejected the password as too weak
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a stronger password.'**
+  String get loginErrorWeakPassword;
+
+  /// Login screen: the account has been disabled
+  ///
+  /// In en, this message translates to:
+  /// **'This account has been disabled.'**
+  String get loginErrorUserDisabled;
+
+  /// Login screen: rate limited after too many attempts
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Wait a few minutes and try again.'**
+  String get loginErrorTooManyRequests;
+
+  /// Login screen: no network connection
+  ///
+  /// In en, this message translates to:
+  /// **'No connection. Check your internet and try again.'**
+  String get loginErrorNetwork;
+
+  /// Login screen: any other failure while logging in or signing up
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get loginErrorGeneric;
 }
 
 class _AppLocalizationsDelegate

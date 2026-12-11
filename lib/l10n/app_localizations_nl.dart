@@ -6239,4 +6239,184 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get deleteAccountDone => 'Je account is verwijderd.';
+
+  @override
+  String get loginWelcomeBack => 'Welkom terug!';
+
+  @override
+  String get loginCreateAccountHeading => 'Maak je account aan';
+
+  @override
+  String get loginAccountExistsNotice =>
+      'Je hebt al een account met dit e-mailadres. Log hieronder in, of ga verder met Google als je je daarmee hebt aangemeld.';
+
+  @override
+  String get loginNewsletterTitle =>
+      'Mail me af en toe, zoals mijn jaaroverzicht';
+
+  @override
+  String get loginNewsletterSubtitle =>
+      'Geen spam. Je kunt dit altijd wijzigen in Instellingen.';
+
+  @override
+  String get loginContinueWithApple => 'Doorgaan met Apple';
+
+  @override
+  String get loginContinueWithGoogle => 'Doorgaan met Google';
+
+  @override
+  String get loginSigningIn => 'Bezig met inloggen…';
+
+  @override
+  String get loginOr => 'OF';
+
+  @override
+  String get loginDisplayNameLabel => 'Weergavenaam';
+
+  @override
+  String get loginDisplayNameRequired => 'Vul je weergavenaam in';
+
+  @override
+  String get loginEmailLabel => 'E-mail';
+
+  @override
+  String get loginEmailRequired => 'Vul je e-mailadres in';
+
+  @override
+  String get loginEmailInvalid => 'Vul een geldig e-mailadres in';
+
+  @override
+  String get loginPasswordLabel => 'Wachtwoord';
+
+  @override
+  String get loginPasswordRequired => 'Vul je wachtwoord in';
+
+  @override
+  String loginPasswordTooShort(int minLength) {
+    return 'Het wachtwoord moet minstens $minLength tekens hebben';
+  }
+
+  @override
+  String get loginPleaseWait => 'Even geduld…';
+
+  @override
+  String get loginLogInButton => 'Inloggen';
+
+  @override
+  String get loginSignUpButton => 'Account aanmaken';
+
+  @override
+  String get loginSwitchToSignUp => 'Nog geen account? Maak er een aan';
+
+  @override
+  String get loginSwitchToLogIn => 'Heb je al een account? Log in';
+
+  @override
+  String get loginForgotPassword => 'Wachtwoord vergeten?';
+
+  @override
+  String get loginResetPasswordTitle => 'Wachtwoord opnieuw instellen';
+
+  @override
+  String get loginResetPasswordSent =>
+      'Als het adres bestaat, hebben we een e-mail gestuurd om je wachtwoord opnieuw in te stellen.';
+
+  @override
+  String get loginResetPasswordFailed =>
+      'De e-mail kon niet worden verstuurd. Probeer het opnieuw.';
+
+  @override
+  String get loginCancel => 'Annuleren';
+
+  @override
+  String get loginSend => 'Versturen';
+
+  @override
+  String get loginSuccess => 'Je bent ingelogd!';
+
+  @override
+  String get loginGoogleSuccess => 'Ingelogd met Google!';
+
+  @override
+  String get loginGoogleFailed =>
+      'Inloggen met Google is mislukt. Probeer het opnieuw.';
+
+  @override
+  String get loginAppleSuccess => 'Ingelogd met Apple!';
+
+  @override
+  String get loginAppleFailed =>
+      'Inloggen met Apple is mislukt. Probeer het opnieuw.';
+
+  @override
+  String get loginAppleAccountExists =>
+      'Er bestaat al een account met dit e-mailadres. Log in plaats daarvan in met Google of met je e-mailadres en wachtwoord.';
+
+  @override
+  String get loginNotVerifiedYet =>
+      'Nog niet bevestigd. Klik op de link in de e-mail die we je stuurden en probeer het dan opnieuw.';
+
+  @override
+  String get loginVerifyTitle => 'Check je inbox';
+
+  @override
+  String loginVerifyBody(String email) {
+    return 'Klik op de link in de e-mail die we naar $email stuurden om je adres te bevestigen. Kom daarna hier terug.';
+  }
+
+  @override
+  String get loginVerifyWaiting =>
+      'We gaan automatisch verder zodra je hebt bevestigd, of log hieronder in. Geen e-mail? Kijk in je spammap.';
+
+  @override
+  String get loginVerifyResend => 'E-mail opnieuw sturen';
+
+  @override
+  String loginVerifyResendCountdown(int seconds) {
+    return 'E-mail opnieuw sturen ($seconds s)';
+  }
+
+  @override
+  String get loginVerifyUseDifferentEmail => 'Ander e-mailadres gebruiken';
+
+  @override
+  String get loginVerifySuccess => 'E-mail bevestigd. Welkom bij Parkour·Spot!';
+
+  @override
+  String get loginVerifyResendNeedsLogin =>
+      'Log eerst hieronder in, dan kunnen we een nieuwe link sturen.';
+
+  @override
+  String loginVerifyResent(String email) {
+    return 'We hebben een nieuwe link naar $email gestuurd.';
+  }
+
+  @override
+  String get loginVerifyResendFailed =>
+      'De e-mail kon niet worden verstuurd. Wacht een paar minuten en probeer het opnieuw.';
+
+  @override
+  String get loginErrorWrongCredentials =>
+      'E-mailadres of wachtwoord klopt niet.';
+
+  @override
+  String get loginErrorInvalidEmail =>
+      'Dat e-mailadres lijkt niet te kloppen. Controleer het en probeer het opnieuw.';
+
+  @override
+  String get loginErrorWeakPassword => 'Kies een sterker wachtwoord.';
+
+  @override
+  String get loginErrorUserDisabled => 'Dit account is uitgeschakeld.';
+
+  @override
+  String get loginErrorTooManyRequests =>
+      'Te veel pogingen. Wacht een paar minuten en probeer het opnieuw.';
+
+  @override
+  String get loginErrorNetwork =>
+      'Geen verbinding. Controleer je internet en probeer het opnieuw.';
+
+  @override
+  String get loginErrorGeneric => 'Er ging iets mis. Probeer het opnieuw.';
 }

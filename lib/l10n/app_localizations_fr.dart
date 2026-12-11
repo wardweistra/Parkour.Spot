@@ -6308,4 +6308,185 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get deleteAccountDone => 'Votre compte a été supprimé.';
+
+  @override
+  String get loginWelcomeBack => 'Bon retour !';
+
+  @override
+  String get loginCreateAccountHeading => 'Créez votre compte';
+
+  @override
+  String get loginAccountExistsNotice =>
+      'Vous avez déjà un compte avec cette adresse e-mail. Connectez-vous ci-dessous, ou continuez avec Google si vous vous êtes inscrit de cette façon.';
+
+  @override
+  String get loginNewsletterTitle =>
+      'Envoyez-moi un e-mail de temps en temps, comme mon bilan de l’année';
+
+  @override
+  String get loginNewsletterSubtitle =>
+      'Pas de spam. Vous pouvez modifier ce choix à tout moment dans Réglages.';
+
+  @override
+  String get loginContinueWithApple => 'Continuer avec Apple';
+
+  @override
+  String get loginContinueWithGoogle => 'Continuer avec Google';
+
+  @override
+  String get loginSigningIn => 'Connexion…';
+
+  @override
+  String get loginOr => 'OU';
+
+  @override
+  String get loginDisplayNameLabel => 'Nom d’affichage';
+
+  @override
+  String get loginDisplayNameRequired => 'Saisissez votre nom d’affichage';
+
+  @override
+  String get loginEmailLabel => 'E-mail';
+
+  @override
+  String get loginEmailRequired => 'Saisissez votre adresse e-mail';
+
+  @override
+  String get loginEmailInvalid => 'Saisissez une adresse e-mail valide';
+
+  @override
+  String get loginPasswordLabel => 'Mot de passe';
+
+  @override
+  String get loginPasswordRequired => 'Saisissez votre mot de passe';
+
+  @override
+  String loginPasswordTooShort(int minLength) {
+    return 'Le mot de passe doit contenir au moins $minLength caractères';
+  }
+
+  @override
+  String get loginPleaseWait => 'Veuillez patienter…';
+
+  @override
+  String get loginLogInButton => 'Se connecter';
+
+  @override
+  String get loginSignUpButton => 'Créer un compte';
+
+  @override
+  String get loginSwitchToSignUp => 'Pas encore de compte ? Inscrivez-vous';
+
+  @override
+  String get loginSwitchToLogIn => 'Déjà un compte ? Connectez-vous';
+
+  @override
+  String get loginForgotPassword => 'Mot de passe oublié ?';
+
+  @override
+  String get loginResetPasswordTitle => 'Réinitialiser le mot de passe';
+
+  @override
+  String get loginResetPasswordSent =>
+      'Si l’adresse existe, un e-mail de réinitialisation du mot de passe a été envoyé.';
+
+  @override
+  String get loginResetPasswordFailed =>
+      'Impossible d’envoyer l’e-mail. Réessayez.';
+
+  @override
+  String get loginCancel => 'Annuler';
+
+  @override
+  String get loginSend => 'Envoyer';
+
+  @override
+  String get loginSuccess => 'Connexion réussie !';
+
+  @override
+  String get loginGoogleSuccess => 'Connexion avec Google réussie !';
+
+  @override
+  String get loginGoogleFailed =>
+      'La connexion avec Google a échoué. Réessayez.';
+
+  @override
+  String get loginAppleSuccess => 'Connexion avec Apple réussie !';
+
+  @override
+  String get loginAppleFailed => 'La connexion avec Apple a échoué. Réessayez.';
+
+  @override
+  String get loginAppleAccountExists =>
+      'Un compte existe déjà avec cette adresse e-mail. Connectez-vous plutôt avec Google ou avec votre e-mail et votre mot de passe.';
+
+  @override
+  String get loginNotVerifiedYet =>
+      'Pas encore vérifié. Cliquez sur le lien dans l’e-mail que nous vous avons envoyé, puis réessayez.';
+
+  @override
+  String get loginVerifyTitle => 'Consultez votre boîte de réception';
+
+  @override
+  String loginVerifyBody(String email) {
+    return 'Pour vérifier votre adresse, cliquez sur le lien dans l’e-mail envoyé à $email. Revenez ensuite ici.';
+  }
+
+  @override
+  String get loginVerifyWaiting =>
+      'Nous continuerons automatiquement une fois la vérification faite, ou connectez-vous ci-dessous. Pas d’e-mail ? Regardez dans vos spams.';
+
+  @override
+  String get loginVerifyResend => 'Renvoyer l’e-mail';
+
+  @override
+  String loginVerifyResendCountdown(int seconds) {
+    return 'Renvoyer l’e-mail ($seconds s)';
+  }
+
+  @override
+  String get loginVerifyUseDifferentEmail =>
+      'Utiliser une autre adresse e-mail';
+
+  @override
+  String get loginVerifySuccess =>
+      'E-mail vérifié. Bienvenue sur Parkour·Spot !';
+
+  @override
+  String get loginVerifyResendNeedsLogin =>
+      'Connectez-vous d’abord ci-dessous, puis nous pourrons vous envoyer un nouveau lien.';
+
+  @override
+  String loginVerifyResent(String email) {
+    return 'Nous avons envoyé un nouveau lien à $email.';
+  }
+
+  @override
+  String get loginVerifyResendFailed =>
+      'Impossible d’envoyer l’e-mail. Patientez quelques minutes et réessayez.';
+
+  @override
+  String get loginErrorWrongCredentials =>
+      'Adresse e-mail ou mot de passe incorrect.';
+
+  @override
+  String get loginErrorInvalidEmail =>
+      'Cette adresse e-mail ne semble pas correcte. Vérifiez-la et réessayez.';
+
+  @override
+  String get loginErrorWeakPassword => 'Choisissez un mot de passe plus sûr.';
+
+  @override
+  String get loginErrorUserDisabled => 'Ce compte a été désactivé.';
+
+  @override
+  String get loginErrorTooManyRequests =>
+      'Trop de tentatives. Patientez quelques minutes et réessayez.';
+
+  @override
+  String get loginErrorNetwork =>
+      'Pas de connexion. Vérifiez votre connexion internet et réessayez.';
+
+  @override
+  String get loginErrorGeneric => 'Une erreur s’est produite. Réessayez.';
 }

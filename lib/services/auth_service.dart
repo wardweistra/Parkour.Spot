@@ -38,6 +38,48 @@ class AuthService extends ChangeNotifier {
     return true;
   }
 
+  /// Email of a signed-in email/password user who has not verified it yet:
+  /// signed in with Firebase, but not [isAuthenticated]. Null otherwise.
+  String? get unverifiedEmail {
+    final user = _auth.currentUser;
+    if (user == null || user.emailVerified) return null;
+    final hasPasswordProvider = user.providerData.any(
+      (p) => p.providerId == 'password',
+    );
+    return hasPasswordProvider ? user.email : null;
+  }
+
+  /// Firebase error code of the last failed email/password sign-in or
+  /// sign-up, so the UI can explain it (e.g. `email-already-in-use`).
+  String? get lastEmailAuthErrorCode => _lastEmailAuthErrorCode;
+  String? _lastEmailAuthErrorCode;
+
+  /// Reloads the current user to pick up a verification done elsewhere (the
+  /// link in the email opens another tab or app). Returns true and notifies
+  /// listeners once the email is verified.
+  Future<bool> refreshEmailVerification() async {
+    final user = _auth.currentUser;
+    if (user == null) return false;
+    if (!user.emailVerified) {
+      try {
+        await user.reload();
+      } catch (e) {
+        debugPrint('Error reloading user for email verification: $e');
+        return false;
+      }
+    }
+    final refreshed = _auth.currentUser;
+    if (refreshed == null || !refreshed.emailVerified) return false;
+    try {
+      // New ID token, so its email_verified claim matches.
+      await refreshed.getIdToken(true);
+    } catch (e) {
+      debugPrint('Error refreshing ID token after verification: $e');
+    }
+    notifyListeners();
+    return true;
+  }
+
   bool get isLoading => _isLoading;
 
   /// True when authenticated and user profile has loaded from Firestore.
@@ -440,6 +482,7 @@ class AuthService extends ChangeNotifier {
   Future<bool> signInWithEmailAndPassword(String email, String password) async {
     try {
       _isLoading = true;
+      _lastEmailAuthErrorCode = null;
       notifyListeners();
 
       await _auth.signInWithEmailAndPassword(email: email, password: password);
@@ -455,7 +498,8 @@ class AuthService extends ChangeNotifier {
 
       return true;
     } on FirebaseAuthException catch (e) {
-      debugPrint('Sign in error: ${e.message}');
+      _lastEmailAuthErrorCode = e.code;
+      debugPrint('Sign in error: ${e.code} ${e.message}');
       return false;
     } finally {
       _isLoading = false;
@@ -590,6 +634,7 @@ class AuthService extends ChangeNotifier {
   }) async {
     try {
       _isLoading = true;
+      _lastEmailAuthErrorCode = null;
       notifyListeners();
 
       final userCredential = await _auth.createUserWithEmailAndPassword(
@@ -633,7 +678,8 @@ class AuthService extends ChangeNotifier {
 
       return true;
     } on FirebaseAuthException catch (e) {
-      debugPrint('Sign up error: ${e.message}');
+      _lastEmailAuthErrorCode = e.code;
+      debugPrint('Sign up error: ${e.code} ${e.message}');
       return false;
     } finally {
       _isLoading = false;
@@ -651,6 +697,16 @@ class AuthService extends ChangeNotifier {
         'newsletterUpdatedAt': FieldValue.serverTimestamp(),
       },
     };
+  }
+
+  /// Language of the emails Firebase sends (verification, password reset),
+  /// e.g. `nl`. Firebase's default templates are translated.
+  Future<void> setEmailLanguage(String languageCode) async {
+    try {
+      await _auth.setLanguageCode(languageCode);
+    } catch (e) {
+      debugPrint('Error setting Firebase Auth language: $e');
+    }
   }
 
   Future<void> sendEmailVerification() async {

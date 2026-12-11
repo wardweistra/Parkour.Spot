@@ -6203,4 +6203,181 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteAccountDone => 'Your account has been deleted.';
+
+  @override
+  String get loginWelcomeBack => 'Welcome back!';
+
+  @override
+  String get loginCreateAccountHeading => 'Create your account';
+
+  @override
+  String get loginAccountExistsNotice =>
+      'You already have an account with this email. Log in below, or continue with Google if you signed up that way.';
+
+  @override
+  String get loginNewsletterTitle =>
+      'Email me now and then, like my yearly review';
+
+  @override
+  String get loginNewsletterSubtitle =>
+      'No spam. You can change this any time in Settings.';
+
+  @override
+  String get loginContinueWithApple => 'Continue with Apple';
+
+  @override
+  String get loginContinueWithGoogle => 'Continue with Google';
+
+  @override
+  String get loginSigningIn => 'Signing in…';
+
+  @override
+  String get loginOr => 'OR';
+
+  @override
+  String get loginDisplayNameLabel => 'Display name';
+
+  @override
+  String get loginDisplayNameRequired => 'Please enter your display name';
+
+  @override
+  String get loginEmailLabel => 'Email';
+
+  @override
+  String get loginEmailRequired => 'Please enter your email';
+
+  @override
+  String get loginEmailInvalid => 'Please enter a valid email';
+
+  @override
+  String get loginPasswordLabel => 'Password';
+
+  @override
+  String get loginPasswordRequired => 'Please enter your password';
+
+  @override
+  String loginPasswordTooShort(int minLength) {
+    return 'Password must be at least $minLength characters';
+  }
+
+  @override
+  String get loginPleaseWait => 'Please wait…';
+
+  @override
+  String get loginLogInButton => 'Log in';
+
+  @override
+  String get loginSignUpButton => 'Sign up';
+
+  @override
+  String get loginSwitchToSignUp => 'Don’t have an account? Sign up';
+
+  @override
+  String get loginSwitchToLogIn => 'Already have an account? Log in';
+
+  @override
+  String get loginForgotPassword => 'Forgot password?';
+
+  @override
+  String get loginResetPasswordTitle => 'Reset password';
+
+  @override
+  String get loginResetPasswordSent =>
+      'Password reset email sent if the address exists.';
+
+  @override
+  String get loginResetPasswordFailed =>
+      'Could not send the reset email. Please try again.';
+
+  @override
+  String get loginCancel => 'Cancel';
+
+  @override
+  String get loginSend => 'Send';
+
+  @override
+  String get loginSuccess => 'Login successful!';
+
+  @override
+  String get loginGoogleSuccess => 'Signed in with Google successfully!';
+
+  @override
+  String get loginGoogleFailed => 'Google sign-in failed. Please try again.';
+
+  @override
+  String get loginAppleSuccess => 'Signed in with Apple successfully!';
+
+  @override
+  String get loginAppleFailed => 'Apple sign-in failed. Please try again.';
+
+  @override
+  String get loginAppleAccountExists =>
+      'An account with this email already exists. Sign in with Google or your email and password instead.';
+
+  @override
+  String get loginNotVerifiedYet =>
+      'Not verified yet. Click the link in the email we sent you, then try again.';
+
+  @override
+  String get loginVerifyTitle => 'Check your inbox';
+
+  @override
+  String loginVerifyBody(String email) {
+    return 'To verify your address, click the link in the email we sent to $email. Then come back here.';
+  }
+
+  @override
+  String get loginVerifyWaiting =>
+      'We continue automatically once you have verified, or log in below. No email? Check your spam folder.';
+
+  @override
+  String get loginVerifyResend => 'Resend email';
+
+  @override
+  String loginVerifyResendCountdown(int seconds) {
+    return 'Resend email (${seconds}s)';
+  }
+
+  @override
+  String get loginVerifyUseDifferentEmail => 'Use a different email';
+
+  @override
+  String get loginVerifySuccess => 'Email verified. Welcome to Parkour·Spot!';
+
+  @override
+  String get loginVerifyResendNeedsLogin =>
+      'Log in below first, then we can send a new link.';
+
+  @override
+  String loginVerifyResent(String email) {
+    return 'We sent a new link to $email.';
+  }
+
+  @override
+  String get loginVerifyResendFailed =>
+      'Could not send the email. Wait a few minutes and try again.';
+
+  @override
+  String get loginErrorWrongCredentials => 'Email or password is incorrect.';
+
+  @override
+  String get loginErrorInvalidEmail =>
+      'That email address does not look right. Check it and try again.';
+
+  @override
+  String get loginErrorWeakPassword => 'Choose a stronger password.';
+
+  @override
+  String get loginErrorUserDisabled => 'This account has been disabled.';
+
+  @override
+  String get loginErrorTooManyRequests =>
+      'Too many attempts. Wait a few minutes and try again.';
+
+  @override
+  String get loginErrorNetwork =>
+      'No connection. Check your internet and try again.';
+
+  @override
+  String get loginErrorGeneric => 'Something went wrong. Please try again.';
 }
