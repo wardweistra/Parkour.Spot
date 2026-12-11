@@ -33,6 +33,9 @@ const FIRST_STATS_YEAR = 2025;
 /** Matches Flutter `SpotService.anonymousContributorUserId`. */
 const ANONYMOUS_USER_ID = "__anonymous__";
 
+/** `deletedAccounts/{uid}`: written when a user deletes their account. */
+const DELETED_ACCOUNTS_COLLECTION = "deletedAccounts";
+
 const USER_STATS_KEYS = Object.freeze([
   "spotsAdded",
   "spotsImproved",
@@ -551,10 +554,21 @@ async function computeUserStats(db, userId, years) {
 async function recomputeUserStats(db, FieldValue, userId, options = {}) {
   const normalizedUserId = normalizeUserId(userId);
   if (!normalizedUserId) return {written: false, stats: null};
+  const ref = db.collection(USER_STATS_COLLECTION).doc(normalizedUserId);
+
+  // A deleted account keeps its spots and events on the map, so a later
+  // write to them would otherwise recreate its stats (and put it back in
+  // year-review campaigns). See lib/account-deletion.js.
+  const tombstone = await db.collection(DELETED_ACCOUNTS_COLLECTION)
+      .doc(normalizedUserId).get();
+  if (tombstone.exists) {
+    if ((await ref.get()).exists) await ref.delete();
+    return {written: false, stats: null};
+  }
+
   const years = options.years || [currentUtcYear(options.now)];
   const stats = await computeUserStats(db, normalizedUserId, years);
 
-  const ref = db.collection(USER_STATS_COLLECTION).doc(normalizedUserId);
   if (!hasAnyContribution(stats.allTime)) {
     const existing = await ref.get();
     if (!existing.exists) return {written: false, stats};
@@ -668,6 +682,7 @@ module.exports = {
   USER_STATS_KEYS,
   FIRST_STATS_YEAR,
   ANONYMOUS_USER_ID,
+  DELETED_ACCOUNTS_COLLECTION,
   WATCHED_SOURCES,
   emptyUserStats,
   hasAnyContribution,

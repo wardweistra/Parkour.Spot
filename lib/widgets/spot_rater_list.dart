@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/rating.dart';
+import '../utils/person_name.dart';
 
 /// Rows of who rated a spot (avatar, name, score).
 class SpotRaterList extends StatelessWidget {
@@ -46,10 +48,11 @@ class SpotRaterListTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final name = rating.displayName?.trim();
-    final label = (name != null && name.isNotEmpty) ? name : '?';
+    // No name (none set, or a deleted account): "Someone", no profile link.
+    final name = knownPersonName(rating.displayName);
+    final label =
+        name ?? AppLocalizations.of(context)!.communityStreamAnonymousActor;
     final photo = rating.photoURL?.trim();
-    final initial = label[0].toUpperCase();
     final scoreLabel = rating.rating == rating.rating.roundToDouble()
         ? rating.rating.toStringAsFixed(0)
         : rating.rating.toStringAsFixed(1);
@@ -57,7 +60,7 @@ class SpotRaterListTile extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: onTap,
+        onTap: name == null ? null : onTap,
         borderRadius: BorderRadius.circular(12),
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 40),
@@ -72,12 +75,14 @@ class SpotRaterListTile extends StatelessWidget {
                       ? NetworkImage(photo)
                       : null,
                   child: (photo == null || photo.isEmpty)
-                      ? Text(
-                          initial,
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: cs.onSurfaceVariant,
-                          ),
-                        )
+                      ? (name == null
+                            ? Icon(Icons.person, color: cs.onSurfaceVariant)
+                            : Text(
+                                name[0].toUpperCase(),
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                  color: cs.onSurfaceVariant,
+                                ),
+                              ))
                       : null,
                 ),
                 const SizedBox(width: 12),

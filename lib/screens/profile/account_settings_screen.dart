@@ -14,6 +14,7 @@ import '../../services/web_push_subscription_service.dart';
 import '../../utils/external_launch.dart';
 import '../../utils/location_permission_utils.dart';
 import '../../widgets/confirm_disable_push_dialog.dart';
+import 'delete_account_dialog.dart';
 import '../../widgets/page_scaffold.dart';
 import '../../widgets/explore_entity_picker/explore_entity_picker_config.dart';
 import '../../widgets/explore_entity_picker/explore_entity_picker_screen.dart';
@@ -52,8 +53,8 @@ class AccountSettingsScreen extends StatelessWidget {
     );
   }
 
-  /// Links to the terms of use, the privacy policy and the account deletion
-  /// page on the About site (the last two are required by Google Play).
+  /// Links to the terms of use and the privacy policy on the About site, and
+  /// in-app account deletion (required by Google Play and the App Store).
   Widget _buildPrivacyCard(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     void open(String url) => launchExternalUri(context, Uri.parse(url));
@@ -86,11 +87,14 @@ class AccountSettingsScreen extends StatelessWidget {
               onTap: () => open(UrlService.aboutPrivacyUrl),
             ),
             ListTile(
-              leading: const Icon(Icons.person_remove_outlined),
+              leading: Icon(
+                Icons.person_remove_outlined,
+                color: Theme.of(context).colorScheme.error,
+              ),
               title: Text(l10n.settingsDeleteAccountTitle),
               subtitle: Text(l10n.settingsDeleteAccountSubtitle),
-              trailing: const Icon(Icons.open_in_new, size: 20),
-              onTap: () => open(UrlService.aboutDeleteAccountUrl),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => showDeleteAccountDialog(context),
             ),
           ],
         ),

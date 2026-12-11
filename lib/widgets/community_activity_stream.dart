@@ -7,6 +7,7 @@ import '../l10n/app_localizations.dart';
 import '../models/community_activity.dart';
 import '../models/community_activity_lens.dart';
 import '../models/event_map_pin.dart';
+import '../utils/person_name.dart';
 import '../utils/community_activity_time_formatting.dart';
 import '../utils/event_schedule_utils.dart';
 import 'community_activity_kind_filter.dart';
@@ -908,6 +909,8 @@ class _CommunityActivityStreamState extends State<CommunityActivityStream> {
     final onOpenActor = widget.onOpenActor;
     final userId = item.actorUserId;
     if (onOpenActor == null || userId == null || userId.isEmpty) return null;
+    // Shown as "Someone": no name set, or the account was deleted.
+    if (knownPersonName(item.actorDisplayName) == null) return null;
     return () => onOpenActor(userId);
   }
 }

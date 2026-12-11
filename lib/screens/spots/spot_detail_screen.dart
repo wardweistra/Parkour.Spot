@@ -21,6 +21,7 @@ import '../../widgets/spot_duplicate_changes_dialog.dart';
 import '../../widgets/spot_rater_list.dart';
 import '../../widgets/stacked_user_avatars.dart';
 import '../../utils/spot_duplicate_review.dart';
+import '../../utils/person_name.dart';
 import '../../utils/spot_rating_utils.dart';
 import '../../utils/spot_check_in_flow.dart';
 import '../../services/spot_service.dart';
@@ -733,7 +734,7 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
     final bool hideCreatorAttribution = _spot.createdFromCreateNative;
     final String? createdByName = hideCreatorAttribution
         ? null
-        : _spot.createdByName;
+        : knownPersonName(_spot.createdByName);
     final String? createdById = hideCreatorAttribution ? null : _spot.createdBy;
     bool hasPreviousContent = false;
 
@@ -745,7 +746,8 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
 
     // Created by
     if (createdById != null || createdByName != null) {
-      final createdBy = createdByName ?? createdById ?? '';
+      // No name (none set, or the account was deleted): "Someone", unlinked.
+      final createdBy = createdByName ?? l10n.communityStreamAnonymousActor;
 
       // Add created date if available
       if (_spot.createdAt != null) {
@@ -762,8 +764,8 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
         );
       }
 
-      // Make creator name clickable if we have a user ID
-      if (createdById != null) {
+      // Link the creator's name to their profile.
+      if (createdById != null && createdByName != null) {
         textSpans.add(
           TextSpan(
             text: createdBy,
@@ -840,10 +842,14 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
     if (_spot.contributors != null && _spot.contributors!.isNotEmpty) {
       // Filter out contributors that match the createdBy user
       final filteredContributors = _spot.contributors!.where((c) {
-        final userName = c['userName'];
-        final userId = c['userId'];
-        // Exclude if userName matches createdByName or userId matches createdBy
-        return userName != createdByName && userId != createdById;
+        final userId = c['userId']?.toString();
+        // Same account as the creator. Compare IDs: names can be missing on
+        // both sides (deleted accounts) without being the same person.
+        if (createdById != null && userId != null && userId.isNotEmpty) {
+          return userId != createdById;
+        }
+        final userName = knownPersonName(c['userName']);
+        return userName == null || userName != createdByName;
       }).toList();
 
       if (filteredContributors.isNotEmpty) {
@@ -861,12 +867,10 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
           final contributor = filteredContributors[i];
           final userId = contributor['userId']?.toString();
           final isAnonymous = SpotService.isAnonymousContributorUserId(userId);
-          final rawName = contributor['userName'];
-          final userName = isAnonymous
-              ? l10n.communityStreamAnonymousActor
-              : (rawName == null || rawName.toString().trim().isEmpty
-                    ? l10n.spotDetailUnknownUser
-                    : rawName.toString().trim());
+          final knownName = isAnonymous
+              ? null
+              : knownPersonName(contributor['userName']);
+          final userName = knownName ?? l10n.communityStreamAnonymousActor;
 
           if (i > 0) {
             if (i == filteredContributors.length - 1) {
@@ -880,8 +884,8 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
             }
           }
 
-          // Profile link only for real accounts — not anonymous guests.
-          if (!isAnonymous && userId != null && userId.trim().isNotEmpty) {
+          // Profile link only for named accounts: not guests, not deleted.
+          if (knownName != null && userId != null && userId.trim().isNotEmpty) {
             textSpans.add(
               TextSpan(
                 text: userName,

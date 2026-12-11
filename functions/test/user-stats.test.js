@@ -75,6 +75,9 @@ function createFakeDb(seed = {}) {
         _name: name,
         _id: id,
         get: async () => ({exists: docsOf(name).has(id), data: () => docsOf(name).get(id)}),
+        delete: async () => {
+          docsOf(name).delete(id);
+        },
         set: async (data, options) => {
           if (options && options.mergeFields) {
             // Replace each listed field (dotted paths allowed) as a whole.
@@ -313,6 +316,19 @@ describe("computeUserStats", () => {
     const result = await recomputeUserStats(db, FieldValue, "gone", {now: d("2026-06-01")});
     expect(result.written).toBe(true);
     expect(db._get("userStats", "gone").allTime.ratings).toBe(0);
+  });
+});
+
+describe("recomputeUserStats for a deleted account", () => {
+  it("removes the stats instead of rebuilding them", async () => {
+    const db = createFakeDb({
+      spots: {s1: {createdBy: "u1", createdAt: d("2026-03-01")}},
+      userStats: {u1: {allTime: {...emptyUserStats(), spotsAdded: 2}}},
+      deletedAccounts: {u1: {deletedAt: "then"}},
+    });
+    const result = await recomputeUserStats(db, FieldValue, "u1", {now: d("2026-12-02")});
+    expect(result.written).toBe(false);
+    expect(db._get("userStats", "u1")).toBeUndefined();
   });
 });
 

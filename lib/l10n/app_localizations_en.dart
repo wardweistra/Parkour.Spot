@@ -1994,9 +1994,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spotDetailImprovedByAfterAnd => ' and improved by ';
 
   @override
-  String get spotDetailUnknownUser => 'Unknown';
-
-  @override
   String get spotDetailListJoinAnd => ' and ';
 
   @override
@@ -5871,7 +5868,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsDeleteAccountSubtitle =>
-      'How to delete your account and data';
+      'Permanently delete your account and data';
 
   @override
   String get parkourScoreCardUpcoming => 'Scores will be live on ParkourScore';
@@ -6143,4 +6140,63 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get eventClusterLoadError =>
       'Couldn\'t load this event. Go back and try again.';
+
+  @override
+  String get deleteAccountDialogTitle => 'Delete your account?';
+
+  @override
+  String get deleteAccountDialogDeleted =>
+      'We delete your profile, saved spots and lists, check-ins, planned sessions, settings and notifications.';
+
+  @override
+  String get deleteAccountDialogKept =>
+      'Spots, photos, events, ratings and public lists you added stay on the map, without your name.';
+
+  @override
+  String get deleteAccountDialogIrreversible => 'This can\'t be undone.';
+
+  @override
+  String get deleteAccountMoreInfo => 'What\'s deleted and what stays';
+
+  @override
+  String get deleteAccountPasswordPrompt => 'Enter your password to confirm.';
+
+  @override
+  String get deleteAccountPasswordLabel => 'Password';
+
+  @override
+  String get deleteAccountGooglePrompt =>
+      'To confirm, you\'ll sign in with Google again.';
+
+  @override
+  String get deleteAccountConfirmButton => 'Delete account';
+
+  @override
+  String get deleteAccountCancel => 'Cancel';
+
+  @override
+  String get deleteAccountWrongPassword =>
+      'That password isn\'t right. Try again.';
+
+  @override
+  String get deleteAccountReauthFailed =>
+      'Couldn\'t confirm it\'s you. Try again.';
+
+  @override
+  String get deleteAccountAdminError =>
+      'Admin accounts can\'t be deleted here. Ask another admin to remove your admin role first.';
+
+  @override
+  String get deleteAccountRecentLoginError =>
+      'Please sign out, sign in again and try once more.';
+
+  @override
+  String get deleteAccountFailed =>
+      'Couldn\'t delete your account. Please try again.';
+
+  @override
+  String get deleteAccountDeleting => 'Deleting your account…';
+
+  @override
+  String get deleteAccountDone => 'Your account has been deleted.';
 }

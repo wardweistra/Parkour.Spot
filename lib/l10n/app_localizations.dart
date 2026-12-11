@@ -3250,12 +3250,6 @@ abstract class AppLocalizations {
   /// **' and improved by '**
   String get spotDetailImprovedByAfterAnd;
 
-  /// No description provided for @spotDetailUnknownUser.
-  ///
-  /// In en, this message translates to:
-  /// **'Unknown'**
-  String get spotDetailUnknownUser;
-
   /// No description provided for @spotDetailListJoinAnd.
   ///
   /// In en, this message translates to:
@@ -9424,7 +9418,7 @@ abstract class AppLocalizations {
   /// **'What we collect and who can see it'**
   String get settingsPrivacyPolicySubtitle;
 
-  /// Account settings: row that opens the delete-account page
+  /// Account settings: row that starts deleting the account
   ///
   /// In en, this message translates to:
   /// **'Delete account'**
@@ -9433,7 +9427,7 @@ abstract class AppLocalizations {
   /// Account settings: subtitle of the delete account row
   ///
   /// In en, this message translates to:
-  /// **'How to delete your account and data'**
+  /// **'Permanently delete your account and data'**
   String get settingsDeleteAccountSubtitle;
 
   /// ParkourScore card on an event, before it starts
@@ -9789,6 +9783,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t load this event. Go back and try again.'**
   String get eventClusterLoadError;
+
+  /// Delete account dialog: title
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account?'**
+  String get deleteAccountDialogTitle;
+
+  /// Delete account dialog: what gets deleted
+  ///
+  /// In en, this message translates to:
+  /// **'We delete your profile, saved spots and lists, check-ins, planned sessions, settings and notifications.'**
+  String get deleteAccountDialogDeleted;
+
+  /// Delete account dialog: what stays on the map
+  ///
+  /// In en, this message translates to:
+  /// **'Spots, photos, events, ratings and public lists you added stay on the map, without your name.'**
+  String get deleteAccountDialogKept;
+
+  /// Delete account dialog: warning
+  ///
+  /// In en, this message translates to:
+  /// **'This can\'t be undone.'**
+  String get deleteAccountDialogIrreversible;
+
+  /// Delete account dialog: link to the delete-account page on the About site
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s deleted and what stays'**
+  String get deleteAccountMoreInfo;
+
+  /// Delete account dialog: asks for the password to confirm
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password to confirm.'**
+  String get deleteAccountPasswordPrompt;
+
+  /// Delete account dialog: password field label
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get deleteAccountPasswordLabel;
+
+  /// Delete account dialog: Google accounts confirm by signing in again
+  ///
+  /// In en, this message translates to:
+  /// **'To confirm, you\'ll sign in with Google again.'**
+  String get deleteAccountGooglePrompt;
+
+  /// Delete account dialog: destructive confirm button
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deleteAccountConfirmButton;
+
+  /// Delete account dialog: cancel button
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get deleteAccountCancel;
+
+  /// Delete account dialog: the password was wrong
+  ///
+  /// In en, this message translates to:
+  /// **'That password isn\'t right. Try again.'**
+  String get deleteAccountWrongPassword;
+
+  /// Delete account dialog: confirming the sign-in failed
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t confirm it\'s you. Try again.'**
+  String get deleteAccountReauthFailed;
+
+  /// Delete account: admin accounts are refused
+  ///
+  /// In en, this message translates to:
+  /// **'Admin accounts can\'t be deleted here. Ask another admin to remove your admin role first.'**
+  String get deleteAccountAdminError;
+
+  /// Delete account: the server wants a fresh sign-in and the app could not get one
+  ///
+  /// In en, this message translates to:
+  /// **'Please sign out, sign in again and try once more.'**
+  String get deleteAccountRecentLoginError;
+
+  /// Delete account: something else went wrong
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t delete your account. Please try again.'**
+  String get deleteAccountFailed;
+
+  /// Delete account: shown while the account is being deleted
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting your account…'**
+  String get deleteAccountDeleting;
+
+  /// Delete account: snackbar after the account was deleted
+  ///
+  /// In en, this message translates to:
+  /// **'Your account has been deleted.'**
+  String get deleteAccountDone;
 }
 
 class _AppLocalizationsDelegate

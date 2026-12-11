@@ -15,6 +15,7 @@ import '../../services/search_state_service.dart';
 import '../../services/mobile_detection_service.dart';
 import '../../widgets/spot_card.dart';
 import '../../services/snackbar_service.dart';
+import '../../utils/person_name.dart';
 import '../../utils/marker_icon_utils.dart';
 import '../../utils/web_meta_utils.dart';
 import '../../utils/map_bounds_utils.dart';
@@ -198,10 +199,11 @@ class _SpotListDetailScreenState extends State<SpotListDetailScreen> {
       final user = await userProfileService.getUserProfile(list.createdBy);
       if (mounted) {
         setState(() {
+          // Null when there's no profile name (none set, or the account was
+          // deleted): shown as "Someone", unlinked.
           _creatorName =
-              user?.displayName ??
-              user?.username ??
-              _l10n.spotDetailUnknownUser;
+              knownPersonName(user?.displayName) ??
+              knownPersonName(user?.username);
         });
       }
     }
@@ -770,14 +772,18 @@ class _SpotListDetailScreenState extends State<SpotListDetailScreen> {
 
     // Creator name (clickable if we have userId)
     if (hasCreator) {
-      final name = creatorName ?? _l10n.spotDetailUnknownUser;
       children.add(
-        TextSpan(
-          text: name,
-          style: textStyle?.copyWith(color: theme.colorScheme.primary),
-          recognizer: TapGestureRecognizer()
-            ..onTap = () => _navigateToUserProfile(list.createdBy),
-        ),
+        creatorName == null
+            ? TextSpan(
+                text: _l10n.communityStreamAnonymousActor,
+                style: textStyle,
+              )
+            : TextSpan(
+                text: creatorName,
+                style: textStyle?.copyWith(color: theme.colorScheme.primary),
+                recognizer: TapGestureRecognizer()
+                  ..onTap = () => _navigateToUserProfile(list.createdBy),
+              ),
       );
     }
 
