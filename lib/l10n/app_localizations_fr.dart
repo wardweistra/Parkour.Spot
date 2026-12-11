@@ -6274,6 +6274,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Pour confirmer, vous vous reconnecterez avec Google.';
 
   @override
+  String get deleteAccountApplePrompt =>
+      'Pour confirmer, vous vous reconnecterez avec Apple. Nous retirons aussi Parkour·Spot des apps qui utilisent « Se connecter avec Apple » sur votre identifiant Apple.';
+
+  @override
   String get deleteAccountConfirmButton => 'Supprimer le compte';
 
   @override

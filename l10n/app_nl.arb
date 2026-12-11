@@ -1583,6 +1583,7 @@
   "deleteAccountPasswordPrompt": "Vul je wachtwoord in om te bevestigen.",
   "deleteAccountPasswordLabel": "Wachtwoord",
   "deleteAccountGooglePrompt": "Ter bevestiging log je nog een keer in met Google.",
+  "deleteAccountApplePrompt": "Ter bevestiging log je nog een keer in met Apple. We halen Parkour·Spot ook weg uit de apps die ‘Log in met Apple’ gebruiken op je Apple Account.",
   "deleteAccountConfirmButton": "Account verwijderen",
   "deleteAccountCancel": "Annuleren",
   "deleteAccountWrongPassword": "Dat wachtwoord klopt niet. Probeer het opnieuw.",

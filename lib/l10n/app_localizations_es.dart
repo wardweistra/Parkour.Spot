@@ -6223,6 +6223,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Para confirmar, vuelve a iniciar sesión con Google.';
 
   @override
+  String get deleteAccountApplePrompt =>
+      'Para confirmar, vuelve a iniciar sesión con Apple. También quitamos Parkour·Spot de las apps que usan «Iniciar sesión con Apple» en tu Apple ID.';
+
+  @override
   String get deleteAccountConfirmButton => 'Eliminar cuenta';
 
   @override

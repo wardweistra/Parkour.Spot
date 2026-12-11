@@ -6260,6 +6260,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Zur Bestätigung meldest du dich noch einmal mit Google an.';
 
   @override
+  String get deleteAccountApplePrompt =>
+      'Zur Bestätigung meldest du dich noch einmal mit Apple an. Wir entfernen Parkour·Spot außerdem aus den Apps, die bei deiner Apple-ID „Mit Apple anmelden“ verwenden.';
+
+  @override
   String get deleteAccountConfirmButton => 'Konto löschen';
 
   @override

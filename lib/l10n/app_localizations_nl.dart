@@ -6205,6 +6205,10 @@ class AppLocalizationsNl extends AppLocalizations {
       'Ter bevestiging log je nog een keer in met Google.';
 
   @override
+  String get deleteAccountApplePrompt =>
+      'Ter bevestiging log je nog een keer in met Apple. We halen Parkour·Spot ook weg uit de apps die ‘Log in met Apple’ gebruiken op je Apple Account.';
+
+  @override
   String get deleteAccountConfirmButton => 'Account verwijderen';
 
   @override

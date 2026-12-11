@@ -28,7 +28,8 @@ const mailto = `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`;
         <li>Sign in and open <strong>Account → Settings</strong>.</li>
         <li>Tap <strong>Delete account</strong>.</li>
         <li>
-          Confirm with your password, or by signing in with Google again.
+          Confirm with your password, or by signing in with Google or Apple
+          again.
         </li>
       </ol>
       <p>
@@ -54,7 +55,10 @@ const mailto = `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`;
     <section class="section">
       <h2 class="section__title">What we delete</h2>
       <ul>
-        <li>Your sign-in account and email address.</li>
+        <li>
+          Your sign-in account and email address. If you signed in with Apple,
+          we also remove {SITE_NAME}'s access to your Apple ID.
+        </li>
         <li>
           Your profile: display name, username, photo, bio and links.
         </li>

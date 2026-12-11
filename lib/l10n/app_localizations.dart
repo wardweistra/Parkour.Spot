@@ -9832,6 +9832,12 @@ abstract class AppLocalizations {
   /// **'To confirm, you\'ll sign in with Google again.'**
   String get deleteAccountGooglePrompt;
 
+  /// Delete account dialog: accounts with Sign in with Apple confirm by signing in with Apple again; their Apple tokens are then revoked
+  ///
+  /// In en, this message translates to:
+  /// **'To confirm, you\'ll sign in with Apple again. We also remove Parkour·Spot from the apps that use Sign in with Apple on your Apple ID.'**
+  String get deleteAccountApplePrompt;
+
   /// Delete account dialog: destructive confirm button
   ///
   /// In en, this message translates to:
