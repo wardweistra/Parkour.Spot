@@ -1644,5 +1644,9 @@
   "loginErrorUserDisabled": "Dit account is uitgeschakeld.",
   "loginErrorTooManyRequests": "Te veel pogingen. Wacht een paar minuten en probeer het opnieuw.",
   "loginErrorNetwork": "Geen verbinding. Controleer je internet en probeer het opnieuw.",
-  "loginErrorGeneric": "Er ging iets mis. Probeer het opnieuw."
+  "loginErrorGeneric": "Er ging iets mis. Probeer het opnieuw.",
+  "loginShowPassword": "Wachtwoord tonen",
+  "loginHidePassword": "Wachtwoord verbergen",
+  "deleteAccountShowPassword": "Wachtwoord tonen",
+  "deleteAccountHidePassword": "Wachtwoord verbergen"
 }

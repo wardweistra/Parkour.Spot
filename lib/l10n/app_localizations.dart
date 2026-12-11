@@ -10203,6 +10203,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Something went wrong. Please try again.'**
   String get loginErrorGeneric;
+
+  /// Login screen: tooltip and screen reader label of the eye button while the password is hidden
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get loginShowPassword;
+
+  /// Login screen: tooltip and screen reader label of the eye button while the password is shown
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get loginHidePassword;
+
+  /// Delete account dialog: tooltip and screen reader label of the eye button while the password is hidden
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get deleteAccountShowPassword;
+
+  /// Delete account dialog: tooltip and screen reader label of the eye button while the password is shown
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get deleteAccountHidePassword;
 }
 
 class _AppLocalizationsDelegate

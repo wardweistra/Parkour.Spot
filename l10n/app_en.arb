@@ -6828,5 +6828,21 @@
   "loginErrorGeneric": "Something went wrong. Please try again.",
   "@loginErrorGeneric": {
     "description": "Login screen: any other failure while logging in or signing up"
+  },
+  "loginShowPassword": "Show password",
+  "@loginShowPassword": {
+    "description": "Login screen: tooltip and screen reader label of the eye button while the password is hidden"
+  },
+  "loginHidePassword": "Hide password",
+  "@loginHidePassword": {
+    "description": "Login screen: tooltip and screen reader label of the eye button while the password is shown"
+  },
+  "deleteAccountShowPassword": "Show password",
+  "@deleteAccountShowPassword": {
+    "description": "Delete account dialog: tooltip and screen reader label of the eye button while the password is hidden"
+  },
+  "deleteAccountHidePassword": "Hide password",
+  "@deleteAccountHidePassword": {
+    "description": "Delete account dialog: tooltip and screen reader label of the eye button while the password is shown"
   }
 }

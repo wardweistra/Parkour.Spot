@@ -1644,5 +1644,9 @@
   "loginErrorUserDisabled": "Esta conta foi desativada.",
   "loginErrorTooManyRequests": "Demasiadas tentativas. Espera uns minutos e tenta outra vez.",
   "loginErrorNetwork": "Sem ligação. Verifica a tua ligação à internet e tenta outra vez.",
-  "loginErrorGeneric": "Algo correu mal. Tenta outra vez."
+  "loginErrorGeneric": "Algo correu mal. Tenta outra vez.",
+  "loginShowPassword": "Mostrar palavra-passe",
+  "loginHidePassword": "Ocultar palavra-passe",
+  "deleteAccountShowPassword": "Mostrar palavra-passe",
+  "deleteAccountHidePassword": "Ocultar palavra-passe"
 }

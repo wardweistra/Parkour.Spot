@@ -6448,4 +6448,16 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get loginErrorGeneric => 'Algo correu mal. Tenta outra vez.';
+
+  @override
+  String get loginShowPassword => 'Mostrar palavra-passe';
+
+  @override
+  String get loginHidePassword => 'Ocultar palavra-passe';
+
+  @override
+  String get deleteAccountShowPassword => 'Mostrar palavra-passe';
+
+  @override
+  String get deleteAccountHidePassword => 'Ocultar palavra-passe';
 }

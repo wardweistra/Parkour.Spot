@@ -1644,5 +1644,9 @@
   "loginErrorUserDisabled": "Dieses Konto wurde deaktiviert.",
   "loginErrorTooManyRequests": "Zu viele Versuche. Warte ein paar Minuten und versuch es noch einmal.",
   "loginErrorNetwork": "Keine Verbindung. Prüf deine Internetverbindung und versuch es noch einmal.",
-  "loginErrorGeneric": "Etwas ist schiefgelaufen. Versuch es noch einmal."
+  "loginErrorGeneric": "Etwas ist schiefgelaufen. Versuch es noch einmal.",
+  "loginShowPassword": "Passwort anzeigen",
+  "loginHidePassword": "Passwort verbergen",
+  "deleteAccountShowPassword": "Passwort anzeigen",
+  "deleteAccountHidePassword": "Passwort verbergen"
 }

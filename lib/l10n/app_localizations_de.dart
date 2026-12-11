@@ -6476,4 +6476,16 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get loginErrorGeneric =>
       'Etwas ist schiefgelaufen. Versuch es noch einmal.';
+
+  @override
+  String get loginShowPassword => 'Passwort anzeigen';
+
+  @override
+  String get loginHidePassword => 'Passwort verbergen';
+
+  @override
+  String get deleteAccountShowPassword => 'Passwort anzeigen';
+
+  @override
+  String get deleteAccountHidePassword => 'Passwort verbergen';
 }

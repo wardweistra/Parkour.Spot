@@ -6489,4 +6489,16 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get loginErrorGeneric => 'Une erreur s’est produite. Réessayez.';
+
+  @override
+  String get loginShowPassword => 'Afficher le mot de passe';
+
+  @override
+  String get loginHidePassword => 'Masquer le mot de passe';
+
+  @override
+  String get deleteAccountShowPassword => 'Afficher le mot de passe';
+
+  @override
+  String get deleteAccountHidePassword => 'Masquer le mot de passe';
 }

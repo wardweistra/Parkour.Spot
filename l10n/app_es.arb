@@ -1644,5 +1644,9 @@
   "loginErrorUserDisabled": "Esta cuenta se ha desactivado.",
   "loginErrorTooManyRequests": "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.",
   "loginErrorNetwork": "Sin conexión. Comprueba tu conexión a internet e inténtalo de nuevo.",
-  "loginErrorGeneric": "Algo salió mal. Inténtalo de nuevo."
+  "loginErrorGeneric": "Algo salió mal. Inténtalo de nuevo.",
+  "loginShowPassword": "Mostrar contraseña",
+  "loginHidePassword": "Ocultar contraseña",
+  "deleteAccountShowPassword": "Mostrar contraseña",
+  "deleteAccountHidePassword": "Ocultar contraseña"
 }

@@ -6419,4 +6419,16 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get loginErrorGeneric => 'Er ging iets mis. Probeer het opnieuw.';
+
+  @override
+  String get loginShowPassword => 'Wachtwoord tonen';
+
+  @override
+  String get loginHidePassword => 'Wachtwoord verbergen';
+
+  @override
+  String get deleteAccountShowPassword => 'Wachtwoord tonen';
+
+  @override
+  String get deleteAccountHidePassword => 'Wachtwoord verbergen';
 }

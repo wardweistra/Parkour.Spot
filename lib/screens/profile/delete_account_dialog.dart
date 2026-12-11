@@ -39,6 +39,9 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
   bool _busy = false;
   String? _error;
 
+  /// Password shown as plain text, until the eye button is tapped again.
+  bool _passwordVisible = false;
+
   @override
   void dispose() {
     _passwordController.dispose();
@@ -162,11 +165,26 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
                 TextField(
                   controller: _passwordController,
                   enabled: !_busy,
-                  obscureText: true,
+                  obscureText: !_passwordVisible,
                   autofillHints: const [AutofillHints.password],
                   decoration: InputDecoration(
                     labelText: l10n.deleteAccountPasswordLabel,
                     border: const OutlineInputBorder(),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _passwordVisible
+                            ? Icons.visibility_off
+                            : Icons.visibility,
+                      ),
+                      tooltip: _passwordVisible
+                          ? l10n.deleteAccountHidePassword
+                          : l10n.deleteAccountShowPassword,
+                      onPressed: _busy
+                          ? null
+                          : () => setState(
+                              () => _passwordVisible = !_passwordVisible,
+                            ),
+                    ),
                   ),
                   onChanged: (_) => setState(() {}),
                   onSubmitted: (_) => canSubmit ? _delete() : null,

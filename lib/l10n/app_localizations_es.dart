@@ -6438,4 +6438,16 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get loginErrorGeneric => 'Algo salió mal. Inténtalo de nuevo.';
+
+  @override
+  String get loginShowPassword => 'Mostrar contraseña';
+
+  @override
+  String get loginHidePassword => 'Ocultar contraseña';
+
+  @override
+  String get deleteAccountShowPassword => 'Mostrar contraseña';
+
+  @override
+  String get deleteAccountHidePassword => 'Ocultar contraseña';
 }

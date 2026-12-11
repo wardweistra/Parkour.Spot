@@ -1644,5 +1644,9 @@
   "loginErrorUserDisabled": "Ce compte a été désactivé.",
   "loginErrorTooManyRequests": "Trop de tentatives. Patientez quelques minutes et réessayez.",
   "loginErrorNetwork": "Pas de connexion. Vérifiez votre connexion internet et réessayez.",
-  "loginErrorGeneric": "Une erreur s’est produite. Réessayez."
+  "loginErrorGeneric": "Une erreur s’est produite. Réessayez.",
+  "loginShowPassword": "Afficher le mot de passe",
+  "loginHidePassword": "Masquer le mot de passe",
+  "deleteAccountShowPassword": "Afficher le mot de passe",
+  "deleteAccountHidePassword": "Masquer le mot de passe"
 }

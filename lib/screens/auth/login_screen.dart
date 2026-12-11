@@ -30,6 +30,9 @@ class _LoginScreenState extends State<LoginScreen> {
   static const _minPasswordLength = 8;
 
   bool _isLogin = true;
+
+  /// Password shown as plain text, until the eye button is tapped again.
+  bool _passwordVisible = false;
   bool _isLoading = false;
   bool _isGoogleSignInLoading = false;
   bool _isAppleSignInLoading = false;
@@ -1003,7 +1006,20 @@ class _LoginScreenState extends State<LoginScreen> {
                         controller: _passwordController,
                         labelText: l10n.loginPasswordLabel,
                         prefixIcon: Icons.lock,
-                        obscureText: true,
+                        obscureText: !_passwordVisible,
+                        suffixIconWidget: IconButton(
+                          icon: Icon(
+                            _passwordVisible
+                                ? Icons.visibility_off
+                                : Icons.visibility,
+                          ),
+                          tooltip: _passwordVisible
+                              ? l10n.loginHidePassword
+                              : l10n.loginShowPassword,
+                          onPressed: () => setState(
+                            () => _passwordVisible = !_passwordVisible,
+                          ),
+                        ),
                         autofillHints: _isLogin
                             ? const [AutofillHints.password]
                             : const [AutofillHints.newPassword],
