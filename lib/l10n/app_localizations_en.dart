@@ -6169,6 +6169,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'To confirm, you\'ll sign in with Google again.';
 
   @override
+  String get deleteAccountApplePrompt =>
+      'To confirm, you\'ll sign in with Apple again. We also remove Parkour·Spot from the apps that use Sign in with Apple on your Apple ID.';
+
+  @override
   String get deleteAccountConfirmButton => 'Delete account';
 
   @override

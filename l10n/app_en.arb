@@ -6561,6 +6561,10 @@
   "@deleteAccountGooglePrompt": {
     "description": "Delete account dialog: Google accounts confirm by signing in again"
   },
+  "deleteAccountApplePrompt": "To confirm, you'll sign in with Apple again. We also remove Parkour·Spot from the apps that use Sign in with Apple on your Apple ID.",
+  "@deleteAccountApplePrompt": {
+    "description": "Delete account dialog: accounts with Sign in with Apple confirm by signing in with Apple again; their Apple tokens are then revoked"
+  },
   "deleteAccountConfirmButton": "Delete account",
   "@deleteAccountConfirmButton": {
     "description": "Delete account dialog: destructive confirm button"

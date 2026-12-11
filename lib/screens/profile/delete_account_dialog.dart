@@ -11,8 +11,8 @@ import '../../services/url_service.dart';
 import '../../utils/external_launch.dart';
 
 /// Account settings → Delete account. Explains what is deleted and what
-/// stays, confirms the user's identity (password, or Google sign-in), deletes
-/// the account on the server and returns to Explore signed out.
+/// stays, confirms the user's identity (Apple, password or Google sign-in),
+/// deletes the account on the server and returns to Explore signed out.
 Future<void> showDeleteAccountDialog(BuildContext context) async {
   // Read before the dialog: signing out may take this page off the screen.
   final message = AppLocalizations.of(context)!.deleteAccountDone;
@@ -53,9 +53,12 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
       _error = null;
     });
 
-    // 1. Confirm it's them: the server only accepts a fresh sign-in.
+    // 1. Confirm it's them: the server only accepts a fresh sign-in. Apple
+    // comes first: it also returns what's needed to revoke the Apple tokens.
     try {
-      if (auth.canReauthenticateWithPassword) {
+      if (auth.canReauthenticateWithApple) {
+        await auth.reauthenticateWithApple();
+      } else if (auth.canReauthenticateWithPassword) {
         await auth.reauthenticateWithPassword(_passwordController.text);
       } else if (auth.canReauthenticateWithGoogle) {
         await auth.reauthenticateWithGoogle();
@@ -65,7 +68,11 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
         'wrong-password' ||
         'invalid-credential' ||
         'invalid-login-credentials' => l10n.deleteAccountWrongPassword,
-        'popup-closed-by-user' || 'cancelled-popup-request' => null,
+        // Closed the sign-in sheet or popup.
+        'popup-closed-by-user' ||
+        'cancelled-popup-request' ||
+        'canceled' ||
+        'web-context-canceled' => null,
         _ => l10n.deleteAccountReauthFailed,
       });
       return;
@@ -109,8 +116,10 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
     final l10n = AppLocalizations.of(context)!;
     final auth = Provider.of<AuthService>(context, listen: false);
     final theme = Theme.of(context);
-    final usesPassword = auth.canReauthenticateWithPassword;
-    final usesGoogle = !usesPassword && auth.canReauthenticateWithGoogle;
+    final usesApple = auth.canReauthenticateWithApple;
+    final usesPassword = !usesApple && auth.canReauthenticateWithPassword;
+    final usesGoogle =
+        !usesApple && !usesPassword && auth.canReauthenticateWithGoogle;
     final canSubmit =
         !_busy && (!usesPassword || _passwordController.text.isNotEmpty);
 
@@ -166,6 +175,10 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
               if (usesGoogle) ...[
                 const SizedBox(height: 8),
                 Text(l10n.deleteAccountGooglePrompt),
+              ],
+              if (usesApple) ...[
+                const SizedBox(height: 8),
+                Text(l10n.deleteAccountApplePrompt),
               ],
               if (_busy) ...[
                 const SizedBox(height: 16),

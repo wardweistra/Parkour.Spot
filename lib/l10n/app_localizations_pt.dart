@@ -6233,6 +6233,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Para confirmar, vais iniciar sessão com o Google outra vez.';
 
   @override
+  String get deleteAccountApplePrompt =>
+      'Para confirmar, vais iniciar sessão com a Apple outra vez. Também removemos o Parkour·Spot das apps que usam «Iniciar sessão com a Apple» no teu ID Apple.';
+
+  @override
   String get deleteAccountConfirmButton => 'Eliminar conta';
 
   @override

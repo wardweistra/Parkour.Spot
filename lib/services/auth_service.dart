@@ -9,6 +9,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../models/user.dart' as app_user;
+import 'apple_token_revocation.dart';
 import 'profile_picture_service.dart';
 import 'snackbar_service.dart';
 import 'user_profile_service.dart';
@@ -669,6 +670,14 @@ class AuthService extends ChangeNotifier {
   bool get canReauthenticateWithPassword => _hasProvider('password');
   bool get canReauthenticateWithGoogle => _hasProvider('google.com');
 
+  /// Accounts with Apple linked confirm deletion with Apple, whatever else
+  /// they use: only that sign-in returns what's needed to revoke the app's
+  /// Apple tokens.
+  bool get canReauthenticateWithApple => _hasProvider('apple.com');
+
+  /// From the last [reauthenticateWithApple]; used once by [deleteAccount].
+  AppleRevocationToken? _appleRevocationToken;
+
   bool _hasProvider(String providerId) =>
       _auth.currentUser?.providerData.any((p) => p.providerId == providerId) ??
       false;
@@ -710,13 +719,33 @@ class AuthService extends ChangeNotifier {
     );
   }
 
+  /// Confirms the current user's identity by signing in with Apple again,
+  /// and keeps what Apple returns so [deleteAccount] can revoke the app's
+  /// Apple tokens. Throws [FirebaseAuthException].
+  Future<void> reauthenticateWithApple() async {
+    final user = _auth.currentUser;
+    if (user == null) throw FirebaseAuthException(code: 'no-current-user');
+    _appleRevocationToken = null;
+    final provider = AppleAuthProvider()..addScope('email');
+    final credential = kIsWeb
+        ? await user.reauthenticateWithPopup(provider)
+        : await user.reauthenticateWithProvider(provider);
+    _appleRevocationToken = AppleRevocationToken.fromUserCredential(credential);
+  }
+
   /// Deletes the current user's account and personal data
   /// (`deleteMyAccount`, see functions/lib/account-deletion.js), then signs
   /// out. Call right after one of the reauthenticate methods: the server
   /// requires a sign-in from the last few minutes.
   ///
+  /// With Apple linked, first revokes the app's Apple tokens (this needs the
+  /// signed-in user, so it can't wait until the account is gone). A failed
+  /// revocation doesn't stop the deletion: the user can still remove the app
+  /// under Sign in with Apple in their Apple ID settings.
+  ///
   /// Throws [AccountDeletionException].
   Future<void> deleteAccount() async {
+    await _revokeAppleTokensIfLinked();
     try {
       await FirebaseFunctions.instanceFor(region: 'europe-west1')
           .httpsCallable('deleteMyAccount')
@@ -738,6 +767,24 @@ class AuthService extends ChangeNotifier {
       try {
         await GoogleSignIn.instance.signOut();
       } catch (_) {}
+    }
+  }
+
+  Future<void> _revokeAppleTokensIfLinked() async {
+    final token = _appleRevocationToken;
+    _appleRevocationToken = null;
+    if (!canReauthenticateWithApple) return;
+    if (token == null) {
+      debugPrint('Apple token revocation skipped: no Apple re-sign-in');
+      return;
+    }
+    try {
+      final revoked = await revokeAppleTokens(token, auth: _auth);
+      if (!revoked) {
+        debugPrint('Apple token revocation skipped: Apple returned no token');
+      }
+    } catch (e) {
+      debugPrint('Apple token revocation failed: $e');
     }
   }
 
