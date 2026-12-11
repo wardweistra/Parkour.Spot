@@ -48,6 +48,11 @@ class UserManagementService extends ChangeNotifier {
 
   static const int _defaultPageSize = 50;
 
+  /// Users opened directly (e.g. `/admin/users/:userId`) outside [users].
+  final Map<String, app_user.User> _directUsers = <String, app_user.User>{};
+  final Set<String> _loadingUserFor = <String>{};
+  final Map<String, String> _userErrors = <String, String>{};
+
   final Map<String, UserStats> _statsCache = <String, UserStats>{};
   final Map<String, String> _statsErrors = <String, String>{};
   final Set<String> _loadingStatsFor = <String>{};
@@ -145,6 +150,78 @@ class UserManagementService extends ChangeNotifier {
   /// Returns the last sync spot display names result, if available.
   Map<String, dynamic>? get lastSyncSpotDisplayNamesResult =>
       _lastSyncSpotDisplayNamesResult;
+
+  /// The loaded user with [userId], from the list or a direct load.
+  app_user.User? userById(String userId) {
+    for (final user in _users) {
+      if (user.id == userId) return user;
+    }
+    return _directUsers[userId];
+  }
+
+  /// Whether [loadUser] is fetching the given user.
+  bool isLoadingUser(String userId) => _loadingUserFor.contains(userId);
+
+  /// Error from the last [loadUser] for the given user, if any.
+  String? userError(String userId) => _userErrors[userId];
+
+  /// Loads one user document, for pages opened without the list.
+  ///
+  /// With [forceRefresh], reloads even when the user is already cached.
+  Future<app_user.User?> loadUser(
+    String userId, {
+    bool forceRefresh = false,
+  }) async {
+    final cached = userById(userId);
+    if (!forceRefresh && cached != null) return cached;
+    if (_loadingUserFor.contains(userId)) return cached;
+
+    _loadingUserFor.add(userId);
+    _userErrors.remove(userId);
+    notifyListeners();
+    try {
+      final doc = await _firestore.collection('users').doc(userId).get();
+      final data = doc.data();
+      if (!doc.exists || data == null) {
+        _userErrors[userId] = 'No user with this ID';
+        return null;
+      }
+      final user = app_user.User.fromMap(<String, dynamic>{
+        'id': doc.id,
+        ...data,
+      });
+      final index = _users.indexWhere((u) => u.id == userId);
+      if (index != -1) {
+        _users[index] = user;
+      } else {
+        _directUsers[userId] = user;
+      }
+      return user;
+    } catch (e, stackTrace) {
+      debugPrint('UserManagementService.loadUser error for $userId: $e');
+      debugPrint('$stackTrace');
+      _userErrors[userId] = 'Unable to load this user';
+      return null;
+    } finally {
+      _loadingUserFor.remove(userId);
+      notifyListeners();
+    }
+  }
+
+  /// Applies [update] to every cached copy of the user.
+  void _replaceCachedUser(
+    String userId,
+    app_user.User Function(app_user.User user) update,
+  ) {
+    final index = _users.indexWhere((u) => u.id == userId);
+    if (index != -1) {
+      _users[index] = update(_users[index]);
+    }
+    final direct = _directUsers[userId];
+    if (direct != null) {
+      _directUsers[userId] = update(direct);
+    }
+  }
 
   /// Returns cached statistics for the given user if available.
   UserStats? getStats(String userId) => _statsCache[userId];
@@ -318,10 +395,10 @@ class UserManagementService extends ChangeNotifier {
         'isModerator': isModerator,
       });
 
-      final index = _users.indexWhere((u) => u.id == userId);
-      if (index != -1) {
-        _users[index] = _users[index].copyWith(isModerator: isModerator);
-      }
+      _replaceCachedUser(
+        userId,
+        (user) => user.copyWith(isModerator: isModerator),
+      );
       final actor = FirebaseAuth.instance.currentUser;
       await _auditLogService.logUserModeratorChanged(
         targetUserId: userId,
@@ -361,12 +438,12 @@ class UserManagementService extends ChangeNotifier {
 
     try {
       // Get current user to preserve existing feature access
-      final userIndex = _users.indexWhere((u) => u.id == userId);
+      final cachedUser = userById(userId);
       Map<String, bool>? currentFeatureAccess;
 
-      if (userIndex != -1) {
+      if (cachedUser != null) {
         currentFeatureAccess = Map<String, bool>.from(
-          _users[userIndex].featureAccess ?? {},
+          cachedUser.featureAccess ?? {},
         );
       } else {
         // If user not in cache, fetch from Firestore
@@ -391,11 +468,11 @@ class UserManagementService extends ChangeNotifier {
       });
 
       // Update local cache
-      if (userIndex != -1) {
-        _users[userIndex] = _users[userIndex].copyWith(
-          featureAccess: currentFeatureAccess,
-        );
-      }
+      final updatedFeatureAccess = currentFeatureAccess;
+      _replaceCachedUser(
+        userId,
+        (user) => user.copyWith(featureAccess: updatedFeatureAccess),
+      );
 
       return true;
     } catch (e, stackTrace) {

@@ -14,6 +14,7 @@ import '../screens/admin/sync_sources_screen.dart';
 import '../screens/admin/geocoding_admin_screen.dart';
 import '../screens/admin/spot_management_screen.dart';
 import '../screens/admin/user_management_screen.dart';
+import '../screens/admin/admin_user_detail_screen.dart';
 import '../screens/admin/admin_notifications_screen.dart';
 import '../screens/admin/admin_event_edit_screen.dart';
 import '../screens/admin/spot_data_screen.dart';
@@ -542,6 +543,11 @@ class AppRouter {
         GoRoute(
           path: '/admin/users',
           builder: (context, state) => const UserManagementScreen(),
+        ),
+        GoRoute(
+          path: '/admin/users/:userId',
+          builder: (context, state) =>
+              AdminUserDetailScreen(userId: state.pathParameters['userId']!),
         ),
         GoRoute(
           path: '/admin/notifications',

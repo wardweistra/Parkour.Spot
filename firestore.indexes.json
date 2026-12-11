@@ -619,6 +619,24 @@
         { "fieldPath": "isPrivate", "order": "ASCENDING" },
         { "fieldPath": "checkedInAt", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "spotCheckIns",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "userId", "order": "ASCENDING" },
+        { "fieldPath": "isPrivate", "order": "ASCENDING" },
+        { "fieldPath": "checkedInAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "spotTrainingPlans",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "userId", "order": "ASCENDING" },
+        { "fieldPath": "isPrivate", "order": "ASCENDING" },
+        { "fieldPath": "plannedEndAt", "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": [

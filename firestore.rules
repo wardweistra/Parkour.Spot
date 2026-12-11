@@ -476,8 +476,9 @@ service cloud.firestore {
           && request.auth.uid == userId;
       }
 
-      // Event RSVPs (Going / Interested). Only the owner can read their own.
-      // Public totals and people roster live in eventInterestStats (Cloud Functions).
+      // Event RSVPs (Going / Interested). Only the owner (and admins, for the
+      // admin user page) can read them. Public totals and people roster live
+      // in eventInterestStats (Cloud Functions).
       match /eventInterests/{eventId} {
         function eventInterestStatusOk(data) {
           return data.status is string &&
@@ -489,7 +490,9 @@ service cloud.firestore {
             data.eventId == eventId &&
             (!('eventStartAt' in data) || data.eventStartAt is timestamp);
         }
-        allow read: if request.auth != null && request.auth.uid == userId;
+        allow read: if request.auth != null &&
+          (request.auth.uid == userId ||
+            get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true);
         allow create: if request.auth != null &&
           request.auth.uid == userId &&
           eventInterestShape(request.resource.data) &&
