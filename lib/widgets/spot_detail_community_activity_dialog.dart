@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/spot_training_plan.dart';
 import '../models/spot_training_stats.dart';
+import '../services/profile_link_service.dart';
 import '../services/spot_check_in_service.dart';
 import '../services/spot_training_plan_service.dart';
 import '../services/spot_training_stats_service.dart';
@@ -310,10 +311,16 @@ class _RecentTrainerCard extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () async {
-          Navigator.of(context).pop();
-          await navigateToUserProfileForCheckIn(hostContext, trainer.userId);
-        },
+        // Private profiles don't open.
+        onTap: context.watch<ProfileLinkService>().canOpen(trainer.userId)
+            ? () async {
+                Navigator.of(context).pop();
+                await navigateToUserProfileForCheckIn(
+                  hostContext,
+                  trainer.userId,
+                );
+              }
+            : null,
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(

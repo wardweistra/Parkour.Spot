@@ -10,10 +10,16 @@ class SpotRaterList extends StatelessWidget {
     super.key,
     required this.ratings,
     required this.onRaterTap,
+    this.canOpenProfile,
   });
 
   final List<Rating> ratings;
   final ValueChanged<Rating> onRaterTap;
+
+  /// Whether a rater's profile can be opened (see `ProfileLinkService`).
+  /// Rows of raters whose profile can't be opened aren't tappable. When null,
+  /// every named rater is.
+  final bool Function(String userId)? canOpenProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +32,9 @@ class SpotRaterList extends StatelessWidget {
           if (i > 0) const SizedBox(height: 4),
           SpotRaterListTile(
             rating: ratings[i],
-            onTap: () => onRaterTap(ratings[i]),
+            onTap: (canOpenProfile?.call(ratings[i].userId) ?? true)
+                ? () => onRaterTap(ratings[i])
+                : null,
           ),
         ],
       ],
@@ -35,14 +43,12 @@ class SpotRaterList extends StatelessWidget {
 }
 
 class SpotRaterListTile extends StatelessWidget {
-  const SpotRaterListTile({
-    super.key,
-    required this.rating,
-    required this.onTap,
-  });
+  const SpotRaterListTile({super.key, required this.rating, this.onTap});
 
   final Rating rating;
-  final VoidCallback onTap;
+
+  /// Opens the rater's profile; null when it can't be opened.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {

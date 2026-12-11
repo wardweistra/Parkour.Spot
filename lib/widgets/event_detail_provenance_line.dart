@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../constants/spot_detail_ui.dart';
 import '../l10n/app_localizations.dart';
 import '../models/parkour_event.dart';
+import '../services/profile_link_service.dart';
 import '../services/spot_service.dart';
 import '../services/user_profile_service.dart';
 import '../utils/person_name.dart';
@@ -31,56 +32,7 @@ class EventDetailProvenanceLine extends StatefulWidget {
 }
 
 class _EventDetailProvenanceLineState extends State<EventDetailProvenanceLine> {
-  String? _creatorDisplayName;
-  bool _loadingCreator = false;
-
   ParkourEvent get _event => widget.event;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadCreatorIfNeeded();
-  }
-
-  @override
-  void didUpdateWidget(covariant EventDetailProvenanceLine oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.event.id != _event.id ||
-        oldWidget.event.createdBy != _event.createdBy) {
-      _creatorDisplayName = null;
-      _loadCreatorIfNeeded();
-    }
-  }
-
-  Future<void> _loadCreatorIfNeeded() async {
-    final createdBy = _event.createdBy?.trim();
-    if (!_event.isNativeEvent ||
-        _event.createdFromCreateNative ||
-        createdBy == null ||
-        createdBy.isEmpty) {
-      return;
-    }
-    setState(() => _loadingCreator = true);
-    try {
-      final profile = await context.read<UserProfileService>().getUserProfile(
-        createdBy,
-      );
-      if (!mounted) return;
-      final displayName = profile?.displayName?.trim();
-      final username = profile?.username?.trim();
-      setState(() {
-        _creatorDisplayName = (displayName != null && displayName.isNotEmpty)
-            ? displayName
-            : (username != null && username.isNotEmpty)
-            ? username
-            : null;
-        _loadingCreator = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _loadingCreator = false);
-    }
-  }
 
   void _showEventSourceDetails() {
     final sourceId = _event.eventSourceId?.trim();
@@ -128,8 +80,7 @@ class _EventDetailProvenanceLineState extends State<EventDetailProvenanceLine> {
         hasContributors ||
         hasSource ||
         hasCreatedDate ||
-        hasUpdatedDate ||
-        _loadingCreator;
+        hasUpdatedDate;
   }
 
   String _trimLeadingContributorPrefix(String value) {
@@ -198,6 +149,10 @@ class _EventDetailProvenanceLineState extends State<EventDetailProvenanceLine> {
   ) {
     final spans = <TextSpan>[];
     var hasPreviousContent = false;
+    // Events don't store the creator's name: it comes from their public
+    // profile, which private profiles keep too. Names link only to profiles
+    // that open: not deleted, not private.
+    final profileLinks = context.watch<ProfileLinkService>();
     final createdById = _event.createdBy?.trim();
     final willHaveUpdatedDate =
         _event.updatedAt != null &&
@@ -206,11 +161,12 @@ class _EventDetailProvenanceLineState extends State<EventDetailProvenanceLine> {
     if (_event.isNativeEvent &&
         !_event.createdFromCreateNative &&
         createdById != null) {
-      // No profile name (none set, or the account was deleted): "Someone",
-      // unlinked.
-      final creatorLabel = _loadingCreator
+      final creator = profileLinks.summaryFor(createdById);
+      final creatorName = creator?.name;
+      // No name (none set, or the account was deleted): "Someone".
+      final creatorLabel = creator == null
           ? '…'
-          : (_creatorDisplayName ?? l10n.communityStreamAnonymousActor);
+          : (creatorName ?? l10n.communityStreamAnonymousActor);
 
       if (_event.createdAt != null) {
         final createdDateText = formatRelativeDateInDays(
@@ -229,7 +185,7 @@ class _EventDetailProvenanceLineState extends State<EventDetailProvenanceLine> {
         );
       }
 
-      if (!_loadingCreator && _creatorDisplayName != null) {
+      if (creatorName != null && profileLinks.canOpen(createdById)) {
         spans.add(
           TextSpan(
             text: creatorLabel,
@@ -332,7 +288,9 @@ class _EventDetailProvenanceLineState extends State<EventDetailProvenanceLine> {
           );
         }
 
-        if (userName != null && userId != null && userId.isNotEmpty) {
+        if (userName != null &&
+            userId != null &&
+            profileLinks.canOpen(userId)) {
           spans.add(
             TextSpan(
               text: label,

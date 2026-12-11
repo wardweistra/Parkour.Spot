@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/spot_check_in.dart';
 import '../models/spot_training_plan.dart';
+import '../services/profile_link_service.dart';
 import '../services/auth_service.dart';
 import '../services/spot_check_in_service.dart';
 import '../services/spot_training_plan_service.dart';
@@ -157,11 +158,14 @@ class TrainingPlanUserCard extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () async {
-          final userId = p.userId;
-          Navigator.of(context).pop();
-          await navigateToUserProfileForCheckIn(hostContext, userId);
-        },
+        // Private profiles don't open.
+        onTap: context.watch<ProfileLinkService>().canOpen(p.userId)
+            ? () async {
+                final userId = p.userId;
+                Navigator.of(context).pop();
+                await navigateToUserProfileForCheckIn(hostContext, userId);
+              }
+            : null,
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(

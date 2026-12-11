@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:parkour_spot/l10n/app_localizations.dart';
 import 'package:parkour_spot/models/event_interest.dart';
+import 'package:parkour_spot/services/profile_link_service.dart';
 import 'package:parkour_spot/widgets/event_interest_panel.dart';
+import 'package:provider/provider.dart';
 
 Future<void> pumpPanel(
   WidgetTester tester, {
@@ -152,35 +154,38 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Builder(
-          builder: (context) {
-            return Scaffold(
-              body: TextButton(
-                onPressed: () => showEventInterestPeopleDialog(
-                  context,
-                  isPast: true,
-                  goingCount: 1,
-                  interestedCount: 1,
-                  people: const [
-                    EventInterestPerson(
-                      userId: 'u1',
-                      status: EventInterestStatus.going,
-                      displayName: 'Ada',
-                    ),
-                    EventInterestPerson(
-                      userId: 'u2',
-                      status: EventInterestStatus.interested,
-                      displayName: 'Bea',
-                    ),
-                  ],
+      ChangeNotifierProvider(
+        create: (_) => ProfileLinkService(lookup: (_) async => const {}),
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Builder(
+            builder: (context) {
+              return Scaffold(
+                body: TextButton(
+                  onPressed: () => showEventInterestPeopleDialog(
+                    context,
+                    isPast: true,
+                    goingCount: 1,
+                    interestedCount: 1,
+                    people: const [
+                      EventInterestPerson(
+                        userId: 'u1',
+                        status: EventInterestStatus.going,
+                        displayName: 'Ada',
+                      ),
+                      EventInterestPerson(
+                        userId: 'u2',
+                        status: EventInterestStatus.interested,
+                        displayName: 'Bea',
+                      ),
+                    ],
+                  ),
+                  child: const Text('Open'),
                 ),
-                child: const Text('Open'),
-              ),
-            );
-          },
+              );
+            },
+          ),
         ),
       ),
     );

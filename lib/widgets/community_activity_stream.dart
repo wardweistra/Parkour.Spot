@@ -33,6 +33,7 @@ class CommunityActivityStream extends StatefulWidget {
     this.onLocateSpot,
     this.onLocateEvent,
     this.onOpenActor,
+    this.canOpenActor,
     this.onLoadMorePast,
     this.onLoadMoreUpcoming,
     this.onAddEvent,
@@ -61,6 +62,10 @@ class CommunityActivityStream extends StatefulWidget {
   /// Focus the map on the event without opening event detail.
   final ValueChanged<EventMapPin>? onLocateEvent;
   final ValueChanged<String>? onOpenActor;
+
+  /// Whether an actor's profile can be opened (see `ProfileLinkService`).
+  /// When null, every named actor opens.
+  final bool Function(String userId)? canOpenActor;
   final VoidCallback? onLoadMorePast;
   final VoidCallback? onLoadMoreUpcoming;
 
@@ -911,6 +916,8 @@ class _CommunityActivityStreamState extends State<CommunityActivityStream> {
     if (onOpenActor == null || userId == null || userId.isEmpty) return null;
     // Shown as "Someone": no name set, or the account was deleted.
     if (knownPersonName(item.actorDisplayName) == null) return null;
+    // Deleted or private profile.
+    if (!(widget.canOpenActor?.call(userId) ?? true)) return null;
     return () => onOpenActor(userId);
   }
 }

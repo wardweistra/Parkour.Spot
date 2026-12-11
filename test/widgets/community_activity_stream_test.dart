@@ -77,6 +77,7 @@ Future<void> _pump(
   ValueChanged<CommunityActivityItem>? onLocateSpot,
   ValueChanged<EventMapPin>? onLocateEvent,
   ValueChanged<String>? onOpenActor,
+  bool Function(String userId)? canOpenActor,
   VoidCallback? onLoadMorePast,
   VoidCallback? onLoadMoreUpcoming,
   VoidCallback? onAddEvent,
@@ -96,6 +97,7 @@ Future<void> _pump(
           onLocateSpot: onLocateSpot,
           onLocateEvent: onLocateEvent,
           onOpenActor: onOpenActor,
+          canOpenActor: canOpenActor,
           onLoadMorePast: onLoadMorePast,
           onLoadMoreUpcoming: onLoadMoreUpcoming,
           onAddEvent: onAddEvent,
@@ -1118,5 +1120,40 @@ void main() {
     );
     expect(find.text('Someone has checked in to this spot'), findsOneWidget);
     expect(find.text('1 min ago'), findsOneWidget);
+  });
+
+  testWidgets('actors without a name or an openable profile are not linked', (
+    tester,
+  ) async {
+    final opened = <String>[];
+    await _pump(
+      tester,
+      CommunityActivityFeed(
+        past: [
+          _item(
+            'private',
+            CommunityActivityKind.spotAdded,
+            occurredAt: _now.subtract(const Duration(hours: 2)),
+            actor: 'Bob',
+            actorUserId: 'private-id',
+          ),
+          _item(
+            'deleted',
+            CommunityActivityKind.spotAdded,
+            occurredAt: _now.subtract(const Duration(hours: 1)),
+            actor: '',
+            actorUserId: 'deleted-id',
+          ),
+        ],
+      ),
+      onOpenActor: opened.add,
+      canOpenActor: (userId) => userId != 'private-id',
+    );
+    expect(find.text('Someone has added this new spot'), findsOneWidget);
+    expect(find.byType(CircleAvatar), findsNWidgets(2));
+    for (final avatar in find.byType(CircleAvatar).evaluate().toList()) {
+      await tester.tap(find.byWidget(avatar.widget));
+    }
+    expect(opened, isEmpty);
   });
 }

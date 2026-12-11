@@ -51,4 +51,25 @@ void main() {
       expect(taps, 0);
     },
   );
+
+  testWidgets('a rater whose profile is private is shown but not linked', (
+    tester,
+  ) async {
+    final opened = <String>[];
+    await tester.pumpWidget(
+      _wrap(
+        SpotRaterList(
+          ratings: [
+            Rating(spotId: 's', userId: 'pub', rating: 4, displayName: 'Ann'),
+            Rating(spotId: 's', userId: 'priv', rating: 3, displayName: 'Bob'),
+          ],
+          canOpenProfile: (userId) => userId == 'pub',
+          onRaterTap: (rating) => opened.add(rating.userId),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Bob'));
+    await tester.tap(find.text('Ann'));
+    expect(opened, ['pub']);
+  });
 }

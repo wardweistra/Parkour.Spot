@@ -8,6 +8,7 @@ import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import '../../models/spot_list.dart';
 import '../../models/spot.dart';
+import '../../services/profile_link_service.dart';
 import '../../services/spot_list_service.dart';
 import '../../services/spot_service.dart';
 import '../../services/auth_service.dart';
@@ -15,7 +16,6 @@ import '../../services/search_state_service.dart';
 import '../../services/mobile_detection_service.dart';
 import '../../widgets/spot_card.dart';
 import '../../services/snackbar_service.dart';
-import '../../utils/person_name.dart';
 import '../../utils/marker_icon_utils.dart';
 import '../../utils/web_meta_utils.dart';
 import '../../utils/map_bounds_utils.dart';
@@ -73,7 +73,6 @@ class _SpotListDetailScreenState extends State<SpotListDetailScreen> {
   BitmapDescriptor? _spotVisitedSelectedIcon;
   Spot? _selectedSpot; // Currently selected/highlighted spot
   final ScrollController _scrollController = ScrollController();
-  String? _creatorName;
   Future<LinkedSpotEvents>? _linkedEventsFuture;
   bool _isEditing = false;
   bool _isSavingEdits = false;
@@ -189,24 +188,6 @@ class _SpotListDetailScreenState extends State<SpotListDetailScreen> {
             upcomingLinkedEventsFromParkourEvents(events),
           ),
         );
-
-    // Load creator display name
-    if (list.createdBy.isNotEmpty) {
-      final userProfileService = Provider.of<UserProfileService>(
-        context,
-        listen: false,
-      );
-      final user = await userProfileService.getUserProfile(list.createdBy);
-      if (mounted) {
-        setState(() {
-          // Null when there's no profile name (none set, or the account was
-          // deleted): shown as "Someone", unlinked.
-          _creatorName =
-              knownPersonName(user?.displayName) ??
-              knownPersonName(user?.username);
-        });
-      }
-    }
 
     // Load spots (use effectiveSpotIds for advanced lists)
     final spotIdsToLoad = list.effectiveSpotIds;
@@ -748,7 +729,12 @@ class _SpotListDetailScreenState extends State<SpotListDetailScreen> {
     );
     final visibilityLabel = _visibilitySummary(list.visibility);
     final createdDateText = _formatRelativeDate(list.createdAt);
-    final creatorName = _creatorName;
+    // Lists don't store the owner's name: it comes from their public profile,
+    // which private profiles keep too. The name links only when the profile
+    // opens: not deleted, not private.
+    final profileLinks = context.watch<ProfileLinkService>();
+    final creator = profileLinks.summaryFor(list.createdBy);
+    final creatorName = creator?.name;
     final hasCreator = list.createdBy.isNotEmpty;
     final hasUpdated = list.updatedAt != list.createdAt;
     final updatedDateText = hasUpdated
@@ -773,9 +759,12 @@ class _SpotListDetailScreenState extends State<SpotListDetailScreen> {
     // Creator name (clickable if we have userId)
     if (hasCreator) {
       children.add(
-        creatorName == null
+        creatorName == null || !profileLinks.canOpen(list.createdBy)
             ? TextSpan(
-                text: _l10n.communityStreamAnonymousActor,
+                // Still loading, or no name (none set, or a deleted account).
+                text: creator == null
+                    ? '…'
+                    : (creatorName ?? _l10n.communityStreamAnonymousActor),
                 style: textStyle,
               )
             : TextSpan(

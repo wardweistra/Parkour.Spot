@@ -24,6 +24,7 @@ import '../../utils/spot_duplicate_review.dart';
 import '../../utils/person_name.dart';
 import '../../utils/spot_rating_utils.dart';
 import '../../utils/spot_check_in_flow.dart';
+import '../../services/profile_link_service.dart';
 import '../../services/spot_service.dart';
 import '../../services/spot_report_service.dart';
 import '../../services/auth_service.dart';
@@ -736,6 +737,8 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
         ? null
         : knownPersonName(_spot.createdByName);
     final String? createdById = hideCreatorAttribution ? null : _spot.createdBy;
+    // Names link only to profiles that open: not deleted, not private.
+    final profileLinks = context.watch<ProfileLinkService>();
     bool hasPreviousContent = false;
 
     // Check if there will be an updated date part (to determine if we should use commas)
@@ -765,7 +768,9 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
       }
 
       // Link the creator's name to their profile.
-      if (createdById != null && createdByName != null) {
+      if (createdById != null &&
+          createdByName != null &&
+          profileLinks.canOpen(createdById)) {
         textSpans.add(
           TextSpan(
             text: createdBy,
@@ -884,8 +889,11 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
             }
           }
 
-          // Profile link only for named accounts: not guests, not deleted.
-          if (knownName != null && userId != null && userId.trim().isNotEmpty) {
+          // Profile link only for named accounts whose profile opens: not
+          // guests, not deleted, not private.
+          if (knownName != null &&
+              userId != null &&
+              profileLinks.canOpen(userId)) {
             textSpans.add(
               TextSpan(
                 text: userName,
@@ -1290,6 +1298,7 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
               const SizedBox(height: 8),
               SpotRaterList(
                 ratings: ratings,
+                canOpenProfile: context.watch<ProfileLinkService>().canOpen,
                 onRaterTap: (rating) {
                   Navigator.pop(sheetContext);
                   _navigateToUserProfile(rating.userId);
