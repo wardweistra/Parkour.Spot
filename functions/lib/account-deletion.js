@@ -284,6 +284,19 @@ async function deleteUserAccount(deps, uid) {
       (d) => (d.metadata && d.metadata.rater &&
         d.metadata.rater.userName != null ?
         {"metadata.rater.userName": null} : null));
+  // Check-ins and training plans an admin deleted: the person is
+  // `metadata.owner`, and the entry keeps their comment.
+  summary.auditLogOwner = await updateWhere(db, "auditLog",
+      "metadata.owner.userId", uid,
+      (d) => {
+        const m = d.metadata || {};
+        const update = {};
+        if (m.owner && m.owner.userName != null) {
+          update["metadata.owner.userName"] = null;
+        }
+        if (m.comment != null) update["metadata.comment"] = null;
+        return Object.keys(update).length ? update : null;
+      });
   for (const reports of ["spotReports", "eventReports"]) {
     summary[reports] = await updateWhere(db, reports, "reporterUserId", uid,
         {reporterName: null, reporterEmail: null});

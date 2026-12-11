@@ -6,12 +6,14 @@ import 'package:provider/provider.dart';
 import '../l10n/app_localizations.dart';
 import '../models/spot_training_plan.dart';
 import '../models/spot_training_stats.dart';
+import '../services/auth_service.dart';
 import '../services/profile_link_service.dart';
 import '../services/spot_check_in_service.dart';
 import '../services/spot_training_plan_service.dart';
 import '../services/spot_training_stats_service.dart';
 import '../utils/community_activity_share.dart';
 import '../utils/community_activity_time_formatting.dart';
+import 'admin_community_remove.dart';
 import 'spot_check_in_presence.dart';
 import 'training_plan_presence.dart';
 
@@ -257,6 +259,10 @@ void showSpotCommunityActivityDialog(
                               key: ValueKey('r-${recentPeople[i].userId}'),
                               trainer: recentPeople[i],
                               hostContext: hostContext,
+                              spotId: spotId,
+                              windowDays:
+                                  (statsSnap.data ?? SpotTrainingStats.empty)
+                                      .windowDays,
                             ),
                           );
                         }
@@ -289,10 +295,16 @@ class _RecentTrainerCard extends StatelessWidget {
     super.key,
     required this.trainer,
     required this.hostContext,
+    required this.spotId,
+    required this.windowDays,
   });
 
   final SpotRecentTrainer trainer;
   final BuildContext hostContext;
+  final String spotId;
+
+  /// The stats window the row covers; admins remove check-ins within it.
+  final int windowDays;
 
   @override
   Widget build(BuildContext context) {
@@ -305,6 +317,10 @@ class _RecentTrainerCard extends StatelessWidget {
         : l10n.spotCheckInUnnamedPerson;
     final when = communityStreamRelativeTime(trainer.lastCheckedInAt, l10n);
     final photo = trainer.photoURL?.trim();
+    final auth = context.watch<AuthService>();
+    // Admins can remove anyone else's recent check-ins here.
+    final canAdminRemove =
+        auth.isAdmin && auth.currentUser?.uid != trainer.userId;
 
     return Card(
       elevation: 1,
@@ -362,6 +378,16 @@ class _RecentTrainerCard extends StatelessWidget {
                   ],
                 ),
               ),
+              if (canAdminRemove)
+                AdminCommunityRemoveButton(
+                  tooltip: l10n.communityAdminRemoveRecentTrainer,
+                  onPressed: () => removeRecentTrainerCheckInsAsAdmin(
+                    context,
+                    spotId: spotId,
+                    trainer: trainer,
+                    windowDays: windowDays,
+                  ),
+                ),
             ],
           ),
         ),

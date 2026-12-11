@@ -3464,6 +3464,76 @@ class AppLocalizationsFr extends AppLocalizations {
   String get spotDetailRemoveRaterRatingCancel => 'Annuler';
 
   @override
+  String get communityAdminRemoveCheckIn => 'Supprimer le check-in';
+
+  @override
+  String get communityAdminRemoveCheckInTitle => 'Supprimer ce check-in ?';
+
+  @override
+  String communityAdminRemoveCheckInMessage(String name) {
+    return 'Le check-in de $name sera supprimé de ce spot. Cette action est irréversible.';
+  }
+
+  @override
+  String get communityAdminRemoveTrainingPlan =>
+      'Supprimer la séance planifiée';
+
+  @override
+  String get communityAdminRemoveTrainingPlanTitle =>
+      'Supprimer cette séance planifiée ?';
+
+  @override
+  String communityAdminRemoveTrainingPlanMessage(String name) {
+    return 'La séance planifiée de $name sera supprimée de ce spot. Cette action est irréversible.';
+  }
+
+  @override
+  String get communityAdminRemoveConfirm => 'Supprimer';
+
+  @override
+  String get communityAdminRemoveCancel => 'Annuler';
+
+  @override
+  String get communityAdminRemoveRecentTrainer =>
+      'Supprimer les check-ins récents';
+
+  @override
+  String get communityAdminRemoveRecentTrainerTitle =>
+      'Supprimer les check-ins récents ?';
+
+  @override
+  String communityAdminRemoveRecentTrainerMessage(
+    int count,
+    String name,
+    int days,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Les $count check-ins de $name sur ce spot des $days derniers jours seront supprimés. Cette action est irréversible.',
+      one:
+          'Le check-in de $name sur ce spot des $days derniers jours sera supprimé. Cette action est irréversible.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String communityAdminRemoveRecentTrainerDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count check-ins supprimés',
+      one: 'Check-in supprimé',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get communityAdminRemoveRecentTrainerNothing =>
+      'Plus aucun check-in public à supprimer';
+
+  @override
   String spotDetailRatingSubmitError(String error) {
     return 'Erreur lors de l’envoi de la note : $error';
   }

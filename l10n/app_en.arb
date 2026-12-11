@@ -3325,6 +3325,84 @@
   },
   "spotDetailRemoveRaterRatingConfirm": "Remove",
   "spotDetailRemoveRaterRatingCancel": "Cancel",
+  "communityAdminRemoveCheckIn": "Remove check-in",
+  "@communityAdminRemoveCheckIn": {
+    "description": "Community dialog, admins only: tooltip of the button that removes someone's check-in"
+  },
+  "communityAdminRemoveCheckInTitle": "Remove this check-in?",
+  "@communityAdminRemoveCheckInTitle": {
+    "description": "Admin confirm dialog title: remove someone's check-in from the spot"
+  },
+  "communityAdminRemoveCheckInMessage": "This removes {name}'s check-in from this spot. This can't be undone.",
+  "@communityAdminRemoveCheckInMessage": {
+    "description": "Admin confirm dialog body: remove someone's check-in from the spot",
+    "placeholders": {
+      "name": {"type": "String", "example": "Ann"}
+    }
+  },
+  "communityAdminRemoveTrainingPlan": "Remove planned session",
+  "@communityAdminRemoveTrainingPlan": {
+    "description": "Community dialog, admins only: tooltip of the button that removes someone's planned session"
+  },
+  "communityAdminRemoveTrainingPlanTitle": "Remove this planned session?",
+  "@communityAdminRemoveTrainingPlanTitle": {
+    "description": "Admin confirm dialog title: remove someone's planned session from the spot"
+  },
+  "communityAdminRemoveTrainingPlanMessage": "This removes {name}'s planned session from this spot. This can't be undone.",
+  "@communityAdminRemoveTrainingPlanMessage": {
+    "description": "Admin confirm dialog body: remove someone's planned session from the spot",
+    "placeholders": {
+      "name": {"type": "String", "example": "Ann"}
+    }
+  },
+  "communityAdminRemoveConfirm": "Remove",
+  "@communityAdminRemoveConfirm": {
+    "description": "Admin confirm dialog: button that removes a check-in or planned session"
+  },
+  "communityAdminRemoveCancel": "Cancel",
+  "@communityAdminRemoveCancel": {
+    "description": "Admin confirm dialog: cancel button"
+  },
+  "communityAdminRemoveRecentTrainer": "Remove recent check-ins",
+  "@communityAdminRemoveRecentTrainer": {
+    "description": "Community dialog, admins only: tooltip of the button on a 'Recently trained' row that removes that person's recent public check-ins at the spot"
+  },
+  "communityAdminRemoveRecentTrainerTitle": "Remove recent check-ins?",
+  "@communityAdminRemoveRecentTrainerTitle": {
+    "description": "Admin confirm dialog title: remove someone's recent check-ins at the spot"
+  },
+  "communityAdminRemoveRecentTrainerMessage": "{count, plural, =1{This removes {name}'s check-in at this spot from the last {days} days. This can't be undone.} other{This removes {name}'s {count} check-ins at this spot from the last {days} days. This can't be undone.}}",
+  "@communityAdminRemoveRecentTrainerMessage": {
+    "description": "Admin confirm dialog body: remove someone's recent public check-ins at the spot",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      },
+      "name": {
+        "type": "String",
+        "example": "Ann"
+      },
+      "days": {
+        "type": "int",
+        "example": "90"
+      }
+    }
+  },
+  "communityAdminRemoveRecentTrainerDone": "{count, plural, =1{Check-in removed} other{{count} check-ins removed}}",
+  "@communityAdminRemoveRecentTrainerDone": {
+    "description": "Snackbar after an admin removed someone's recent check-ins",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "example": "2"
+      }
+    }
+  },
+  "communityAdminRemoveRecentTrainerNothing": "No public check-ins left to remove",
+  "@communityAdminRemoveRecentTrainerNothing": {
+    "description": "Snackbar: the person has no public check-ins at this spot left in the window (stats not refreshed yet)"
+  },
   "spotDetailRatingSubmitError": "Error submitting rating: {error}",
   "@spotDetailRatingSubmitError": {
     "placeholders": {

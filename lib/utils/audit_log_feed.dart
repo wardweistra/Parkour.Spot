@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/audit_log.dart';
@@ -77,6 +79,8 @@ AuditLogCategory auditLogCategoryForAction(AuditLogAction action) {
     case AuditLogAction.apiClientDelete:
     case AuditLogAction.spotListFeatured:
     case AuditLogAction.ratingDelete:
+    case AuditLogAction.checkInDelete:
+    case AuditLogAction.trainingPlanDelete:
       return AuditLogCategory.moderatorActions;
   }
 }
@@ -101,6 +105,40 @@ String ratingDeleteAuditDetails(Map<String, dynamic>? metadata) {
     lines.add('Removed from listings: ${spotIds.join(', ')}');
   }
   return lines.join('\n');
+}
+
+/// Details line for a [AuditLogAction.checkInDelete] or
+/// [AuditLogAction.trainingPlanDelete] entry: whose it was, its time window
+/// and comment. The owner's name and the comment are null once their account
+/// is deleted.
+String communityPresenceDeleteAuditDetails(Map<String, dynamic>? metadata) {
+  final owner = metadata?['owner'];
+  final ownerMap = owner is Map ? owner : const {};
+  final ownerName = knownPersonName(ownerMap['userName']);
+  final ownerId = knownPersonName(ownerMap['userId']);
+  final lines = <String>[
+    'By: ${ownerName ?? 'unknown name'}${ownerId != null ? ' ($ownerId)' : ''}',
+  ];
+  final start = _auditDateTime(
+    metadata?['checkedInAt'] ?? metadata?['plannedStartAt'],
+  );
+  final end = _auditDateTime(
+    metadata?['expectedEndAt'] ?? metadata?['plannedEndAt'],
+  );
+  if (start != null && end != null) {
+    final format = DateFormat('yyyy-MM-dd HH:mm');
+    lines.add('Time: ${format.format(start)} – ${format.format(end)}');
+  }
+  final comment = knownPersonName(metadata?['comment']);
+  if (comment != null) lines.add('Comment: $comment');
+  return lines.join('\n');
+}
+
+/// A Firestore [Timestamp] (or [DateTime]) from audit metadata, in local time.
+DateTime? _auditDateTime(Object? value) {
+  if (value is Timestamp) return value.toDate().toLocal();
+  if (value is DateTime) return value.toLocal();
+  return null;
 }
 
 /// Resolves [AuditLogAction] from feed metadata (`AuditLogAction.foo` or `foo`).

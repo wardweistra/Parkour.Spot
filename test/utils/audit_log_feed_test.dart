@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:parkour_spot/models/audit_log.dart';
@@ -74,6 +75,14 @@ void main() {
       );
       expect(
         auditLogCategoryForAction(AuditLogAction.ratingDelete),
+        AuditLogCategory.moderatorActions,
+      );
+      expect(
+        auditLogCategoryForAction(AuditLogAction.checkInDelete),
+        AuditLogCategory.moderatorActions,
+      );
+      expect(
+        auditLogCategoryForAction(AuditLogAction.trainingPlanDelete),
         AuditLogCategory.moderatorActions,
       );
       expect(
@@ -270,6 +279,37 @@ void main() {
 
     test('copes with missing metadata', () {
       expect(ratingDeleteAuditDetails(null), 'Rater: unknown name');
+    });
+  });
+
+  group('communityPresenceDeleteAuditDetails', () {
+    test('names the person, time window and comment of a check-in', () {
+      expect(
+        communityPresenceDeleteAuditDetails({
+          'owner': {'userId': 'u1', 'userName': 'Ann'},
+          'checkedInAt': Timestamp.fromDate(DateTime(2026, 12, 11, 18)),
+          'expectedEndAt': Timestamp.fromDate(DateTime(2026, 12, 11, 19, 30)),
+          'comment': 'Bring chalk',
+        }),
+        'By: Ann (u1)\nTime: 2026-12-11 18:00 – 2026-12-11 19:30\n'
+        'Comment: Bring chalk',
+      );
+    });
+
+    test('reads a training plan window, after account deletion', () {
+      expect(
+        communityPresenceDeleteAuditDetails({
+          'owner': {'userId': 'u1', 'userName': null},
+          'plannedStartAt': Timestamp.fromDate(DateTime(2026, 12, 12, 10)),
+          'plannedEndAt': Timestamp.fromDate(DateTime(2026, 12, 12, 11)),
+          'comment': null,
+        }),
+        'By: unknown name (u1)\nTime: 2026-12-12 10:00 – 2026-12-12 11:00',
+      );
+    });
+
+    test('copes with missing metadata', () {
+      expect(communityPresenceDeleteAuditDetails(null), 'By: unknown name');
     });
   });
 }

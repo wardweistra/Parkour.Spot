@@ -2,6 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/audit_log.dart';
+import '../models/spot_check_in.dart';
+import '../models/spot_training_plan.dart';
+import '../utils/person_name.dart';
 
 class AuditLogService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -393,6 +396,78 @@ class AuditLogService {
       debugPrint('Error logging rating delete: $e');
       // Don't throw - audit logging should not break the main operation
     }
+  }
+
+  /// Log when an admin deletes someone's check-in.
+  ///
+  /// [userId]/[userName] are the admin (audit actor). The person who checked
+  /// in goes in `metadata.owner`; account deletion clears its `userName` and
+  /// the `comment`.
+  Future<void> logCheckInDelete({
+    required String spotId,
+    required String? userId,
+    required String? userName,
+    required SpotCheckIn checkIn,
+  }) async {
+    try {
+      await _firestore.collection('auditLog').add({
+        'action': AuditLogAction.checkInDelete.name,
+        'spotId': spotId,
+        'userId': userId,
+        'userName': userName,
+        'timestamp': FieldValue.serverTimestamp(),
+        'metadata': {
+          'checkInId': checkIn.id,
+          'owner': {
+            'userId': checkIn.userId,
+            'userName': knownPersonName(checkIn.displayName),
+          },
+          'checkedInAt': Timestamp.fromDate(checkIn.checkedInAt),
+          'expectedEndAt': Timestamp.fromDate(checkIn.expectedEndAt),
+          'comment': ?_nonEmpty(checkIn.comment),
+        },
+      });
+    } catch (e) {
+      debugPrint('Error logging check-in delete: $e');
+      // Don't throw - audit logging should not break the main operation
+    }
+  }
+
+  /// Log when an admin deletes someone's training plan. Same shape as
+  /// [logCheckInDelete].
+  Future<void> logTrainingPlanDelete({
+    required String spotId,
+    required String? userId,
+    required String? userName,
+    required SpotTrainingPlan plan,
+  }) async {
+    try {
+      await _firestore.collection('auditLog').add({
+        'action': AuditLogAction.trainingPlanDelete.name,
+        'spotId': spotId,
+        'userId': userId,
+        'userName': userName,
+        'timestamp': FieldValue.serverTimestamp(),
+        'metadata': {
+          'trainingPlanId': plan.id,
+          'owner': {
+            'userId': plan.userId,
+            'userName': knownPersonName(plan.displayName),
+          },
+          'plannedStartAt': Timestamp.fromDate(plan.plannedStartAt),
+          'plannedEndAt': Timestamp.fromDate(plan.plannedEndAt),
+          'comment': ?_nonEmpty(plan.comment),
+        },
+      });
+    } catch (e) {
+      debugPrint('Error logging training plan delete: $e');
+      // Don't throw - audit logging should not break the main operation
+    }
+  }
+
+  static String? _nonEmpty(String? value) {
+    final trimmed = value?.trim();
+    return (trimmed == null || trimmed.isEmpty) ? null : trimmed;
   }
 
   /// Log when a spot is deleted

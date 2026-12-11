@@ -3412,6 +3412,74 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spotDetailRemoveRaterRatingCancel => 'Cancel';
 
   @override
+  String get communityAdminRemoveCheckIn => 'Remove check-in';
+
+  @override
+  String get communityAdminRemoveCheckInTitle => 'Remove this check-in?';
+
+  @override
+  String communityAdminRemoveCheckInMessage(String name) {
+    return 'This removes $name\'s check-in from this spot. This can\'t be undone.';
+  }
+
+  @override
+  String get communityAdminRemoveTrainingPlan => 'Remove planned session';
+
+  @override
+  String get communityAdminRemoveTrainingPlanTitle =>
+      'Remove this planned session?';
+
+  @override
+  String communityAdminRemoveTrainingPlanMessage(String name) {
+    return 'This removes $name\'s planned session from this spot. This can\'t be undone.';
+  }
+
+  @override
+  String get communityAdminRemoveConfirm => 'Remove';
+
+  @override
+  String get communityAdminRemoveCancel => 'Cancel';
+
+  @override
+  String get communityAdminRemoveRecentTrainer => 'Remove recent check-ins';
+
+  @override
+  String get communityAdminRemoveRecentTrainerTitle =>
+      'Remove recent check-ins?';
+
+  @override
+  String communityAdminRemoveRecentTrainerMessage(
+    int count,
+    String name,
+    int days,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'This removes $name\'s $count check-ins at this spot from the last $days days. This can\'t be undone.',
+      one:
+          'This removes $name\'s check-in at this spot from the last $days days. This can\'t be undone.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String communityAdminRemoveRecentTrainerDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count check-ins removed',
+      one: 'Check-in removed',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get communityAdminRemoveRecentTrainerNothing =>
+      'No public check-ins left to remove';
+
+  @override
   String spotDetailRatingSubmitError(String error) {
     return 'Error submitting rating: $error';
   }

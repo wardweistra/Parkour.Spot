@@ -147,6 +147,9 @@ const seed = () => ({
   "auditLog/a3": {userId: "u2", userName: "Bob", action: "ratingDelete", metadata: {
     rater: {userId: "u1", userName: "Ann"}, score: 2, ratingSpotIds: ["s1"],
   }},
+  "auditLog/a4": {userId: "u2", userName: "Bob", action: "checkInDelete", metadata: {
+    checkInId: "ci1", owner: {userId: "u1", userName: "Ann"}, comment: "hi",
+  }},
   "spotReports/sr1": {reporterUserId: "u1", reporterName: "Ann", reporterEmail: "ann@example.com"},
   "eventReports/er1": {reporterUserId: "u2", reporterName: "Bob", reviewedBy: "u1", reviewedByName: "Ann"},
   "communityActivity/c1": {actorUserId: "u1", actorDisplayName: "Ann", actorPhotoURL: "x"},
@@ -224,6 +227,9 @@ describe("deleteUserAccount", () => {
     }});
     expect(db._get("auditLog/a3")).toEqual({userId: "u2", userName: "Bob", action: "ratingDelete", metadata: {
       rater: {userId: "u1", userName: null}, score: 2, ratingSpotIds: ["s1"],
+    }});
+    expect(db._get("auditLog/a4")).toEqual({userId: "u2", userName: "Bob", action: "checkInDelete", metadata: {
+      checkInId: "ci1", owner: {userId: "u1", userName: null}, comment: null,
     }});
     expect(db._get("spotReports/sr1")).toEqual({reporterUserId: "u1", reporterName: null, reporterEmail: null});
     expect(db._get("eventReports/er1")).toMatchObject({reporterName: "Bob", reviewedByName: null});

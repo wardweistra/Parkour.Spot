@@ -5520,6 +5520,88 @@ abstract class AppLocalizations {
   /// **'Cancel'**
   String get spotDetailRemoveRaterRatingCancel;
 
+  /// Community dialog, admins only: tooltip of the button that removes someone's check-in
+  ///
+  /// In en, this message translates to:
+  /// **'Remove check-in'**
+  String get communityAdminRemoveCheckIn;
+
+  /// Admin confirm dialog title: remove someone's check-in from the spot
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this check-in?'**
+  String get communityAdminRemoveCheckInTitle;
+
+  /// Admin confirm dialog body: remove someone's check-in from the spot
+  ///
+  /// In en, this message translates to:
+  /// **'This removes {name}\'s check-in from this spot. This can\'t be undone.'**
+  String communityAdminRemoveCheckInMessage(String name);
+
+  /// Community dialog, admins only: tooltip of the button that removes someone's planned session
+  ///
+  /// In en, this message translates to:
+  /// **'Remove planned session'**
+  String get communityAdminRemoveTrainingPlan;
+
+  /// Admin confirm dialog title: remove someone's planned session from the spot
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this planned session?'**
+  String get communityAdminRemoveTrainingPlanTitle;
+
+  /// Admin confirm dialog body: remove someone's planned session from the spot
+  ///
+  /// In en, this message translates to:
+  /// **'This removes {name}\'s planned session from this spot. This can\'t be undone.'**
+  String communityAdminRemoveTrainingPlanMessage(String name);
+
+  /// Admin confirm dialog: button that removes a check-in or planned session
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get communityAdminRemoveConfirm;
+
+  /// Admin confirm dialog: cancel button
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get communityAdminRemoveCancel;
+
+  /// Community dialog, admins only: tooltip of the button on a 'Recently trained' row that removes that person's recent public check-ins at the spot
+  ///
+  /// In en, this message translates to:
+  /// **'Remove recent check-ins'**
+  String get communityAdminRemoveRecentTrainer;
+
+  /// Admin confirm dialog title: remove someone's recent check-ins at the spot
+  ///
+  /// In en, this message translates to:
+  /// **'Remove recent check-ins?'**
+  String get communityAdminRemoveRecentTrainerTitle;
+
+  /// Admin confirm dialog body: remove someone's recent public check-ins at the spot
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{This removes {name}\'s check-in at this spot from the last {days} days. This can\'t be undone.} other{This removes {name}\'s {count} check-ins at this spot from the last {days} days. This can\'t be undone.}}'**
+  String communityAdminRemoveRecentTrainerMessage(
+    int count,
+    String name,
+    int days,
+  );
+
+  /// Snackbar after an admin removed someone's recent check-ins
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Check-in removed} other{{count} check-ins removed}}'**
+  String communityAdminRemoveRecentTrainerDone(int count);
+
+  /// Snackbar: the person has no public check-ins at this spot left in the window (stats not refreshed yet)
+  ///
+  /// In en, this message translates to:
+  /// **'No public check-ins left to remove'**
+  String get communityAdminRemoveRecentTrainerNothing;
+
   /// No description provided for @spotDetailRatingSubmitError.
   ///
   /// In en, this message translates to:

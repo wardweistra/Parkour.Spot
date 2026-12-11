@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:parkour_spot/models/spot_check_in.dart';
 import 'package:parkour_spot/models/spot_training_plan.dart';
+import 'package:parkour_spot/services/audit_log_service.dart';
 import 'package:parkour_spot/services/auth_service.dart';
 import 'package:parkour_spot/utils/check_in_time.dart';
 import 'package:parkour_spot/services/spot_tracking_service.dart';
@@ -32,6 +33,7 @@ class SpotCheckInService extends ChangeNotifier {
   final AuthService _authService;
   final SpotTrackingService _trackingService;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final AuditLogService _auditLogService = AuditLogService();
 
   static const int myCheckInsPageSize = 25;
 
@@ -285,6 +287,71 @@ class SpotCheckInService extends ChangeNotifier {
       debugPrint('deleteCheckIn error: $e');
       notifyListeners();
       return false;
+    }
+  }
+
+  /// Admins: delete someone else's [checkIn] (see firestore.rules) and record
+  /// it in the audit log. Streams, training stats and the Community feed
+  /// update through their listeners and triggers.
+  Future<bool> deleteCheckInAsAdmin(SpotCheckIn checkIn) =>
+      deleteCheckInsAsAdmin([checkIn]);
+
+  /// Admins: [deleteCheckInAsAdmin] for several check-ins, with one audit log
+  /// entry each. Stops at the first failure.
+  Future<bool> deleteCheckInsAsAdmin(List<SpotCheckIn> checkIns) async {
+    final admin = _authService.userProfile;
+    if (admin == null || !admin.isAdmin) return false;
+    if (checkIns.isEmpty || checkIns.any((c) => c.id.isEmpty)) return false;
+    try {
+      _error = null;
+      for (final checkIn in checkIns) {
+        await _spotCheckInsCol.doc(checkIn.id).delete();
+        await _auditLogService.logCheckInDelete(
+          spotId: checkIn.spotId,
+          userId: admin.id,
+          userName: admin.displayName,
+          checkIn: checkIn,
+        );
+      }
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _error = 'Could not delete check-in: $e';
+      debugPrint('deleteCheckInsAsAdmin error: $e');
+      notifyListeners();
+      return false;
+    }
+  }
+
+  /// [userId]'s public check-ins at [spotId] that started in the last
+  /// [windowDays] days: what their "Recently trained" row on the spot's
+  /// training stats is built from (functions/lib/spot-training-stats.js).
+  ///
+  /// Equality filters only, so no composite index is needed; the window is
+  /// applied here. Returns `null` if the query fails ([error] is set).
+  Future<List<SpotCheckIn>?> fetchRecentPublicCheckInsAtSpot({
+    required String spotId,
+    required String userId,
+    int windowDays = 90,
+  }) async {
+    if (spotId.isEmpty || userId.isEmpty) return const [];
+    final since = DateTime.now().subtract(Duration(days: windowDays));
+    try {
+      _error = null;
+      final snap = await _spotCheckInsCol
+          .where('spotId', isEqualTo: spotId)
+          .where('userId', isEqualTo: userId)
+          .where('isPrivate', isEqualTo: false)
+          .get();
+      return snap.docs
+          .map(SpotCheckIn.fromFirestore)
+          .where((c) => !c.checkedInAt.isBefore(since))
+          .toList();
+    } catch (e) {
+      _error = 'Could not load check-ins: $e';
+      debugPrint('fetchRecentPublicCheckInsAtSpot error: $e');
+      notifyListeners();
+      return null;
     }
   }
 

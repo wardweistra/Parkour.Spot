@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:parkour_spot/models/spot_training_plan.dart';
+import 'package:parkour_spot/services/audit_log_service.dart';
 import 'package:parkour_spot/services/auth_service.dart';
 import 'package:parkour_spot/utils/spot_training_plan_validation.dart';
 
@@ -11,6 +12,7 @@ class SpotTrainingPlanService extends ChangeNotifier {
 
   final AuthService _authService;
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  final AuditLogService _auditLogService = AuditLogService();
 
   bool _isLoading = false;
   String? _error;
@@ -232,6 +234,31 @@ class SpotTrainingPlanService extends ChangeNotifier {
     } catch (e) {
       _error = 'Could not remove planned session: $e';
       debugPrint('deletePlan error: $e');
+      notifyListeners();
+      return false;
+    }
+  }
+
+  /// Admins: delete someone else's [plan] (see firestore.rules) and record it
+  /// in the audit log. Streams and the Community feed update through their
+  /// listeners and triggers.
+  Future<bool> deletePlanAsAdmin(SpotTrainingPlan plan) async {
+    final admin = _authService.userProfile;
+    if (admin == null || !admin.isAdmin || plan.id.isEmpty) return false;
+    try {
+      _error = null;
+      await _col.doc(plan.id).delete();
+      await _auditLogService.logTrainingPlanDelete(
+        spotId: plan.spotId,
+        userId: admin.id,
+        userName: admin.displayName,
+        plan: plan,
+      );
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _error = 'Could not remove planned session: $e';
+      debugPrint('deletePlanAsAdmin error: $e');
       notifyListeners();
       return false;
     }

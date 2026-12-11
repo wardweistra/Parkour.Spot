@@ -367,7 +367,10 @@ service cloud.firestore {
         || (request.auth != null && request.auth.uid == resource.data.userId);
       allow create: if request.auth != null && spotCheckInCreateShape();
       allow update: if request.auth != null && spotCheckInUpdateShape();
-      allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
+      // Owners delete their own; admins can remove anyone's (Community dialog).
+      allow delete: if request.auth != null && (
+        resource.data.userId == request.auth.uid || requestingUserIsAdmin()
+      );
     }
 
     // Planned training windows at a spot (separate from live check-ins).
@@ -429,7 +432,10 @@ service cloud.firestore {
         || (request.auth != null && request.auth.uid == resource.data.userId);
       allow create: if request.auth != null && spotTrainingPlanCreateShape();
       allow update: if request.auth != null && spotTrainingPlanUpdateShape();
-      allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
+      // Owners delete their own; admins can remove anyone's (Community dialog).
+      allow delete: if request.auth != null && (
+        resource.data.userId == request.auth.uid || requestingUserIsAdmin()
+      );
     }
     
     // Public profile mirror of users/{userId}: username, display name and (for

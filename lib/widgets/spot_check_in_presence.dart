@@ -11,6 +11,7 @@ import '../services/profile_link_service.dart';
 import '../services/auth_service.dart';
 import '../services/spot_check_in_service.dart';
 import '../services/user_profile_service.dart';
+import 'admin_community_remove.dart';
 import 'spot_check_in_dialog.dart';
 import '../l10n/app_localizations.dart';
 import '../utils/community_activity_share.dart';
@@ -691,6 +692,8 @@ class CheckInUserCard extends StatelessWidget {
       listen: false,
     ).currentUser?.uid;
     final isMine = uid != null && uid == c.userId;
+    // Admins can remove anyone else's check-in; their own goes through edit.
+    final canAdminRemove = !isMine && context.watch<AuthService>().isAdmin;
     final name = c.displayName?.trim();
     final title = (name != null && name.isNotEmpty) ? name : 'Someone here';
     final l10n = AppLocalizations.of(context)!;
@@ -836,6 +839,11 @@ class CheckInUserCard extends StatelessWidget {
                                 );
                               }
                             },
+                          ),
+                        if (canAdminRemove)
+                          AdminCommunityRemoveButton(
+                            tooltip: l10n.communityAdminRemoveCheckIn,
+                            onPressed: () => removeCheckInAsAdmin(context, c),
                           ),
                         if (entry.showPrivateBadge) ...[
                           Icon(

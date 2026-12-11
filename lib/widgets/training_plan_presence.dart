@@ -15,6 +15,7 @@ import '../utils/community_activity_share.dart';
 import '../utils/community_activity_time_formatting.dart';
 import '../utils/spot_check_in_flow.dart';
 import '../widgets/spot_check_in_presence.dart';
+import 'admin_community_remove.dart';
 import 'spot_check_in_dialog.dart';
 import 'spot_training_plan_dialog.dart';
 
@@ -142,6 +143,8 @@ class TrainingPlanUserCard extends StatelessWidget {
     final uid = auth.currentUser?.uid;
     final isAuthenticated = auth.isAuthenticated;
     final isMine = uid != null && uid == p.userId;
+    // Admins can remove anyone else's plan; their own goes through edit.
+    final canAdminRemove = !isMine && auth.isAdmin;
     final name = p.displayName?.trim();
     final title = (name != null && name.isNotEmpty)
         ? name
@@ -394,6 +397,12 @@ class TrainingPlanUserCard extends StatelessWidget {
                                 },
                               );
                             },
+                          ),
+                        if (canAdminRemove)
+                          AdminCommunityRemoveButton(
+                            tooltip: l10n.communityAdminRemoveTrainingPlan,
+                            onPressed: () =>
+                                removeTrainingPlanAsAdmin(context, p),
                           ),
                         if (entry.showPrivateBadge) ...[
                           Icon(
