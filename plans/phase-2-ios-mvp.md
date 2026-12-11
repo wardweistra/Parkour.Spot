@@ -44,7 +44,7 @@ Parent: [native-android-ios.md](native-android-ios.md) · Prior: [phase-1-androi
 ### Before App Review (open)
 
 - [ ] **In-app account deletion** (guideline 5.1.1(v)). Settings links to an About page that asks for an email; Apple expects deletion to start in the app. Needs a callable that deletes the account and its data, and revokes Sign in with Apple tokens for Apple accounts
-- [ ] Privacy policy: mention the iOS app, App Attest / DeviceCheck and Sign in with Apple (it lists Android, Play Integrity and Google)
+- [x] Privacy policy: iOS app, App Attest / DeviceCheck, Sign in with Apple, Apple as a provider (2026-12-11)
 - [ ] Localized permission prompts (`InfoPlist.strings` for camera, photos, location); they are English only
 - [ ] Device check of push, Universal Links, App Attest and camera (the simulator covers the rest)
 
