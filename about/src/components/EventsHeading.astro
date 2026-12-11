@@ -1,0 +1,29 @@
+---
+import type {EventsHeaderCopy} from "../lib/events-copy";
+import {appHomeUrl, appPath} from "../lib/urls";
+
+interface Props {
+  copy: EventsHeaderCopy;
+}
+
+const {copy} = Astro.props;
+---
+
+<h1 class="page-title">{copy.title}</h1>
+{
+  copy.empty && copy.code ? (
+    <p class="page-lede">
+      Jams, workshops, and gatherings in {copy.inPhrase} show up here once
+      organizers add them. Organizing one?{" "}
+      <a href={appPath("/events/add")}>Add your event</a>, and a moderator will
+      check it before it goes live.
+    </p>
+  ) : (
+    <p class="page-lede">
+      {copy.description} Open an event for the time and place, or{" "}
+      <a href={appHomeUrl()}>see them all on the map</a>. Organizing one?{" "}
+      <a href={appPath("/events/add")}>Add your event</a>, and a moderator will
+      check it before it goes live.
+    </p>
+  )
+}

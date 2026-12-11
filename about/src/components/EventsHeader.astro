@@ -1,0 +1,66 @@
+---
+import EventsHeading from "./EventsHeading.astro";
+import {aboutPageTitle} from "../lib/brand";
+import {eventsHeaderCopy} from "../lib/events-copy";
+import type {AboutStats, EventSummary} from "../lib/types";
+
+interface Props {
+  events: EventSummary[];
+  stats: AboutStats;
+  /** Country the page opens on; "" or omitted for all countries. */
+  country?: string;
+  /** Country without events that the calendar can show (its own page). */
+  emptyCountry?: string;
+}
+
+const {events, stats, country = "", emptyCountry = ""} = Astro.props;
+
+const current = country.trim().toLowerCase();
+const codes = [
+  ...new Set(
+    [
+      "",
+      ...events.map((event) => event.countryCode?.trim().toLowerCase() ?? ""),
+      emptyCountry.trim().toLowerCase(),
+      current,
+    ].filter((code) => code === "" || /^[a-z]{2}$/.test(code)),
+  ),
+];
+const variants = codes.map((code) => eventsHeaderCopy(events, stats, code));
+const shown = variants.find((copy) => copy.code === current) ?? variants[0];
+---
+
+<div data-events-header data-events-current={shown.code}>
+  <EventsHeading copy={shown} />
+</div>
+{
+  variants.map((copy) => (
+    <template
+      data-events-variant={copy.code}
+      data-title={aboutPageTitle(copy.title)}
+    >
+      <EventsHeading copy={copy} />
+    </template>
+  ))
+}
+
+<script>
+  /**
+   * The calendar's country filter changes the URL in place; swap the heading,
+   * lede, and document title to the matching pre-rendered variant.
+   */
+  document.addEventListener("event-cal:country", (event) => {
+    const header = document.querySelector<HTMLElement>("[data-events-header]");
+    if (!header) return;
+    const code = (event as CustomEvent<{country: string | null}>).detail
+      ?.country ?? "";
+    if (header.dataset.eventsCurrent === code) return;
+    const template = document.querySelector<HTMLTemplateElement>(
+      `template[data-events-variant="${code}"]`,
+    );
+    if (!template) return;
+    header.replaceChildren(template.content.cloneNode(true));
+    header.dataset.eventsCurrent = code;
+    if (template.dataset.title) document.title = template.dataset.title;
+  });
+</script>

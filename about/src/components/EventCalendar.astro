@@ -993,6 +993,12 @@ const initialMonth = months[0];
       }
       updateFilterStatus();
       updateFilterEmpty();
+      root.dispatchEvent(
+        new CustomEvent("event-cal:country", {
+          bubbles: true,
+          detail: {country: countryFilter},
+        }),
+      );
       refreshDayAriaLabels();
       if (opts.jump !== false) jumpToNearestFilteredMonth();
       renderPanel();

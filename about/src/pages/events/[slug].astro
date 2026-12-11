@@ -3,16 +3,16 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import CountryFlag from "../../components/CountryFlag.astro";
 import EventCalendar from "../../components/EventCalendar.astro";
 import EventList from "../../components/EventList.astro";
+import EventsHeader from "../../components/EventsHeader.astro";
 import OpenInApp from "../../components/OpenInApp.astro";
 import {formatEventWhen} from "../../lib/calendar";
-import {SITE_NAME} from "../../lib/brand";
 import {
   countryInPhrase,
   countryName,
   eventInterestPushLine,
   metaDescription,
-  upcomingEventsPhrase,
 } from "../../lib/citation";
+import {eventsHeaderCopy} from "../../lib/events-copy";
 import {buildEventJsonLd, buildEventsListJsonLd} from "../../lib/schema";
 import {
   listCountryCodes,
@@ -29,8 +29,6 @@ import {
   aboutCountryPath,
   aboutEventsPath,
   appEventUrl,
-  appHomeUrl,
-  appPath,
   appSpotUrl,
 } from "../../lib/urls";
 
@@ -77,27 +75,19 @@ let countryCanonical = "";
 let countryJsonLd: Record<string, unknown> | null = null;
 let countryIsEmpty = false;
 let eventsIndex: Awaited<ReturnType<typeof loadEventsIndex>> | null = null;
+let stats: Awaited<ReturnType<typeof loadStats>> | null = null;
 
 if (isCountry) {
   countryCodeParam = props.countryCode;
   eventsIndex = await loadEventsIndex();
-  const stats = await loadStats();
+  stats = await loadStats();
   const countryEvents = eventsIndex.events.filter(
     (event) => event.countryCode?.trim().toLowerCase() === countryCodeParam,
   );
-  const inPhrase = countryInPhrase(countryCodeParam);
-  countryIsEmpty = countryEvents.length === 0;
-  const phrase = upcomingEventsPhrase({
-    ...stats,
-    upcomingEventCount: countryEvents.length,
-    eventCountryCount: undefined,
-  });
-  countryDescription = countryIsEmpty
-    ? `No upcoming parkour events in ${inPhrase} on ${SITE_NAME} right now.`
-    : phrase
-    ? `${phrase.charAt(0).toUpperCase()}${phrase.slice(1)} in ${inPhrase} on ${SITE_NAME}: jams, workshops, and gatherings from the parkour community.`
-    : `Upcoming public parkour events in ${inPhrase} from the ${SITE_NAME} community.`;
-  countryTitle = `Events in ${inPhrase}`;
+  const copy = eventsHeaderCopy(eventsIndex.events, stats, countryCodeParam);
+  countryIsEmpty = copy.empty;
+  countryDescription = copy.description;
+  countryTitle = copy.title;
   countryCanonical = aboutEventsPath({country: countryCodeParam});
   countryJsonLd = buildEventsListJsonLd(countryEvents, {
     country: countryCodeParam,
@@ -182,7 +172,7 @@ if (!isCountry) {
 ---
 
 {
-  isCountry && eventsIndex ? (
+  isCountry && eventsIndex && stats ? (
     <BaseLayout
       title={countryTitle}
       description={countryDescription}
@@ -190,22 +180,12 @@ if (!isCountry) {
       jsonLd={countryIsEmpty ? null : countryJsonLd}
       noIndex={countryIsEmpty}
     >
-      <h1 class="page-title">{countryTitle}</h1>
-      {countryIsEmpty ? (
-        <p class="page-lede">
-          Jams, workshops, and gatherings in {countryInPhrase(countryCodeParam)}{" "}
-          show up here once organizers add them. Organizing one?{" "}
-          <a href={appPath("/events/add")}>Add your event</a>, and a moderator
-          will check it before it goes live.
-        </p>
-      ) : (
-        <p class="page-lede">
-          {countryDescription} Open an event for the time and place, or{" "}
-          <a href={appHomeUrl()}>see them all on the map</a>. Organizing one?{" "}
-          <a href={appPath("/events/add")}>Add your event</a>, and a moderator
-          will check it before it goes live.
-        </p>
-      )}
+      <EventsHeader
+        events={eventsIndex.events}
+        stats={stats}
+        country={countryCodeParam}
+        emptyCountry={countryIsEmpty ? countryCodeParam : undefined}
+      />
       <EventCalendar
         events={eventsIndex.events}
         generatedAt={eventsIndex.generatedAt}

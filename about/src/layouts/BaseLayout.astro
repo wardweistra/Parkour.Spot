@@ -1,7 +1,7 @@
 ---
 import "../styles/global.css";
 import {
-  ABOUT_SITE_TITLE,
+  aboutPageTitle,
   DEFAULT_OG_IMAGE,
   GA_MEASUREMENT_ID,
   SITE_NAME,
@@ -41,10 +41,7 @@ const ogImageAlt = usesDefaultImage
 const aboutIndex = await loadAboutIndex();
 const updatedLabel = formatUpdatedAt(aboutIndex.generatedAt);
 const canonical = new URL(canonicalPath, Astro.site).toString();
-const pageTitle =
-  title === ABOUT_SITE_TITLE || title.endsWith(` · ${ABOUT_SITE_TITLE}`)
-    ? title
-    : `${title} · ${ABOUT_SITE_TITLE}`;
+const pageTitle = aboutPageTitle(title);
 const pageTitleAttr = escapeHtmlAttr(pageTitle);
 const descriptionAttr = escapeHtmlAttr(description);
 const siteNameAttr = escapeHtmlAttr(SITE_NAME);
