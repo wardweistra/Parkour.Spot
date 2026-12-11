@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:pointer_interceptor/pointer_interceptor.dart';
 
 import '../../models/rating.dart';
+import '../../models/spot_report.dart';
 import '../../models/spot.dart';
 import '../../models/spot_check_in.dart';
 import '../../models/spot_training_plan.dart';
@@ -22,6 +23,7 @@ import '../../widgets/spot_rater_list.dart';
 import '../../widgets/stacked_user_avatars.dart';
 import '../../utils/spot_duplicate_review.dart';
 import '../../utils/person_name.dart';
+import '../../utils/spot_delete_check.dart';
 import '../../utils/spot_rating_utils.dart';
 import '../../utils/spot_check_in_flow.dart';
 import '../../services/profile_link_service.dart';
@@ -5224,6 +5226,54 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
     }
   }
 
+  /// Loads what blocks deleting [spotId]. Any error gives
+  /// [SpotDeleteCheck.failed], which doesn't allow deleting.
+  Future<SpotDeleteCheck> _loadSpotDeleteCheck(String spotId) async {
+    final firestore = FirebaseFirestore.instance;
+    try {
+      final counts = Future.wait([
+        firestore
+            .collection('ratings')
+            .where('spotId', isEqualTo: spotId)
+            .count()
+            .get(),
+        firestore
+            .collection('spots')
+            .where('duplicateOf', isEqualTo: spotId)
+            .count()
+            .get(),
+      ]);
+      final reportSnaps = Future.wait([
+        firestore
+            .collection('spotReports')
+            .where('spotId', isEqualTo: spotId)
+            .get(),
+        firestore
+            .collection('spotReports')
+            .where('duplicateOfSpotId', isEqualTo: spotId)
+            .get(),
+      ]);
+      final countResults = await counts;
+      final reportResults = await reportSnaps;
+      final ratingsCount = countResults[0].count;
+      final duplicateSpotsCount = countResults[1].count;
+      if (ratingsCount == null || duplicateSpotsCount == null) {
+        return const SpotDeleteCheck.failed();
+      }
+      return SpotDeleteCheck(
+        ratingsCount: ratingsCount,
+        duplicateSpotsCount: duplicateSpotsCount,
+        reports: sortSpotReportsForDeleteCheck([
+          for (final snap in reportResults)
+            for (final doc in snap.docs) SpotReport.fromSnapshot(doc),
+        ]),
+      );
+    } catch (e) {
+      debugPrint('Error checking linked data before delete: $e');
+      return const SpotDeleteCheck.failed();
+    }
+  }
+
   Future<void> _showDeleteDialog() async {
     if (_spot.id == null) return;
 
@@ -5245,49 +5295,19 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
       ),
     );
 
-    // Fetch linked data counts
-    final firestore = FirebaseFirestore.instance;
     final spotId = _spot.id!;
-
-    int ratingsCount = 0;
-    int spotReportsCount = 0;
-    int duplicateSpotsCount = 0;
-
-    try {
-      // Query counts in parallel
-      final results = await Future.wait([
-        firestore
-            .collection('ratings')
-            .where('spotId', isEqualTo: spotId)
-            .count()
-            .get(),
-        firestore
-            .collection('spotReports')
-            .where('spotId', isEqualTo: spotId)
-            .count()
-            .get(),
-        firestore
-            .collection('spots')
-            .where('duplicateOf', isEqualTo: spotId)
-            .count()
-            .get(),
-      ]);
-
-      ratingsCount = results[0].count ?? 0;
-      spotReportsCount = results[1].count ?? 0;
-      duplicateSpotsCount = results[2].count ?? 0;
-    } catch (e) {
-      debugPrint('Error fetching linked data counts: $e');
-      // Continue with counts as 0 if there's an error
-    }
+    final check = await _loadSpotDeleteCheck(spotId);
 
     // Close loading dialog
     if (mounted) {
       Navigator.pop(context);
     }
 
-    final canDelete =
-        ratingsCount == 0 && spotReportsCount == 0 && duplicateSpotsCount == 0;
+    final ratingsCount = check.ratingsCount;
+    final spotReportsCount = check.reports.length;
+    final openReportsCount = check.openReportsCount;
+    final duplicateSpotsCount = check.duplicateSpotsCount;
+    final canDelete = check.canDelete;
 
     if (!mounted) return;
 
@@ -5308,9 +5328,15 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
                 children: [
                   Text(l10n.spotDetailDeleteSpotConfirmMessage),
                   const SizedBox(height: 16),
-                  if (ratingsCount > 0 ||
-                      spotReportsCount > 0 ||
-                      duplicateSpotsCount > 0) ...[
+                  if (check.failed) ...[
+                    const Divider(),
+                    const SizedBox(height: 8),
+                    Text(
+                      l10n.spotDetailDeleteCheckFailed,
+                      style: const TextStyle(color: Colors.red),
+                    ),
+                  ],
+                  if (check.hasBlockingLinks) ...[
                     const Divider(),
                     const SizedBox(height: 8),
                     Text(l10n.spotDetailLinkedDataHeading),
@@ -5322,11 +5348,11 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
                           l10n.spotDetailLinkedRatingsLine(ratingsCount),
                         ),
                       ),
-                    if (spotReportsCount > 0)
+                    if (openReportsCount > 0)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 4),
                         child: Text(
-                          l10n.spotDetailLinkedReportsLine(spotReportsCount),
+                          l10n.spotDetailLinkedReportsLine(openReportsCount),
                         ),
                       ),
                     if (duplicateSpotsCount > 0)
@@ -5342,6 +5368,20 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
                     Text(
                       l10n.spotDetailResolveLinksBeforeDelete,
                       style: const TextStyle(color: Colors.red),
+                    ),
+                  ],
+                  if (check.reports.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    const Divider(),
+                    const SizedBox(height: 8),
+                    _SpotDeleteReportsOverview(
+                      spotId: spotId,
+                      reports: check.reports,
+                      onOpenQueue: () {
+                        notesController.dispose();
+                        Navigator.pop(context);
+                        this.context.push('/moderator/reports');
+                      },
                     ),
                   ],
                   if (canDelete) ...[
@@ -8713,6 +8753,154 @@ class _SpotRatingUserRatingLoaderState
         }
         return widget.builder(context);
       },
+    );
+  }
+}
+
+/// Delete spot dialog: reports about the spot, and duplicate reports naming
+/// it as the original. Open reports block deleting; Done reports don't.
+class _SpotDeleteReportsOverview extends StatelessWidget {
+  const _SpotDeleteReportsOverview({
+    required this.spotId,
+    required this.reports,
+    required this.onOpenQueue,
+  });
+
+  final String spotId;
+  final List<SpotReport> reports;
+  final VoidCallback onOpenQueue;
+
+  String _statusLabel(AppLocalizations l10n, String status) {
+    switch (status.trim()) {
+      case 'New':
+        return l10n.spotDetailDeleteReportStatusNew;
+      case 'Reviewing':
+        return l10n.spotDetailDeleteReportStatusReviewing;
+      case spotReportDoneStatus:
+        return l10n.spotDetailDeleteReportStatusDone;
+      default:
+        return status;
+    }
+  }
+
+  String _categoryLabel(AppLocalizations l10n, String category) {
+    switch (category) {
+      case 'Duplicate spot':
+        return l10n.spotDetailDeleteReportCategoryDuplicate;
+      case 'Photo suggestion':
+        return l10n.spotDetailDeleteReportCategoryPhotos;
+      case 'Edit suggestion':
+        return l10n.spotDetailDeleteReportCategoryEdit;
+      default:
+        return _spotDetailReportCategoryLabel(l10n, category);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final cs = theme.colorScheme;
+    final materialL10n = MaterialLocalizations.of(context);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(l10n.spotDetailDeleteReportsHeading),
+        const SizedBox(height: 4),
+        Text(
+          l10n.spotDetailDeleteDoneReportsDontBlock,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: cs.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 8),
+        for (final report in reports)
+          Builder(
+            builder: (context) {
+              final open = isOpenSpotReport(report);
+              final categories = [
+                for (final c in report.categories) _categoryLabel(l10n, c),
+                if (report.otherCategory?.trim().isNotEmpty ?? false)
+                  report.otherCategory!.trim(),
+              ];
+              final namesThisAsOriginal =
+                  report.spotId != spotId && report.duplicateOfSpotId == spotId;
+              final details = report.details?.trim();
+              final muted = cs.onSurfaceVariant;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Icon(
+                        open ? Icons.flag : Icons.check_circle_outline,
+                        size: 18,
+                        color: open ? cs.error : muted,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            categories.isEmpty ? '—' : categories.join(', '),
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: open ? null : muted,
+                            ),
+                          ),
+                          Text(
+                            [
+                              _statusLabel(l10n, report.status),
+                              if (report.createdAt != null)
+                                materialL10n.formatMediumDate(
+                                  report.createdAt!,
+                                ),
+                            ].join(' · '),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: muted,
+                            ),
+                          ),
+                          if (namesThisAsOriginal)
+                            Text(
+                              l10n.spotDetailDeleteReportNamesThisOriginal(
+                                report.spotName,
+                              ),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: muted,
+                              ),
+                            ),
+                          if (details != null && details.isNotEmpty)
+                            Text(
+                              details,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: muted,
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: onOpenQueue,
+            icon: const Icon(Icons.open_in_new, size: 18),
+            label: Text(l10n.spotDetailDeleteOpenReportQueue),
+          ),
+        ),
+      ],
     );
   }
 }

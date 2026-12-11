@@ -3416,7 +3416,7 @@
       }
     }
   },
-  "spotDetailLinkedReportsLine": "• Spot reports: {count}",
+  "spotDetailLinkedReportsLine": "• Open spot reports: {count}",
   "@spotDetailLinkedReportsLine": {
     "placeholders": {
       "count": {
@@ -3433,6 +3433,26 @@
     }
   },
   "spotDetailResolveLinksBeforeDelete": "Please resolve these links before deleting the spot.",
+  "spotDetailDeleteCheckFailed": "Couldn't check what's linked to this spot, so it can't be deleted right now. Close this and try again.",
+  "spotDetailDeleteReportsHeading": "Reports about this spot",
+  "@spotDetailDeleteReportsHeading": {
+    "description": "Delete spot dialog: heading above the list of reports linked to the spot"
+  },
+  "spotDetailDeleteDoneReportsDontBlock": "Reports marked Done don't block deleting.",
+  "spotDetailDeleteReportStatusNew": "New",
+  "spotDetailDeleteReportStatusReviewing": "Reviewing",
+  "spotDetailDeleteReportStatusDone": "Done",
+  "spotDetailDeleteReportCategoryDuplicate": "Duplicate spot",
+  "spotDetailDeleteReportCategoryPhotos": "Photo suggestion",
+  "spotDetailDeleteReportCategoryEdit": "Edit suggestion",
+  "spotDetailDeleteReportNamesThisOriginal": "Reports {spotName} as a duplicate of this spot",
+  "@spotDetailDeleteReportNamesThisOriginal": {
+    "description": "Delete spot dialog: a duplicate report that names the spot being deleted as the original",
+    "placeholders": {
+      "spotName": {"type": "String", "example": "Skate park wall"}
+    }
+  },
+  "spotDetailDeleteOpenReportQueue": "Open the report queue",
   "spotDetailSpotDeletedSuccess": "Spot deleted successfully",
   "spotDetailFailedDeleteSpot": "Failed to delete spot",
   "spotDetailErrorDeletingSpot": "Error deleting spot: {error}",

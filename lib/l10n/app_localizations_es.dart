@@ -3606,7 +3606,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String spotDetailLinkedReportsLine(int count) {
-    return '• Reportes de spot: $count';
+    return '• Reportes de spot abiertos: $count';
   }
 
   @override
@@ -3617,6 +3617,43 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get spotDetailResolveLinksBeforeDelete =>
       'Resuelve estos vínculos antes de eliminar el spot.';
+
+  @override
+  String get spotDetailDeleteCheckFailed =>
+      'No se pudo comprobar qué está vinculado a este spot, así que ahora no se puede eliminar. Cierra esto e inténtalo de nuevo.';
+
+  @override
+  String get spotDetailDeleteReportsHeading => 'Reportes sobre este spot';
+
+  @override
+  String get spotDetailDeleteDoneReportsDontBlock =>
+      'Los reportes terminados no impiden eliminarlo.';
+
+  @override
+  String get spotDetailDeleteReportStatusNew => 'Nuevo';
+
+  @override
+  String get spotDetailDeleteReportStatusReviewing => 'En revisión';
+
+  @override
+  String get spotDetailDeleteReportStatusDone => 'Terminado';
+
+  @override
+  String get spotDetailDeleteReportCategoryDuplicate => 'Spot duplicado';
+
+  @override
+  String get spotDetailDeleteReportCategoryPhotos => 'Sugerencia de fotos';
+
+  @override
+  String get spotDetailDeleteReportCategoryEdit => 'Sugerencia de cambios';
+
+  @override
+  String spotDetailDeleteReportNamesThisOriginal(String spotName) {
+    return 'Reporta $spotName como duplicado de este spot';
+  }
+
+  @override
+  String get spotDetailDeleteOpenReportQueue => 'Abrir la cola de reportes';
 
   @override
   String get spotDetailSpotDeletedSuccess => 'Spot eliminado.';

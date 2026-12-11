@@ -5775,7 +5775,7 @@ abstract class AppLocalizations {
   /// No description provided for @spotDetailLinkedReportsLine.
   ///
   /// In en, this message translates to:
-  /// **'• Spot reports: {count}'**
+  /// **'• Open spot reports: {count}'**
   String spotDetailLinkedReportsLine(int count);
 
   /// No description provided for @spotDetailLinkedDuplicatesLine.
@@ -5789,6 +5789,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Please resolve these links before deleting the spot.'**
   String get spotDetailResolveLinksBeforeDelete;
+
+  /// No description provided for @spotDetailDeleteCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t check what\'s linked to this spot, so it can\'t be deleted right now. Close this and try again.'**
+  String get spotDetailDeleteCheckFailed;
+
+  /// Delete spot dialog: heading above the list of reports linked to the spot
+  ///
+  /// In en, this message translates to:
+  /// **'Reports about this spot'**
+  String get spotDetailDeleteReportsHeading;
+
+  /// No description provided for @spotDetailDeleteDoneReportsDontBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports marked Done don\'t block deleting.'**
+  String get spotDetailDeleteDoneReportsDontBlock;
+
+  /// No description provided for @spotDetailDeleteReportStatusNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get spotDetailDeleteReportStatusNew;
+
+  /// No description provided for @spotDetailDeleteReportStatusReviewing.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviewing'**
+  String get spotDetailDeleteReportStatusReviewing;
+
+  /// No description provided for @spotDetailDeleteReportStatusDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get spotDetailDeleteReportStatusDone;
+
+  /// No description provided for @spotDetailDeleteReportCategoryDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate spot'**
+  String get spotDetailDeleteReportCategoryDuplicate;
+
+  /// No description provided for @spotDetailDeleteReportCategoryPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photo suggestion'**
+  String get spotDetailDeleteReportCategoryPhotos;
+
+  /// No description provided for @spotDetailDeleteReportCategoryEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit suggestion'**
+  String get spotDetailDeleteReportCategoryEdit;
+
+  /// Delete spot dialog: a duplicate report that names the spot being deleted as the original
+  ///
+  /// In en, this message translates to:
+  /// **'Reports {spotName} as a duplicate of this spot'**
+  String spotDetailDeleteReportNamesThisOriginal(String spotName);
+
+  /// No description provided for @spotDetailDeleteOpenReportQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the report queue'**
+  String get spotDetailDeleteOpenReportQueue;
 
   /// No description provided for @spotDetailSpotDeletedSuccess.
   ///
