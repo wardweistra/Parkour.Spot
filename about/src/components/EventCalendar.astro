@@ -12,7 +12,7 @@ import {
   type CalendarDay,
   type DayPlacement,
 } from "../lib/calendar";
-import {countryName} from "../lib/citation";
+import {countryInPhrase, countryName} from "../lib/citation";
 import {aboutEventPath} from "../lib/urls";
 
 interface Props {
@@ -25,6 +25,12 @@ interface Props {
   showCountryFilter?: boolean;
   /** Level of the month title; the day panel headings follow below it. */
   headingLevel?: 2 | 3;
+  /**
+   * Country page with no upcoming events (`/events/{cc}`): offered in the
+   * country filter only while it is selected, so the calendar can show it
+   * empty instead of falling back to all countries.
+   */
+  emptyCountry?: string;
 }
 
 const {
@@ -33,18 +39,28 @@ const {
   showFlags = false,
   showCountryFilter = false,
   headingLevel = 2,
+  emptyCountry,
 } = Astro.props;
 
+const emptyCode = emptyCountry?.trim().toLowerCase() ?? "";
+const eventCountries = new Set(
+  events
+    .map((event) => event.countryCode?.trim().toLowerCase() ?? "")
+    .filter((code) => /^[a-z]{2}$/.test(code)),
+);
+const onlyWhenSelected =
+  showCountryFilter && /^[a-z]{2}$/.test(emptyCode) && !eventCountries.has(emptyCode)
+    ? emptyCode
+    : "";
 const filterCountries = showCountryFilter
-  ? [
-      ...new Set(
-        events
-          .map((event) => event.countryCode?.trim().toLowerCase() ?? "")
-          .filter((code) => /^[a-z]{2}$/.test(code)),
-      ),
-    ]
+  ? [...eventCountries, ...(onlyWhenSelected ? [onlyWhenSelected] : [])]
       .sort((a, b) => countryName(a).localeCompare(countryName(b), "en"))
-      .map((code) => ({code, name: countryName(code)}))
+      .map((code) => ({
+        code,
+        name: countryName(code),
+        inPhrase: countryInPhrase(code),
+        onlyWhenSelected: code === onlyWhenSelected,
+      }))
   : [];
 
 const MonthHeading = headingLevel === 2 ? "h2" : "h3";
@@ -144,8 +160,15 @@ const initialMonth = months[0];
                 data-cal-country
               >
                 <option value="">All countries</option>
-                {filterCountries.map(({code, name}) => (
-                  <option value={code}>{name}</option>
+                {filterCountries.map(({code, name, inPhrase, onlyWhenSelected}) => (
+                  <option
+                    value={code}
+                    data-in={inPhrase}
+                    data-cal-only-when-selected={onlyWhenSelected ? "true" : undefined}
+                    selected={onlyWhenSelected}
+                  >
+                    {name}
+                  </option>
                 ))}
               </select>
               <p
@@ -239,6 +262,19 @@ const initialMonth = months[0];
           )
         }
       </div>
+    )
+  }
+
+  {
+    filterCountries.length > 0 && (
+      <p class="empty event-cal__notice" data-cal-filter-empty hidden={!onlyWhenSelected}>
+        <span data-cal-filter-empty-text>
+          {onlyWhenSelected
+            ? `No upcoming events in ${countryInPhrase(onlyWhenSelected)}.`
+            : ""}
+        </span>{" "}
+        <a href="/events" data-cal-show-all>See all countries</a>
+      </p>
     )
   }
 
@@ -577,6 +613,16 @@ const initialMonth = months[0];
         .map((opt) => opt.value)
         .filter(Boolean),
     );
+    /** Country without events: listed only while it is the active filter. */
+    const onlyWhenSelected = countrySelect?.querySelector<HTMLOptionElement>(
+      "option[data-cal-only-when-selected]",
+    ) ?? null;
+    const onlyWhenSelectedAnchor = onlyWhenSelected?.nextElementSibling ?? null;
+    const filterEmpty = root.querySelector<HTMLElement>("[data-cal-filter-empty]");
+    const filterEmptyText = root.querySelector<HTMLElement>(
+      "[data-cal-filter-empty-text]",
+    );
+    const showAll = root.querySelector<HTMLAnchorElement>("[data-cal-show-all]");
 
     for (const cell of root.querySelectorAll<HTMLElement>("td[data-day]")) {
       const key = cell.dataset.day ?? "";
@@ -666,6 +712,29 @@ const initialMonth = months[0];
       if (!countrySelect) return "All countries";
       const option = countrySelect.selectedOptions[0];
       return option?.textContent?.trim() || "All countries";
+    }
+
+    function syncOnlyWhenSelectedOption() {
+      if (!countrySelect || !onlyWhenSelected) return;
+      const wanted = countryFilter === onlyWhenSelected.value;
+      if (wanted && !onlyWhenSelected.isConnected) {
+        countrySelect.insertBefore(onlyWhenSelected, onlyWhenSelectedAnchor);
+      } else if (!wanted && onlyWhenSelected.isConnected) {
+        onlyWhenSelected.remove();
+      }
+    }
+
+    function updateFilterEmpty() {
+      if (!filterEmpty || !filterEmptyText) return;
+      const none =
+        Boolean(countryFilter) &&
+        !root.querySelector(`[data-country="${countryFilter}"]`);
+      filterEmpty.hidden = !none;
+      if (none) {
+        const option = countrySelect?.selectedOptions[0];
+        const place = option?.dataset.in || countryLabel();
+        filterEmptyText.textContent = `No upcoming events in ${place}.`;
+      }
     }
 
     function updateFilterStatus() {
@@ -918,10 +987,12 @@ const initialMonth = months[0];
         section.hidden =
           days.length > 0 && days.every((day) => day.hidden);
       }
+      syncOnlyWhenSelectedOption();
       if (countrySelect && countrySelect.value !== (countryFilter ?? "")) {
         countrySelect.value = countryFilter ?? "";
       }
       updateFilterStatus();
+      updateFilterEmpty();
       refreshDayAriaLabels();
       if (opts.jump !== false) jumpToNearestFilteredMonth();
       renderPanel();
@@ -1080,6 +1151,12 @@ const initialMonth = months[0];
 
     countrySelect?.addEventListener("change", () => {
       setCountryFilter(countrySelect.value || null, "push");
+    });
+
+    showAll?.addEventListener("click", (event) => {
+      event.preventDefault();
+      setCountryFilter(null, "push");
+      countrySelect?.focus();
     });
 
     monthView.addEventListener("click", (event) => {

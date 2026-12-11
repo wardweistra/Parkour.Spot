@@ -76,8 +76,6 @@ let countryDescription = "";
 let countryCanonical = "";
 let countryJsonLd: Record<string, unknown> | null = null;
 let countryIsEmpty = false;
-let countryInLabel = "";
-let countryHubHref: string | null = null;
 let eventsIndex: Awaited<ReturnType<typeof loadEventsIndex>> | null = null;
 
 if (isCountry) {
@@ -88,11 +86,7 @@ if (isCountry) {
     (event) => event.countryCode?.trim().toLowerCase() === countryCodeParam,
   );
   const inPhrase = countryInPhrase(countryCodeParam);
-  countryInLabel = inPhrase;
   countryIsEmpty = countryEvents.length === 0;
-  countryHubHref = (await loadCountry(countryCodeParam))
-    ? aboutCountryPath(countryCodeParam)
-    : null;
   const phrase = upcomingEventsPhrase({
     ...stats,
     upcomingEventCount: countryEvents.length,
@@ -188,45 +182,36 @@ if (!isCountry) {
 ---
 
 {
-  isCountry && countryIsEmpty ? (
+  isCountry && eventsIndex ? (
     <BaseLayout
       title={countryTitle}
       description={countryDescription}
       canonicalPath={countryCanonical}
-      noIndex
+      jsonLd={countryIsEmpty ? null : countryJsonLd}
+      noIndex={countryIsEmpty}
     >
       <h1 class="page-title">{countryTitle}</h1>
-      <p class="empty">No upcoming events in {countryInLabel}.</p>
-      <p class="page-lede events-empty__next">
-        Organizing a jam, workshop, or meetup?{" "}
-        <a href={appPath("/events/add")}>Add your event</a>, and a moderator
-        will check it before it goes live. Until then,{" "}
-        <a href={aboutEventsPath()}>browse events worldwide</a>{countryHubHref ? (
-          <>
-            {" "}or <a href={countryHubHref}>find spots in {countryInLabel}</a>.
-          </>
-        ) : "."}
-      </p>
-    </BaseLayout>
-  ) : isCountry && eventsIndex ? (
-    <BaseLayout
-      title={countryTitle}
-      description={countryDescription}
-      canonicalPath={countryCanonical}
-      jsonLd={countryJsonLd}
-    >
-      <h1 class="page-title">{countryTitle}</h1>
-      <p class="page-lede">
-        {countryDescription} Open an event for the time and place, or{" "}
-        <a href={appHomeUrl()}>see them all on the map</a>. Organizing one?{" "}
-        <a href={appPath("/events/add")}>Add your event</a>, and a moderator
-        will check it before it goes live.
-      </p>
+      {countryIsEmpty ? (
+        <p class="page-lede">
+          Jams, workshops, and gatherings in {countryInPhrase(countryCodeParam)}{" "}
+          show up here once organizers add them. Organizing one?{" "}
+          <a href={appPath("/events/add")}>Add your event</a>, and a moderator
+          will check it before it goes live.
+        </p>
+      ) : (
+        <p class="page-lede">
+          {countryDescription} Open an event for the time and place, or{" "}
+          <a href={appHomeUrl()}>see them all on the map</a>. Organizing one?{" "}
+          <a href={appPath("/events/add")}>Add your event</a>, and a moderator
+          will check it before it goes live.
+        </p>
+      )}
       <EventCalendar
         events={eventsIndex.events}
         generatedAt={eventsIndex.generatedAt}
         showFlags
         showCountryFilter
+        emptyCountry={countryIsEmpty ? countryCodeParam : undefined}
       />
     </BaseLayout>
   ) : event ? (

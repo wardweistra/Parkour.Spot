@@ -716,10 +716,6 @@ img {
   border-radius: var(--radius-md);
 }
 
-.events-empty__next {
-  margin-top: var(--space-lg);
-}
-
 .prose {
   max-width: var(--measure);
 }
@@ -1172,6 +1168,10 @@ img {
 .event-cal__note {
   margin: var(--space-md) 0 0;
   font-size: 0.95rem;
+}
+
+.event-cal__notice {
+  margin: 0 0 var(--space-md);
 }
 
 @media (max-width: 40rem) {
