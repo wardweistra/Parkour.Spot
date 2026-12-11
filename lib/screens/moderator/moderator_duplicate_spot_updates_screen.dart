@@ -42,7 +42,7 @@ class ModeratorDuplicateSpotUpdatesScreen extends StatelessWidget {
         title: l10n.spotDuplicateChangesQueueTitle,
         scrollable: false,
         onBack: () => _handleBack(context),
-        body: const Center(child: Text('Sign in required')),
+        body: const Center(child: Text('Login required')),
       );
     }
 

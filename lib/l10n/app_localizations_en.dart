@@ -45,14 +45,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileRetry => 'Retry';
 
   @override
-  String get profileSignInTitle => 'Sign in to access your account';
+  String get profileSignInTitle => 'Log in to access your account';
 
   @override
   String get profileSignInSubtitle =>
-      'Sign in to manage your spots and rate locations.';
+      'Log in to manage your spots and rate locations.';
 
   @override
-  String get profileSignInButton => 'Sign in';
+  String get profileSignInButton => 'Log in';
 
   @override
   String get profileOrDivider => 'OR';
@@ -82,7 +82,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get myActivitiesHubSignInPrompt =>
-      'Sign in to see your events and sessions';
+      'Log in to see your events and sessions';
 
   @override
   String get mySessionsTitle => 'My sessions';
@@ -179,7 +179,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get myEventsSignInPrompt =>
-      'Sign in to see events you\'re going to or interested in';
+      'Log in to see events you\'re going to or interested in';
 
   @override
   String get myEventsEmptyTitle => 'No events yet';
@@ -241,8 +241,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get myEventsCalendarRegenerateConfirm => 'Regenerate link';
 
   @override
-  String get spotListsHubSignInPrompt =>
-      'Sign in to view and manage your lists';
+  String get spotListsHubSignInPrompt => 'Log in to view and manage your lists';
 
   @override
   String get spotListsHubCouldNotLoad =>
@@ -509,10 +508,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Manage sources and administrative tasks';
 
   @override
-  String get profileSignOut => 'Sign out';
+  String get profileSignOut => 'Log out';
 
   @override
-  String get profileSignOutMessage => 'Are you sure you want to sign out?';
+  String get profileSignOutMessage => 'Are you sure you want to log out?';
 
   @override
   String get profileCancel => 'Cancel';
@@ -528,11 +527,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileNotificationSettingsThisDeviceGroupHelper =>
-      'Alerts stay on this browser. Other signed-in devices keep their own setting.';
+      'Alerts stay on this browser. Other logged-in devices keep their own setting.';
 
   @override
   String get profileNotificationSettingsThisDeviceGroupHelperDevice =>
-      'Alerts stay on this device. Other signed-in devices keep their own setting.';
+      'Alerts stay on this device. Other logged-in devices keep their own setting.';
 
   @override
   String get profileNotificationSettingsEveryDeviceGroupTitle =>
@@ -540,7 +539,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileNotificationSettingsEveryDeviceGroupHelper =>
-      'These apply wherever you\'re signed in.';
+      'These apply wherever you\'re logged in.';
 
   @override
   String get profilePushNotificationsThisDeviceTitle => 'Push notifications';
@@ -914,7 +913,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Share your favorite parkour spots with the community';
 
   @override
-  String get exploreSignInToAddSpot => 'Sign in to add spots and events';
+  String get exploreSignInToAddSpot => 'Log in to add spots and events';
 
   @override
   String get exploreSignInToAddSubtitle =>
@@ -953,7 +952,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addHubEventButton => 'Add new event';
 
   @override
-  String get addHubSignInTitle => 'Sign in to contribute';
+  String get addHubSignInTitle => 'Log in to contribute';
 
   @override
   String get addHubSignInSubtitle =>
@@ -1957,7 +1956,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spotDetailCheckInUpdateFailed => 'Could not update check-in';
 
   @override
-  String get spotDetailCheckInFabTooltipSignIn => 'Sign in to check in';
+  String get spotDetailCheckInFabTooltipSignIn => 'Log in to check in';
 
   @override
   String get spotDetailCheckInFabTooltipEdit => 'Edit check-in';
@@ -2180,10 +2179,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spotDetailMoreActionsTooltip => 'More actions';
 
   @override
-  String get spotDetailMenuLogin => 'Login';
+  String get spotDetailMenuLogin => 'Log in';
 
   @override
-  String get spotDetailMenuLoginSubtitle => 'Sign in to continue';
+  String get spotDetailMenuLoginSubtitle => 'Log in to continue';
 
   @override
   String get spotDetailMenuFlagDuplicate => 'Flag as duplicate';
@@ -2619,7 +2618,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spotDetailCommunityEditCheckInButton => 'Edit check-in';
 
   @override
-  String get spotDetailCommunitySignInToCheckInButton => 'Sign in to check in';
+  String get spotDetailCommunitySignInToCheckInButton => 'Log in to check in';
 
   @override
   String get spotDetailCommunityPlanningVisitButton => 'Plan a session';
@@ -2638,7 +2637,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spotDetailCommunitySignInToCheckInButtonTooltip =>
-      'Sign in to check in here.';
+      'Log in to check in here.';
 
   @override
   String get spotDetailCommunityPlanningToTrain => 'Planned sessions';
@@ -2686,7 +2685,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spotDetailCommunitySignInToPlanButton =>
-      'Sign in to plan a session';
+      'Log in to plan a session';
 
   @override
   String get spotDetailCommunityEditTrainingPlanButton => 'Edit session';
@@ -2955,13 +2954,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spotDetailRefreshPageToRate => 'Please refresh the page to rate.';
 
   @override
-  String get spotDetailSignInToRateTitle => 'Sign in to rate this spot';
+  String get spotDetailSignInToRateTitle => 'Log in to rate this spot';
 
   @override
-  String get spotDetailSignInToRateSubtitle => 'Sign in to leave a rating.';
+  String get spotDetailSignInToRateSubtitle => 'Log in to leave a rating.';
 
   @override
-  String get spotDetailSignInButton => 'Sign in';
+  String get spotDetailSignInButton => 'Log in';
 
   @override
   String get spotDetailCreateAccountButton => 'Create an Account';
@@ -2993,7 +2992,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spotDetailSaveMenuTooltip => 'Save spot';
 
   @override
-  String get spotDetailSaveMenuSignInTitle => 'Sign in to save spots';
+  String get spotDetailSaveMenuSignInTitle => 'Log in to save spots';
 
   @override
   String get spotDetailSaveMenuSignInBody =>
@@ -3726,7 +3725,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String spotTrackingSignInToViewList(String listName) {
-    return 'Sign in to view your $listName list';
+    return 'Log in to view your $listName list';
   }
 
   @override
@@ -3772,7 +3771,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spotListSaveTooltipSavedList => 'Saved list';
 
   @override
-  String get spotListSaveSignInTitle => 'Sign in to save lists';
+  String get spotListSaveSignInTitle => 'Log in to save lists';
 
   @override
   String get spotListSaveSignInBody =>
@@ -4307,7 +4306,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get myCheckInsSignInPrompt =>
-      'Sign in to view your check-ins and planned sessions';
+      'Log in to view your check-ins and planned sessions';
 
   @override
   String get myCheckInsLoadMore => 'Load more';
@@ -6166,11 +6165,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteAccountGooglePrompt =>
-      'To confirm, you\'ll sign in with Google again.';
+      'To confirm, you\'ll log in with Google again.';
 
   @override
   String get deleteAccountApplePrompt =>
-      'To confirm, you\'ll sign in with Apple again. We also remove Parkour·Spot from the apps that use Sign in with Apple on your Apple ID.';
+      'To confirm, you\'ll log in with Apple again. We also remove Parkour·Spot from the apps that use Sign in with Apple on your Apple ID.';
 
   @override
   String get deleteAccountConfirmButton => 'Delete account';
@@ -6192,7 +6191,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteAccountRecentLoginError =>
-      'Please sign out, sign in again and try once more.';
+      'Please log out, log in again and try once more.';
 
   @override
   String get deleteAccountFailed =>
@@ -6229,7 +6228,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginContinueWithGoogle => 'Continue with Google';
 
   @override
-  String get loginSigningIn => 'Signing in…';
+  String get loginSigningIn => 'Logging in…';
 
   @override
   String get loginOr => 'OR';
@@ -6299,20 +6298,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginSuccess => 'Login successful!';
 
   @override
-  String get loginGoogleSuccess => 'Signed in with Google successfully!';
+  String get loginGoogleSuccess => 'Logged in with Google successfully!';
 
   @override
-  String get loginGoogleFailed => 'Google sign-in failed. Please try again.';
+  String get loginGoogleFailed =>
+      'Couldn\'t log in with Google. Please try again.';
 
   @override
-  String get loginAppleSuccess => 'Signed in with Apple successfully!';
+  String get loginAppleSuccess => 'Logged in with Apple successfully!';
 
   @override
-  String get loginAppleFailed => 'Apple sign-in failed. Please try again.';
+  String get loginAppleFailed =>
+      'Couldn\'t log in with Apple. Please try again.';
 
   @override
   String get loginAppleAccountExists =>
-      'An account with this email already exists. Sign in with Google or your email and password instead.';
+      'An account with this email already exists. Log in with Google or your email and password instead.';
 
   @override
   String get loginNotVerifiedYet =>

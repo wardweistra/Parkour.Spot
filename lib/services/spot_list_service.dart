@@ -69,7 +69,7 @@ class SpotListService extends ChangeNotifier {
     SpotListVisibility visibility = SpotListVisibility.unlisted,
   }) async {
     if (!_isAuthenticated()) {
-      _error = 'You must be signed in to create a list';
+      _error = 'You must be logged in to create a list';
       notifyListeners();
       return null;
     }
@@ -222,7 +222,7 @@ class SpotListService extends ChangeNotifier {
     String? moreInfoUrl,
   }) async {
     if (!_isAuthenticated()) {
-      _error = 'You must be signed in to update a list';
+      _error = 'You must be logged in to update a list';
       notifyListeners();
       return false;
     }
@@ -323,7 +323,7 @@ class SpotListService extends ChangeNotifier {
     String? note,
   }) async {
     if (!_isAuthenticated()) {
-      _error = 'You must be signed in to add spots to a list';
+      _error = 'You must be logged in to add spots to a list';
       notifyListeners();
       return false;
     }
@@ -405,7 +405,7 @@ class SpotListService extends ChangeNotifier {
   /// Remove a spot from a list. For advanced lists, removes all occurrences across sections.
   Future<bool> removeSpotFromList(String listId, String spotId) async {
     if (!_isAuthenticated()) {
-      _error = 'You must be signed in to remove spots from a list';
+      _error = 'You must be logged in to remove spots from a list';
       notifyListeners();
       return false;
     }
@@ -483,7 +483,7 @@ class SpotListService extends ChangeNotifier {
     required List<SpotListSection> sections,
   }) async {
     if (!_isAuthenticated()) {
-      _error = 'You must be signed in to update a list';
+      _error = 'You must be logged in to update a list';
       notifyListeners();
       return false;
     }
@@ -642,7 +642,7 @@ class SpotListService extends ChangeNotifier {
     List<SpotListSection> sections,
   ) async {
     if (!_isAuthenticated()) {
-      _error = 'You must be signed in to update list organization';
+      _error = 'You must be logged in to update list organization';
       notifyListeners();
       return false;
     }
@@ -740,7 +740,7 @@ class SpotListService extends ChangeNotifier {
     String? note,
   }) async {
     if (!_isAuthenticated()) {
-      _error = 'You must be signed in to add spots to a list';
+      _error = 'You must be logged in to add spots to a list';
       notifyListeners();
       return false;
     }
@@ -794,7 +794,7 @@ class SpotListService extends ChangeNotifier {
     String? note,
   }) async {
     if (!_isAuthenticated()) {
-      _error = 'You must be signed in to add spots to a list';
+      _error = 'You must be logged in to add spots to a list';
       notifyListeners();
       return false;
     }
@@ -836,7 +836,7 @@ class SpotListService extends ChangeNotifier {
     int entryIndex,
   ) async {
     if (!_isAuthenticated()) {
-      _error = 'You must be signed in to modify this list';
+      _error = 'You must be logged in to modify this list';
       notifyListeners();
       return false;
     }
@@ -894,7 +894,7 @@ class SpotListService extends ChangeNotifier {
     List<String> newSpotIds,
   ) async {
     if (!_isAuthenticated()) {
-      _error = 'You must be signed in to reorder spots in a list';
+      _error = 'You must be logged in to reorder spots in a list';
       notifyListeners();
       return false;
     }
@@ -957,7 +957,7 @@ class SpotListService extends ChangeNotifier {
   /// Delete a spot list
   Future<bool> deleteSpotList(String listId) async {
     if (!_isAuthenticated()) {
-      _error = 'You must be signed in to delete a list';
+      _error = 'You must be logged in to delete a list';
       notifyListeners();
       return false;
     }
@@ -1042,7 +1042,7 @@ class SpotListService extends ChangeNotifier {
     required bool featured,
   }) async {
     if (!_isAuthenticated()) {
-      _error = 'You must be signed in';
+      _error = 'You must be logged in';
       notifyListeners();
       return false;
     }
@@ -1145,7 +1145,7 @@ class SpotListService extends ChangeNotifier {
     required SpotListInviteRole role,
   }) async {
     if (!_isAuthenticated()) {
-      _error = 'You must be signed in';
+      _error = 'You must be logged in';
       notifyListeners();
       return false;
     }
@@ -1173,7 +1173,7 @@ class SpotListService extends ChangeNotifier {
     required bool accept,
   }) async {
     if (!_isAuthenticated()) {
-      _error = 'You must be signed in';
+      _error = 'You must be logged in';
       notifyListeners();
       return false;
     }
@@ -1200,7 +1200,7 @@ class SpotListService extends ChangeNotifier {
     required SpotListInviteRole role,
   }) async {
     if (!_isAuthenticated()) {
-      _error = 'You must be signed in';
+      _error = 'You must be logged in';
       notifyListeners();
       return false;
     }
@@ -1224,7 +1224,7 @@ class SpotListService extends ChangeNotifier {
 
   Future<bool> removeSpotListMember({required String inviteId}) async {
     if (!_isAuthenticated()) {
-      _error = 'You must be signed in';
+      _error = 'You must be logged in';
       notifyListeners();
       return false;
     }

@@ -63,7 +63,7 @@ class SpotCheckInService extends ChangeNotifier {
   }) async {
     final userId = _getCurrentUserId();
     if (userId == null) {
-      _error = 'You must be signed in';
+      _error = 'You must be logged in';
       notifyListeners();
       return false;
     }
@@ -201,7 +201,7 @@ class SpotCheckInService extends ChangeNotifier {
   }) async {
     final userId = _getCurrentUserId();
     if (userId == null) {
-      _error = 'You must be signed in';
+      _error = 'You must be logged in';
       notifyListeners();
       return false;
     }
@@ -270,7 +270,7 @@ class SpotCheckInService extends ChangeNotifier {
   Future<bool> deleteCheckIn(String checkInId) async {
     final userId = _getCurrentUserId();
     if (userId == null) {
-      _error = 'You must be signed in';
+      _error = 'You must be logged in';
       notifyListeners();
       return false;
     }

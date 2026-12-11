@@ -1905,7 +1905,7 @@ class _DuplicateSpotsPairReviewScreenState
     final updateExistingNative = _isBasisNativeSpot(data.spots);
     final currentUser = authService.currentUser;
     if (currentUser == null) {
-      _showSnack('You must be signed in to resolve duplicate clusters.');
+      _showSnack('You must be logged in to resolve duplicate clusters.');
       return;
     }
     if (includedSpots.any(isSpotAlreadyMarkedAsDuplicate)) {

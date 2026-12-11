@@ -157,7 +157,7 @@ async function inviteToSpotList({
   role,
 }) {
   if (!authUid) {
-    throw new HttpsError("unauthenticated", "Sign in required");
+    throw new HttpsError("unauthenticated", "Login required");
   }
   if (typeof listId !== "string" || !listId.trim()) {
     throw new HttpsError("invalid-argument", "listId is required");
@@ -247,7 +247,7 @@ async function respondToSpotListInvite({
   accept,
 }) {
   if (!authUid) {
-    throw new HttpsError("unauthenticated", "Sign in required");
+    throw new HttpsError("unauthenticated", "Login required");
   }
   if (typeof inviteId !== "string" || !inviteId.trim()) {
     throw new HttpsError("invalid-argument", "inviteId is required");
@@ -360,7 +360,7 @@ async function updateSpotListMemberRole({
   role,
 }) {
   if (!authUid) {
-    throw new HttpsError("unauthenticated", "Sign in required");
+    throw new HttpsError("unauthenticated", "Login required");
   }
   if (typeof inviteId !== "string" || !inviteId.trim()) {
     throw new HttpsError("invalid-argument", "inviteId is required");
@@ -425,7 +425,7 @@ async function removeSpotListMember({
   inviteId,
 }) {
   if (!authUid) {
-    throw new HttpsError("unauthenticated", "Sign in required");
+    throw new HttpsError("unauthenticated", "Login required");
   }
   if (typeof inviteId !== "string" || !inviteId.trim()) {
     throw new HttpsError("invalid-argument", "inviteId is required");

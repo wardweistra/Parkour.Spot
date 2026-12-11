@@ -35,7 +35,7 @@ class SpotTrackingService extends ChangeNotifier {
   Future<bool> addToWantToVisit(String spotId) async {
     final userId = _getCurrentUserId();
     if (userId == null) {
-      _error = 'You must be signed in';
+      _error = 'You must be logged in';
       notifyListeners();
       return false;
     }
@@ -80,7 +80,7 @@ class SpotTrackingService extends ChangeNotifier {
   Future<bool> removeFromWantToVisit(String spotId) async {
     final userId = _getCurrentUserId();
     if (userId == null) {
-      _error = 'You must be signed in';
+      _error = 'You must be logged in';
       notifyListeners();
       return false;
     }
@@ -116,7 +116,7 @@ class SpotTrackingService extends ChangeNotifier {
   Future<bool> addToVisited(String spotId) async {
     final userId = _getCurrentUserId();
     if (userId == null) {
-      _error = 'You must be signed in';
+      _error = 'You must be logged in';
       notifyListeners();
       return false;
     }
@@ -160,7 +160,7 @@ class SpotTrackingService extends ChangeNotifier {
   Future<bool> removeFromVisited(String spotId) async {
     final userId = _getCurrentUserId();
     if (userId == null) {
-      _error = 'You must be signed in';
+      _error = 'You must be logged in';
       notifyListeners();
       return false;
     }

@@ -175,19 +175,19 @@ abstract class AppLocalizations {
   /// Account tab signed-out: card heading
   ///
   /// In en, this message translates to:
-  /// **'Sign in to access your account'**
+  /// **'Log in to access your account'**
   String get profileSignInTitle;
 
   /// Account tab signed-out: supporting text
   ///
   /// In en, this message translates to:
-  /// **'Sign in to manage your spots and rate locations.'**
+  /// **'Log in to manage your spots and rate locations.'**
   String get profileSignInSubtitle;
 
   /// Account tab: primary sign-in button
   ///
   /// In en, this message translates to:
-  /// **'Sign in'**
+  /// **'Log in'**
   String get profileSignInButton;
 
   /// Account tab: divider between sign-in and sign-up
@@ -241,7 +241,7 @@ abstract class AppLocalizations {
   /// My activities hub when signed out
   ///
   /// In en, this message translates to:
-  /// **'Sign in to see your events and sessions'**
+  /// **'Log in to see your events and sessions'**
   String get myActivitiesHubSignInPrompt;
 
   /// Account tab row and My sessions screen title
@@ -373,7 +373,7 @@ abstract class AppLocalizations {
   /// Prompt on My events when signed out
   ///
   /// In en, this message translates to:
-  /// **'Sign in to see events you\'re going to or interested in'**
+  /// **'Log in to see events you\'re going to or interested in'**
   String get myEventsSignInPrompt;
 
   /// Empty state title on My events
@@ -487,7 +487,7 @@ abstract class AppLocalizations {
   /// My spots: prompt when signed out
   ///
   /// In en, this message translates to:
-  /// **'Sign in to view and manage your lists'**
+  /// **'Log in to view and manage your lists'**
   String get spotListsHubSignInPrompt;
 
   /// My spots: error loading owned lists
@@ -907,13 +907,13 @@ abstract class AppLocalizations {
   /// Account tab: sign out button and dialog action
   ///
   /// In en, this message translates to:
-  /// **'Sign out'**
+  /// **'Log out'**
   String get profileSignOut;
 
   /// Account tab: sign out confirmation body
   ///
   /// In en, this message translates to:
-  /// **'Are you sure you want to sign out?'**
+  /// **'Are you sure you want to log out?'**
   String get profileSignOutMessage;
 
   /// Dismiss dialog without action
@@ -943,13 +943,13 @@ abstract class AppLocalizations {
   /// Account settings: explains that push subscription does not sync across devices
   ///
   /// In en, this message translates to:
-  /// **'Alerts stay on this browser. Other signed-in devices keep their own setting.'**
+  /// **'Alerts stay on this browser. Other logged-in devices keep their own setting.'**
   String get profileNotificationSettingsThisDeviceGroupHelper;
 
   /// Native app variant (this device instead of this browser). Account settings: explains that push subscription does not sync across devices
   ///
   /// In en, this message translates to:
-  /// **'Alerts stay on this device. Other signed-in devices keep their own setting.'**
+  /// **'Alerts stay on this device. Other logged-in devices keep their own setting.'**
   String get profileNotificationSettingsThisDeviceGroupHelperDevice;
 
   /// Account settings: heading for account-wide notification preference toggles
@@ -961,7 +961,7 @@ abstract class AppLocalizations {
   /// Account settings: explains that category notification prefs sync across devices
   ///
   /// In en, this message translates to:
-  /// **'These apply wherever you\'re signed in.'**
+  /// **'These apply wherever you\'re logged in.'**
   String get profileNotificationSettingsEveryDeviceGroupHelper;
 
   /// Account settings: toggle title for browser-specific push subscription
@@ -1579,7 +1579,7 @@ abstract class AppLocalizations {
   /// Add tab: sign-in prompt title
   ///
   /// In en, this message translates to:
-  /// **'Sign in to add spots and events'**
+  /// **'Log in to add spots and events'**
   String get exploreSignInToAddSpot;
 
   /// Add tab: sign-in prompt supporting text
@@ -1651,7 +1651,7 @@ abstract class AppLocalizations {
   /// Add tab sign-in callout: heading
   ///
   /// In en, this message translates to:
-  /// **'Sign in to contribute'**
+  /// **'Log in to contribute'**
   String get addHubSignInTitle;
 
   /// Add tab sign-in callout: supporting text
@@ -3187,7 +3187,7 @@ abstract class AppLocalizations {
   /// No description provided for @spotDetailCheckInFabTooltipSignIn.
   ///
   /// In en, this message translates to:
-  /// **'Sign in to check in'**
+  /// **'Log in to check in'**
   String get spotDetailCheckInFabTooltipSignIn;
 
   /// No description provided for @spotDetailCheckInFabTooltipEdit.
@@ -3440,13 +3440,13 @@ abstract class AppLocalizations {
   /// No description provided for @spotDetailMenuLogin.
   ///
   /// In en, this message translates to:
-  /// **'Login'**
+  /// **'Log in'**
   String get spotDetailMenuLogin;
 
   /// No description provided for @spotDetailMenuLoginSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Sign in to continue'**
+  /// **'Log in to continue'**
   String get spotDetailMenuLoginSubtitle;
 
   /// No description provided for @spotDetailMenuFlagDuplicate.
@@ -4164,7 +4164,7 @@ abstract class AppLocalizations {
   /// No description provided for @spotDetailCommunitySignInToCheckInButton.
   ///
   /// In en, this message translates to:
-  /// **'Sign in to check in'**
+  /// **'Log in to check in'**
   String get spotDetailCommunitySignInToCheckInButton;
 
   /// No description provided for @spotDetailCommunityPlanningVisitButton.
@@ -4194,7 +4194,7 @@ abstract class AppLocalizations {
   /// Hover text for Community sign-in-to-check-in button
   ///
   /// In en, this message translates to:
-  /// **'Sign in to check in here.'**
+  /// **'Log in to check in here.'**
   String get spotDetailCommunitySignInToCheckInButtonTooltip;
 
   /// No description provided for @spotDetailCommunityPlanningToTrain.
@@ -4245,7 +4245,7 @@ abstract class AppLocalizations {
   /// No description provided for @spotDetailCommunitySignInToPlanButton.
   ///
   /// In en, this message translates to:
-  /// **'Sign in to plan a session'**
+  /// **'Log in to plan a session'**
   String get spotDetailCommunitySignInToPlanButton;
 
   /// No description provided for @spotDetailCommunityEditTrainingPlanButton.
@@ -4725,19 +4725,19 @@ abstract class AppLocalizations {
   /// No description provided for @spotDetailSignInToRateTitle.
   ///
   /// In en, this message translates to:
-  /// **'Sign in to rate this spot'**
+  /// **'Log in to rate this spot'**
   String get spotDetailSignInToRateTitle;
 
   /// No description provided for @spotDetailSignInToRateSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Sign in to leave a rating.'**
+  /// **'Log in to leave a rating.'**
   String get spotDetailSignInToRateSubtitle;
 
   /// No description provided for @spotDetailSignInButton.
   ///
   /// In en, this message translates to:
-  /// **'Sign in'**
+  /// **'Log in'**
   String get spotDetailSignInButton;
 
   /// No description provided for @spotDetailCreateAccountButton.
@@ -4797,7 +4797,7 @@ abstract class AppLocalizations {
   /// No description provided for @spotDetailSaveMenuSignInTitle.
   ///
   /// In en, this message translates to:
-  /// **'Sign in to save spots'**
+  /// **'Log in to save spots'**
   String get spotDetailSaveMenuSignInTitle;
 
   /// No description provided for @spotDetailSaveMenuSignInBody.
@@ -5985,7 +5985,7 @@ abstract class AppLocalizations {
   /// Prompt on spot tracking list pages when user is signed out
   ///
   /// In en, this message translates to:
-  /// **'Sign in to view your {listName} list'**
+  /// **'Log in to view your {listName} list'**
   String spotTrackingSignInToViewList(String listName);
 
   /// Empty state title for spot tracking list pages
@@ -6057,7 +6057,7 @@ abstract class AppLocalizations {
   /// Title in save-list popup shown to signed-out users
   ///
   /// In en, this message translates to:
-  /// **'Sign in to save lists'**
+  /// **'Log in to save lists'**
   String get spotListSaveSignInTitle;
 
   /// Description in save-list popup shown to signed-out users
@@ -6913,7 +6913,7 @@ abstract class AppLocalizations {
   /// Prompt shown on My sessions when signed out
   ///
   /// In en, this message translates to:
-  /// **'Sign in to view your check-ins and planned sessions'**
+  /// **'Log in to view your check-ins and planned sessions'**
   String get myCheckInsSignInPrompt;
 
   /// Button label to load more check-ins
@@ -9829,13 +9829,13 @@ abstract class AppLocalizations {
   /// Delete account dialog: Google accounts confirm by signing in again
   ///
   /// In en, this message translates to:
-  /// **'To confirm, you\'ll sign in with Google again.'**
+  /// **'To confirm, you\'ll log in with Google again.'**
   String get deleteAccountGooglePrompt;
 
   /// Delete account dialog: accounts with Sign in with Apple confirm by signing in with Apple again; their Apple tokens are then revoked
   ///
   /// In en, this message translates to:
-  /// **'To confirm, you\'ll sign in with Apple again. We also remove Parkour·Spot from the apps that use Sign in with Apple on your Apple ID.'**
+  /// **'To confirm, you\'ll log in with Apple again. We also remove Parkour·Spot from the apps that use Sign in with Apple on your Apple ID.'**
   String get deleteAccountApplePrompt;
 
   /// Delete account dialog: destructive confirm button
@@ -9871,7 +9871,7 @@ abstract class AppLocalizations {
   /// Delete account: the server wants a fresh sign-in and the app could not get one
   ///
   /// In en, this message translates to:
-  /// **'Please sign out, sign in again and try once more.'**
+  /// **'Please log out, log in again and try once more.'**
   String get deleteAccountRecentLoginError;
 
   /// Delete account: something else went wrong
@@ -9937,7 +9937,7 @@ abstract class AppLocalizations {
   /// Login screen: Apple or Google button label while signing in
   ///
   /// In en, this message translates to:
-  /// **'Signing in…'**
+  /// **'Logging in…'**
   String get loginSigningIn;
 
   /// Login screen: divider between the Apple/Google buttons and the email form
@@ -10069,31 +10069,31 @@ abstract class AppLocalizations {
   /// Login screen: snackbar after signing in with Google
   ///
   /// In en, this message translates to:
-  /// **'Signed in with Google successfully!'**
+  /// **'Logged in with Google successfully!'**
   String get loginGoogleSuccess;
 
   /// Login screen: Google sign-in failed
   ///
   /// In en, this message translates to:
-  /// **'Google sign-in failed. Please try again.'**
+  /// **'Couldn\'t log in with Google. Please try again.'**
   String get loginGoogleFailed;
 
   /// Login screen: snackbar after signing in with Apple
   ///
   /// In en, this message translates to:
-  /// **'Signed in with Apple successfully!'**
+  /// **'Logged in with Apple successfully!'**
   String get loginAppleSuccess;
 
   /// Login screen: Apple sign-in failed
   ///
   /// In en, this message translates to:
-  /// **'Apple sign-in failed. Please try again.'**
+  /// **'Couldn\'t log in with Apple. Please try again.'**
   String get loginAppleFailed;
 
   /// Login screen: Apple sign-in found an account with the same email that uses another sign-in method
   ///
   /// In en, this message translates to:
-  /// **'An account with this email already exists. Sign in with Google or your email and password instead.'**
+  /// **'An account with this email already exists. Log in with Google or your email and password instead.'**
   String get loginAppleAccountExists;
 
   /// Login screen: tapped Log in while the email is still not verified

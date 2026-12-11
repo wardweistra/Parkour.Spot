@@ -177,7 +177,7 @@ class EventInterestService extends ChangeNotifier {
     final trimmed = eventId.trim();
     final col = userId == null ? null : _interestsColFor(userId);
     if (userId == null || col == null) {
-      _error = 'You must be signed in';
+      _error = 'You must be logged in';
       notifyListeners();
       return false;
     }

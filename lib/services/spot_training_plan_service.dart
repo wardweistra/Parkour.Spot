@@ -49,7 +49,7 @@ class SpotTrainingPlanService extends ChangeNotifier {
   }) async {
     final userId = _getCurrentUserId();
     if (userId == null) {
-      _error = 'You must be signed in';
+      _error = 'You must be logged in';
       notifyListeners();
       return false;
     }
@@ -219,7 +219,7 @@ class SpotTrainingPlanService extends ChangeNotifier {
   Future<bool> deletePlan(String planId) async {
     final userId = _getCurrentUserId();
     if (userId == null) {
-      _error = 'You must be signed in';
+      _error = 'You must be logged in';
       notifyListeners();
       return false;
     }

@@ -43,7 +43,7 @@ class ModeratorDuplicateEventUpdatesScreen extends StatelessWidget {
         title: l10n.eventDuplicateChangesQueueTitle,
         scrollable: false,
         onBack: () => _handleBack(context),
-        body: const Center(child: Text('Sign in required')),
+        body: const Center(child: Text('Login required')),
       );
     }
 

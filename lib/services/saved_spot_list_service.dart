@@ -39,7 +39,7 @@ class SavedSpotListService extends ChangeNotifier {
 
   Future<bool> saveList(String listId) async {
     if (!_authService.isAuthenticated) {
-      _error = 'You must be signed in to save a list';
+      _error = 'You must be logged in to save a list';
       notifyListeners();
       return false;
     }
@@ -77,7 +77,7 @@ class SavedSpotListService extends ChangeNotifier {
 
   Future<bool> unsaveList(String listId) async {
     if (!_authService.isAuthenticated) {
-      _error = 'You must be signed in';
+      _error = 'You must be logged in';
       notifyListeners();
       return false;
     }

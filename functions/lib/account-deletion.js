@@ -43,7 +43,7 @@ const SCAN_PAGE_SIZE = 500;
 function assertRecentSignIn({auth, nowSeconds, HttpsError}) {
   const uid = auth && auth.uid;
   if (!uid) {
-    throw new HttpsError("unauthenticated", "Sign in to delete your account.");
+    throw new HttpsError("unauthenticated", "Log in to delete your account.");
   }
   const authTime = Number(auth.token && auth.token.auth_time);
   const now = nowSeconds ?? Math.floor(Date.now() / 1000);

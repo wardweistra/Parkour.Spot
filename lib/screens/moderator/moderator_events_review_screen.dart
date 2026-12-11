@@ -247,7 +247,7 @@ class _ModeratorEventsReviewScreenState
         title: 'Event review',
         scrollable: false,
         onBack: () => _handleBack(context),
-        body: const Center(child: Text('Sign in required')),
+        body: const Center(child: Text('Login required')),
       );
     }
 

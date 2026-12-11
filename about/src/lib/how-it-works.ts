@@ -251,7 +251,7 @@ export function howItWorksGroups(stats: AboutStats): HowItWorksGroup[] {
         question: "How do I add a new parkour spot?",
         paragraphs: [
           [
-            "Sign in, open the ",
+            "Log in, open the ",
             {href: addSpot, label: "Add"},
             " tab, and choose Add new spot.",
           ],
@@ -266,7 +266,7 @@ export function howItWorksGroups(stats: AboutStats): HowItWorksGroup[] {
         question: "How do I add a new parkour event?",
         paragraphs: [
           [
-            "Sign in, open the ",
+            "Log in, open the ",
             {href: addEvent, label: "Add"},
             " tab, and choose Add new event.",
           ],
@@ -325,7 +325,7 @@ export function howItWorksGroups(stats: AboutStats): HowItWorksGroup[] {
         question: "How do I keep a list of parkour spots I want to visit?",
         paragraphs: [
           [
-            "Sign in, open a spot, and choose Want to visit.",
+            "Log in, open a spot, and choose Want to visit.",
           ],
           [
             "You'll find them under ",
@@ -338,7 +338,7 @@ export function howItWorksGroups(stats: AboutStats): HowItWorksGroup[] {
         id: "been-to",
         question: "How do I keep a list of parkour spots I have been to?",
         paragraphs: [
-          ["Sign in, open a spot, and choose Been here."],
+          ["Log in, open a spot, and choose Been here."],
           [
             "They're collected under ",
             {href: mySpots, label: "My spots"},
@@ -351,7 +351,7 @@ export function howItWorksGroups(stats: AboutStats): HowItWorksGroup[] {
         question: "How do I create a parkour spot list?",
         paragraphs: [
           [
-            "Sign in, go to the Account tab, open ",
+            "Log in, go to the Account tab, open ",
             {href: mySpots, label: "My spots"},
             ", and create a new list. You can also choose Add to a list on any spot.",
           ],
@@ -408,7 +408,7 @@ export function howItWorksGroups(stats: AboutStats): HowItWorksGroup[] {
         id: "rate-spot",
         question: "How do I rate a parkour spot?",
         paragraphs: [
-          ["Sign in and rate the spot from its page."],
+          ["Log in and rate the spot from its page."],
           [
             "Each person has one rating. The spot shows the average and how many people rated it, so others can judge the place before they train there.",
           ],

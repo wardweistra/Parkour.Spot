@@ -44,15 +44,15 @@
   "@profileRetry": {
     "description": "Account tab error: retry loading profile on native"
   },
-  "profileSignInTitle": "Sign in to access your account",
+  "profileSignInTitle": "Log in to access your account",
   "@profileSignInTitle": {
     "description": "Account tab signed-out: card heading"
   },
-  "profileSignInSubtitle": "Sign in to manage your spots and rate locations.",
+  "profileSignInSubtitle": "Log in to manage your spots and rate locations.",
   "@profileSignInSubtitle": {
     "description": "Account tab signed-out: supporting text"
   },
-  "profileSignInButton": "Sign in",
+  "profileSignInButton": "Log in",
   "@profileSignInButton": {
     "description": "Account tab: primary sign-in button"
   },
@@ -88,7 +88,7 @@
   "@accountMyActivitiesSubtitle": {
     "description": "Account tab: subtitle for the My activities row"
   },
-  "myActivitiesHubSignInPrompt": "Sign in to see your events and sessions",
+  "myActivitiesHubSignInPrompt": "Log in to see your events and sessions",
   "@myActivitiesHubSignInPrompt": {
     "description": "My activities hub when signed out"
   },
@@ -217,7 +217,7 @@
   "@eventInterestUpdateFailed": {
     "description": "Error when saving Going or Interested fails"
   },
-  "myEventsSignInPrompt": "Sign in to see events you're going to or interested in",
+  "myEventsSignInPrompt": "Log in to see events you're going to or interested in",
   "@myEventsSignInPrompt": {
     "description": "Prompt on My events when signed out"
   },
@@ -293,7 +293,7 @@
   "@myEventsCalendarRegenerateConfirm": {
     "description": "Destructive confirm button for regenerating calendar feed"
   },
-  "spotListsHubSignInPrompt": "Sign in to view and manage your lists",
+  "spotListsHubSignInPrompt": "Log in to view and manage your lists",
   "@spotListsHubSignInPrompt": {
     "description": "My spots: prompt when signed out"
   },
@@ -642,11 +642,11 @@
   "@profileAdminToolsSubtitle": {
     "description": "Account tab: admin tools row subtitle"
   },
-  "profileSignOut": "Sign out",
+  "profileSignOut": "Log out",
   "@profileSignOut": {
     "description": "Account tab: sign out button and dialog action"
   },
-  "profileSignOutMessage": "Are you sure you want to sign out?",
+  "profileSignOutMessage": "Are you sure you want to log out?",
   "@profileSignOutMessage": {
     "description": "Account tab: sign out confirmation body"
   },
@@ -666,11 +666,11 @@
   "@profileNotificationSettingsThisDeviceGroupTitle": {
     "description": "Account settings: heading for per-browser push notification controls"
   },
-  "profileNotificationSettingsThisDeviceGroupHelper": "Alerts stay on this browser. Other signed-in devices keep their own setting.",
+  "profileNotificationSettingsThisDeviceGroupHelper": "Alerts stay on this browser. Other logged-in devices keep their own setting.",
   "@profileNotificationSettingsThisDeviceGroupHelper": {
     "description": "Account settings: explains that push subscription does not sync across devices"
   },
-  "profileNotificationSettingsThisDeviceGroupHelperDevice": "Alerts stay on this device. Other signed-in devices keep their own setting.",
+  "profileNotificationSettingsThisDeviceGroupHelperDevice": "Alerts stay on this device. Other logged-in devices keep their own setting.",
   "@profileNotificationSettingsThisDeviceGroupHelperDevice": {
     "description": "Native app variant (this device instead of this browser). Account settings: explains that push subscription does not sync across devices"
   },
@@ -678,7 +678,7 @@
   "@profileNotificationSettingsEveryDeviceGroupTitle": {
     "description": "Account settings: heading for account-wide notification preference toggles"
   },
-  "profileNotificationSettingsEveryDeviceGroupHelper": "These apply wherever you're signed in.",
+  "profileNotificationSettingsEveryDeviceGroupHelper": "These apply wherever you're logged in.",
   "@profileNotificationSettingsEveryDeviceGroupHelper": {
     "description": "Account settings: explains that category notification prefs sync across devices"
   },
@@ -1149,7 +1149,7 @@
   "@exploreAddSpotSubtitle": {
     "description": "Add spot tab: supporting text when not signed in"
   },
-  "exploreSignInToAddSpot": "Sign in to add spots and events",
+  "exploreSignInToAddSpot": "Log in to add spots and events",
   "@exploreSignInToAddSpot": {
     "description": "Add tab: sign-in prompt title"
   },
@@ -1197,7 +1197,7 @@
   "@addHubEventButton": {
     "description": "Add tab hub: event card action"
   },
-  "addHubSignInTitle": "Sign in to contribute",
+  "addHubSignInTitle": "Log in to contribute",
   "@addHubSignInTitle": {
     "description": "Add tab sign-in callout: heading"
   },
@@ -2430,7 +2430,7 @@
   "spotDetailCheckInDeleteFailed": "Could not delete check-in",
   "spotDetailCheckInUpdated": "Check-in updated",
   "spotDetailCheckInUpdateFailed": "Could not update check-in",
-  "spotDetailCheckInFabTooltipSignIn": "Sign in to check in",
+  "spotDetailCheckInFabTooltipSignIn": "Log in to check in",
   "spotDetailCheckInFabTooltipEdit": "Edit check-in",
   "spotDetailCheckInFabTooltipCheckIn": "Check in",
   "spotDetailSpotCreatedOnDateBy": "Spot created {date} by ",
@@ -2649,8 +2649,8 @@
     }
   },
   "spotDetailMoreActionsTooltip": "More actions",
-  "spotDetailMenuLogin": "Login",
-  "spotDetailMenuLoginSubtitle": "Sign in to continue",
+  "spotDetailMenuLogin": "Log in",
+  "spotDetailMenuLoginSubtitle": "Log in to continue",
   "spotDetailMenuFlagDuplicate": "Flag as duplicate",
   "spotDetailMenuFlagDuplicateSubtitleYes": "This spot is a duplicate",
   "spotDetailMenuFlagDuplicateSubtitleNo": "Already marked as duplicate",
@@ -2901,7 +2901,7 @@
   "spotDetailCommunityViewAll": "View all",
   "spotDetailCommunityCheckInButton": "Check in",
   "spotDetailCommunityEditCheckInButton": "Edit check-in",
-  "spotDetailCommunitySignInToCheckInButton": "Sign in to check in",
+  "spotDetailCommunitySignInToCheckInButton": "Log in to check in",
   "spotDetailCommunityPlanningVisitButton": "Plan a session",
   "spotDetailCommunityPlanningVisitTooltip": "Set when you’ll train here.",
   "spotDetailCommunityCheckInButtonTooltip": "Show others you’re here now.",
@@ -2912,7 +2912,7 @@
   "@spotDetailCommunityEditCheckInButtonTooltip": {
     "description": "Hover text for Community Edit check-in button"
   },
-  "spotDetailCommunitySignInToCheckInButtonTooltip": "Sign in to check in here.",
+  "spotDetailCommunitySignInToCheckInButtonTooltip": "Log in to check in here.",
   "@spotDetailCommunitySignInToCheckInButtonTooltip": {
     "description": "Hover text for Community sign-in-to-check-in button"
   },
@@ -2956,7 +2956,7 @@
     }
   },
   "spotDetailCommunityNobodyPlanningShort": "No planned sessions yet.",
-  "spotDetailCommunitySignInToPlanButton": "Sign in to plan a session",
+  "spotDetailCommunitySignInToPlanButton": "Log in to plan a session",
   "spotDetailCommunityEditTrainingPlanButton": "Edit session",
   "spotCheckInDialogTitle": "Check in",
   "@spotCheckInDialogTitle": {
@@ -3111,9 +3111,9 @@
   "spotDetailHeaderNoRatingsYet": "No ratings yet",
   "spotDetailCouldNotLoadProfile": "Couldn’t load your profile.",
   "spotDetailRefreshPageToRate": "Please refresh the page to rate.",
-  "spotDetailSignInToRateTitle": "Sign in to rate this spot",
-  "spotDetailSignInToRateSubtitle": "Sign in to leave a rating.",
-  "spotDetailSignInButton": "Sign in",
+  "spotDetailSignInToRateTitle": "Log in to rate this spot",
+  "spotDetailSignInToRateSubtitle": "Log in to leave a rating.",
+  "spotDetailSignInButton": "Log in",
   "spotDetailCreateAccountButton": "Create an Account",
   "spotDetailMapSwitchToMap": "Switch to Map",
   "spotDetailMapSwitchToSatellite": "Switch to Satellite",
@@ -3133,7 +3133,7 @@
     }
   },
   "spotDetailSaveMenuTooltip": "Save spot",
-  "spotDetailSaveMenuSignInTitle": "Sign in to save spots",
+  "spotDetailSaveMenuSignInTitle": "Log in to save spots",
   "spotDetailSaveMenuSignInBody": "Add this spot to Want to visit, Been here, or your own lists. Log in or create a free account to get started.",
   "spotDetailSaveMenuLogInOrCreate": "Log in or create account",
   "spotDetailSaveTooltipUpdating": "Updating…",
@@ -3545,7 +3545,7 @@
       }
     }
   },
-  "spotTrackingSignInToViewList": "Sign in to view your {listName} list",
+  "spotTrackingSignInToViewList": "Log in to view your {listName} list",
   "@spotTrackingSignInToViewList": {
     "description": "Prompt on spot tracking list pages when user is signed out",
     "placeholders": {
@@ -3603,7 +3603,7 @@
   "@spotListSaveTooltipSavedList": {
     "description": "Tooltip on list save button when list is already saved"
   },
-  "spotListSaveSignInTitle": "Sign in to save lists",
+  "spotListSaveSignInTitle": "Log in to save lists",
   "@spotListSaveSignInTitle": {
     "description": "Title in save-list popup shown to signed-out users"
   },
@@ -4279,7 +4279,7 @@
   "@publicProfileMyCheckInsSubtitle": {
     "description": "Account tab: subtitle for the My sessions row"
   },
-  "myCheckInsSignInPrompt": "Sign in to view your check-ins and planned sessions",
+  "myCheckInsSignInPrompt": "Log in to view your check-ins and planned sessions",
   "@myCheckInsSignInPrompt": {
     "description": "Prompt shown on My sessions when signed out"
   },
@@ -6557,11 +6557,11 @@
   "@deleteAccountPasswordLabel": {
     "description": "Delete account dialog: password field label"
   },
-  "deleteAccountGooglePrompt": "To confirm, you'll sign in with Google again.",
+  "deleteAccountGooglePrompt": "To confirm, you'll log in with Google again.",
   "@deleteAccountGooglePrompt": {
     "description": "Delete account dialog: Google accounts confirm by signing in again"
   },
-  "deleteAccountApplePrompt": "To confirm, you'll sign in with Apple again. We also remove Parkour·Spot from the apps that use Sign in with Apple on your Apple ID.",
+  "deleteAccountApplePrompt": "To confirm, you'll log in with Apple again. We also remove Parkour·Spot from the apps that use Sign in with Apple on your Apple ID.",
   "@deleteAccountApplePrompt": {
     "description": "Delete account dialog: accounts with Sign in with Apple confirm by signing in with Apple again; their Apple tokens are then revoked"
   },
@@ -6585,7 +6585,7 @@
   "@deleteAccountAdminError": {
     "description": "Delete account: admin accounts are refused"
   },
-  "deleteAccountRecentLoginError": "Please sign out, sign in again and try once more.",
+  "deleteAccountRecentLoginError": "Please log out, log in again and try once more.",
   "@deleteAccountRecentLoginError": {
     "description": "Delete account: the server wants a fresh sign-in and the app could not get one"
   },
@@ -6629,7 +6629,7 @@
   "@loginContinueWithGoogle": {
     "description": "Login screen: Sign in with Google button"
   },
-  "loginSigningIn": "Signing in…",
+  "loginSigningIn": "Logging in…",
   "@loginSigningIn": {
     "description": "Login screen: Apple or Google button label while signing in"
   },
@@ -6722,23 +6722,23 @@
   "@loginSuccess": {
     "description": "Login screen: snackbar after logging in with email and password"
   },
-  "loginGoogleSuccess": "Signed in with Google successfully!",
+  "loginGoogleSuccess": "Logged in with Google successfully!",
   "@loginGoogleSuccess": {
     "description": "Login screen: snackbar after signing in with Google"
   },
-  "loginGoogleFailed": "Google sign-in failed. Please try again.",
+  "loginGoogleFailed": "Couldn't log in with Google. Please try again.",
   "@loginGoogleFailed": {
     "description": "Login screen: Google sign-in failed"
   },
-  "loginAppleSuccess": "Signed in with Apple successfully!",
+  "loginAppleSuccess": "Logged in with Apple successfully!",
   "@loginAppleSuccess": {
     "description": "Login screen: snackbar after signing in with Apple"
   },
-  "loginAppleFailed": "Apple sign-in failed. Please try again.",
+  "loginAppleFailed": "Couldn't log in with Apple. Please try again.",
   "@loginAppleFailed": {
     "description": "Login screen: Apple sign-in failed"
   },
-  "loginAppleAccountExists": "An account with this email already exists. Sign in with Google or your email and password instead.",
+  "loginAppleAccountExists": "An account with this email already exists. Log in with Google or your email and password instead.",
   "@loginAppleAccountExists": {
     "description": "Login screen: Apple sign-in found an account with the same email that uses another sign-in method"
   },
