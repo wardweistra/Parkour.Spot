@@ -138,15 +138,15 @@ Reuse existing conditional-import pattern (`if (dart.library.js_interop)`).
 
 - [x] Firebase iOS app + `GoogleService-Info.plist` (now bundled into the app)
 - [x] Google Sign-In URL schemes / reversed client ID
-- [ ] APNs key in Firebase; [x] notification entitlements
-- [x] Universal Links + `apple-app-site-association` (Team ID still a placeholder)
-- [x] Camera / photo / location Info.plist strings
+- [x] APNs key in Firebase (production only); notification entitlements
+- [x] Universal Links + `apple-app-site-association` (live on Apple's CDN)
+- [x] Camera / photo / location Info.plist strings, translated into the six app languages
 - [x] Apple Maps preferred when `Platform.isIOS`
 - [x] Sign in with Apple (all platforms, behind `APPLE_SIGN_IN_ENABLED`)
 - [x] In-app account deletion (App Review 5.1.1(v)), with Sign in with Apple token revocation
 - [ ] TestFlight → App Review
 
-**Status:** **Code complete** (2026-12-11), blocked on Apple Developer enrollment. See [phase-2-ios-mvp.md](phase-2-ios-mvp.md).
+**Status:** **Code and Apple setup complete** (2026-12-12). Next: App Store Connect, first TestFlight build, device checks. See [phase-2-ios-mvp.md](phase-2-ios-mvp.md).
 
 **Exit criteria:** TestFlight build passes core parity checklist; App Review submission ready.
 
@@ -199,5 +199,6 @@ Native is **not** “same as PWA with a different icon”:
 
 | 2026-12-11 | **Phase 2 code complete.** iOS builds again on Flutter 3.50 / Xcode 27 (CocoaPods removed, Swift Package Manager only) and runs in the simulator. `GoogleService-Info.plist` bundled, Maps key, Google + Apple sign-in, push, App Check (App Attest), Universal Links, icons, privacy manifest. Waiting on Apple Developer enrollment; in-app account deletion needed before App Review. Details in [phase-2-ios-mvp.md](phase-2-ios-mvp.md). |
 | 2026-12-11 | In-app account deletion merged (#392). Accounts with Sign in with Apple confirm with Apple and get their Apple tokens revoked before deletion (authorization code on iOS, access token on Android and web). |
+| 2026-12-12 | **Apple setup done.** Developer Program enrolled (team `CAVZ5DP8U5`), Universal Links live on Apple's CDN, APNs key (production only) in FCM, App Check App Attest + DeviceCheck registered with a simulator debug token, Sign in with Apple working on the web. Permission prompts translated into the six app languages. Next: App Store Connect, first TestFlight build, device checks. |
 
 Update this table as phases complete.

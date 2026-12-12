@@ -1,0 +1,4 @@
+/* Permission prompts; keep en in step with Info.plist. */
+"NSCameraUsageDescription" = "Parkour·Spot gebruikt de camera zodat je foto’s kunt maken van spots die je toevoegt of bewerkt.";
+"NSPhotoLibraryUsageDescription" = "Parkour·Spot heeft toegang tot je fotobibliotheek zodat je foto’s aan spots kunt toevoegen.";
+"NSLocationWhenInUseUsageDescription" = "Parkour·Spot gebruikt je locatie om spots in de buurt te vinden en nieuwe spots op de kaart te zetten.";

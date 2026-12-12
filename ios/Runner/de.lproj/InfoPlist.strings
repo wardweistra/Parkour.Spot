@@ -1,0 +1,4 @@
+/* Permission prompts; keep en in step with Info.plist. */
+"NSCameraUsageDescription" = "Parkour·Spot nutzt die Kamera, damit du Spots fotografieren kannst, die du hinzufügst oder bearbeitest.";
+"NSPhotoLibraryUsageDescription" = "Parkour·Spot greift auf deine Fotomediathek zu, damit du Fotos zu Spots hinzufügen kannst.";
+"NSLocationWhenInUseUsageDescription" = "Parkour·Spot nutzt deinen Standort, um Spots in der Nähe zu finden und neue Spots auf der Karte zu platzieren.";

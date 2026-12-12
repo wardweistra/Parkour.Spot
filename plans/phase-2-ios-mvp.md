@@ -31,26 +31,33 @@ Parent: [native-android-ios.md](native-android-ios.md) · Prior: [phase-1-androi
 - [x] Scripts: `run_ios_with_emulators.sh`, `build_ios_production.sh`
 - [x] Fixed for Android too: `/email/unsubscribe` and year-review share images opened the app on "Page not found"
 
-### Console / account (open)
+### Console / account (done 2026-12-12, except App Store Connect)
 
-- [ ] Enroll in the Apple Developer Program; pick the team in Xcode (writes `DEVELOPMENT_TEAM`)
-- [ ] Replace `TEAMID` in `apple-app-site-association`; deploy Hosting
-- [ ] APNs auth key → Firebase Cloud Messaging
-- [ ] App Check: register App Attest + DeviceCheck for the iOS app
-- [ ] iOS-restricted Maps key → `ios/Flutter/Secrets.xcconfig`
-- [ ] Firebase Auth: enable Apple; Services ID + key for web/Android; register `noreply@parkour.spot` for Apple's private relay; then `APPLE_SIGN_IN_ENABLED=true`
-- [ ] App Store Connect: create the app, privacy answers (match `PrivacyInfo.xcprivacy`), screenshots, TestFlight
+- [x] Enroll in the Apple Developer Program; team `CAVZ5DP8U5` picked in Xcode (`DEVELOPMENT_TEAM`)
+- [x] Team ID in `apple-app-site-association`; Hosting deployed. Apple's CDN serves it (`https://app-site-association.cdn-apple.com/a/v1/parkour.spot`)
+- [x] One Apple key for APNs, DeviceCheck and Sign in with Apple. APNs is **production only**, so Firebase Cloud Messaging only has the production key: push reaches TestFlight / App Store builds, not builds run from Xcode or `flutter run` (those use the APNs sandbox). To test push from Xcode, add Sandbox to the key or make a sandbox key and upload it as the development key in Firebase
+- [x] App Check: App Attest + DeviceCheck registered for the iOS app; debug token of the iPhone 17 simulator registered. A new simulator or reinstall prints a new token (`log show` for `App Check debug token`). Enforcement stays off until `placesAppCheck.missing` stops appearing for iOS in the Functions logs
+- [x] iOS-restricted Maps key → `ios/Flutter/Secrets.xcconfig`
+- [x] Firebase Auth: Apple enabled with Services ID + key (also needed for token revocation on iOS); `noreply@parkour.spot` registered for Apple's private relay; `APPLE_SIGN_IN_ENABLED=true`. Sign in with Apple works on the web
+- [ ] App Store Connect: create the app (`parkour.spot`), privacy answers (match `PrivacyInfo.xcprivacy` and the privacy policy), privacy policy and support URLs, age rating, a review account for Apple
+- [ ] Screenshots: iPhone, and iPad too while `TARGETED_DEVICE_FAMILY` is `1,2` (or make the app iPhone-only)
+- [ ] First build: `scripts/build_ios_production.sh`, upload the IPA (Xcode Organizer or Transporter), TestFlight
+- [ ] App Check enforcement for iOS, once the logs are clean
 
 ### Before App Review (open)
 
 - [x] **In-app account deletion** (guideline 5.1.1(v)). Account → Settings → Delete account calls `deleteMyAccount` (#392). Accounts with Apple linked confirm with Apple and the app revokes their Apple tokens first. Revocation needs the Sign in with Apple key in the Firebase Apple provider; check it on a device once enrollment is done
 - [x] Privacy policy: iOS app, App Attest / DeviceCheck, Sign in with Apple, Apple as a provider (2026-12-11)
-- [ ] Localized permission prompts (`InfoPlist.strings` for camera, photos, location); they are English only
-- [ ] Device check of push, Universal Links, App Attest and camera (the simulator covers the rest)
+- [x] Localized permission prompts: `ios/Runner/<lang>.lproj/InfoPlist.strings` for camera, photos and location in the six app languages (2026-12-12). Keep `en` in step with `Info.plist`
+- [ ] Device check on a TestFlight build: native Sign in with Apple, deleting an Apple account (token revocation), Google sign-in, push, Universal Links, App Attest, camera and photo upload, map
 
 ## Verified so far (2026-12-11)
 
 `flutter analyze`, `flutter test` (833 passing), `flutter build ios --debug --no-codesign`, `flutter build web --wasm` (ships `apple-app-site-association`), `npm run lint` in `functions/`. On an iPhone 17 simulator (iOS 27.2) against the emulators: the app launches, Firebase initializes from the bundled plist, Firestore loads spots, and the location prompt shows the `Parkour·Spot` name and usage text. The map is blank there because no iOS Maps key was set. Sign-in, push, links and camera were not exercised.
+
+## Verified 2026-12-12
+
+Debug build on the iPhone 17 simulator against production Firebase: App Check's debug provider prints its token, which is now registered. `flutter build ios --simulator --debug` bundles `InfoPlist.strings` for en, de, es, fr, nl and pt.
 
 ## Verification
 
