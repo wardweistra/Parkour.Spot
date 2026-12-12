@@ -3,7 +3,7 @@
     "details": [
       {
         "appIDs": [
-          "TEAMID.parkour.spot"
+          "CAVZ5DP8U5.parkour.spot"
         ],
         "components": [
           {
@@ -80,7 +80,7 @@
   },
   "webcredentials": {
     "apps": [
-      "TEAMID.parkour.spot"
+      "CAVZ5DP8U5.parkour.spot"
     ]
   }
 }
