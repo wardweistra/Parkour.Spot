@@ -277,7 +277,7 @@ Run against the emulators on a simulator (`xcrun simctl list devices` for IDs; i
 ./scripts/upload_ios_testflight.py --promote --group "Beta testers"  # give the uploaded pubspec build to another group, no upload
 ```
 
-It refuses a build number App Store Connect already has and an IPA whose version does not match `pubspec.yaml`. Internal groups with automatic distribution get every processed build without `--group`. Adding a build to an external group also submits it for Beta App Review, which needs TestFlight → Test Information filled in (contact, and a sign-in Apple can use). Store listing, screenshots and privacy answers still go through App Store Connect.
+It refuses a build number App Store Connect already has and an IPA whose version does not match `pubspec.yaml`. Internal groups with automatic distribution get every processed build without `--group` (the script says so and skips them). Apple's API can't add builds to internal groups without it: do that in App Store Connect. Adding a build to an external group also submits it for Beta App Review, which needs TestFlight → Test Information filled in (contact, and a sign-in Apple can use). Store listing, screenshots and privacy answers still go through App Store Connect.
 
 One-time setup:
 

@@ -340,7 +340,7 @@ def add_to_groups(
         "/betaGroups",
         **{
             "filter[app]": app_id,
-            "fields[betaGroups]": "name,isInternalGroup",
+            "fields[betaGroups]": "name,isInternalGroup,hasAccessToAllBuilds",
             "limit": 200,
         },
     ).get("data", [])
@@ -354,11 +354,28 @@ def add_to_groups(
     any_external = False
     for name in names:
         group = by_name[name]
-        asc.post(
-            f"/betaGroups/{group['id']}/relationships/builds",
-            {"data": [{"type": "builds", "id": build_id}]},
-        )
         internal = group["attributes"].get("isInternalGroup")
+        if internal and group["attributes"].get("hasAccessToAllBuilds"):
+            # Automatic distribution: the group already has every processed
+            # build, and Apple answers 422 to adding one explicitly.
+            print(f"   {name} gets every build automatically (internal)")
+            continue
+        try:
+            asc.post(
+                f"/betaGroups/{group['id']}/relationships/builds",
+                {"data": [{"type": "builds", "id": build_id}]},
+            )
+        except ApiError as error:
+            if not internal or error.status != 422:
+                raise
+            # The API doesn't let builds be added to internal groups.
+            print(
+                f"⚠️  Apple doesn't let the API add builds to internal group "
+                f"{name}: add it in App Store Connect → TestFlight, or turn on "
+                "automatic distribution for the group.",
+                file=sys.stderr,
+            )
+            continue
         any_external |= not internal
         print(f"   Added to {name} ({'internal' if internal else 'external'})")
     return any_external
