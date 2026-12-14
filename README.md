@@ -263,7 +263,27 @@ Run against the emulators on a simulator (`xcrun simctl list devices` for IDs; i
 
 **Privacy:** `ios/Runner/PrivacyInfo.xcprivacy` declares the data the app collects, mirroring the privacy policy; keep the App Store Connect privacy answers in step with it. Analytics never collects the advertising ID (`GOOGLE_ANALYTICS_ADID_COLLECTION_ENABLED` in `Info.plist`).
 
-**Release:** `./scripts/build_ios_production.sh` (bump `version:` in `pubspec.yaml` first) builds `build/ios/ipa/` and an archive; upload with Apple's Transporter app or Xcode Organizer.
+**Release:** `./scripts/build_ios_production.sh` (bump `version:` in `pubspec.yaml` first) builds `build/ios/ipa/` and an archive; upload with `scripts/upload_ios_testflight.py` (see "Publishing to TestFlight"), or by hand with Xcode Organizer (`open build/ios/archive/Runner.xcarchive`, then Distribute App → App Store Connect) or Apple's Transporter app. Xcode's "Upload Symbols Failed" warnings for Firebase and Google frameworks are expected: Google ships those binaries without dSYMs.
+
+### **Publishing to TestFlight**
+
+`scripts/upload_ios_testflight.py` uploads `build/ios/ipa/*.ipa` with Apple's `altool`, waits for App Store Connect to process it, and hands it to TestFlight groups through the App Store Connect API. It runs with [uv](https://docs.astral.sh/uv/), like the Play script.
+
+```bash
+./scripts/build_ios_production.sh                                 # bump `version:` in pubspec.yaml first
+./scripts/upload_ios_testflight.py --dry-run                      # validate the IPA with Apple, upload nothing
+./scripts/upload_ios_testflight.py --notes "What changed"         # upload, wait, set What to Test (en-US)
+./scripts/upload_ios_testflight.py --group "Team"                 # also add the build to a TestFlight group
+./scripts/upload_ios_testflight.py --promote --group "Beta testers"  # give the uploaded pubspec build to another group, no upload
+```
+
+It refuses a build number App Store Connect already has and an IPA whose version does not match `pubspec.yaml`. Internal groups with automatic distribution get every processed build without `--group`. Adding a build to an external group also submits it for Beta App Review, which needs TestFlight → Test Information filled in (contact, and a sign-in Apple can use). Store listing, screenshots and privacy answers still go through App Store Connect.
+
+One-time setup:
+
+1. **App Store Connect** → Users and Access → Integrations → App Store Connect API: generate a **Team key** with the **App Manager** role. Download the `.p8` (only possible once).
+2. Save it as `AuthKey_<KEY_ID>.p8` in the repo root (all `.p8` files are gitignored), or point `ASC_KEY_PATH` at it (then also set `ASC_KEY_ID`).
+3. Add `ASC_ISSUER_ID=<issuer ID>` (shown above the key list) to `.env`, or export it.
 
 ### **Sign in with Apple**
 
@@ -284,6 +304,9 @@ Signing in with Apple when an account with the same email already exists (Google
 
 # Build the iOS IPA for App Store Connect / TestFlight (see "iOS app")
 ./scripts/build_ios_production.sh
+
+# Upload it to TestFlight (see "Publishing to TestFlight")
+./scripts/upload_ios_testflight.py --notes "What changed"
 
 # Build the signed Android App Bundle for Google Play
 # (bump `version:` in pubspec.yaml first; output: build/app/outputs/bundle/release/app-release.aab)

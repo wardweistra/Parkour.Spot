@@ -75,5 +75,5 @@ flutter build ipa --release \
   --dart-define=APPLE_SIGN_IN_ENABLED="${APPLE_SIGN_IN_ENABLED:-false}"
 
 echo "🎉 iOS release build complete!"
-echo "   IPA (upload with Apple's Transporter app): build/ios/ipa/"
-echo "   Or open build/ios/archive/Runner.xcarchive in Xcode → Organizer → Distribute App"
+echo "   Upload to TestFlight: ./scripts/upload_ios_testflight.py --notes \"What changed\""
+echo "   Or by hand: open build/ios/archive/Runner.xcarchive (Xcode Organizer → Distribute App)"

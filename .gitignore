@@ -131,3 +131,7 @@ temp/
 
 # Google Play upload service account key (scripts/upload_android_play.py)
 /play-service-account.json
+
+# App Store Connect API key (scripts/upload_ios_testflight.py) and any other
+# Apple .p8 keys (APNs, Sign in with Apple)
+*.p8
