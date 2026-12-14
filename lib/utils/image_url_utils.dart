@@ -2,27 +2,24 @@
 /// full-size images to resized versions for better performance.
 library;
 
-import 'package:flutter/foundation.dart'
-    show TargetPlatform, defaultTargetPlatform, kIsWeb;
-
+import 'emulator_host.dart';
 import 'youtube_utils.dart';
 
 /// Storage path prefixes processed by the storage-resize-images extension.
 const resizableStoragePrefixes = ['spots', 'events'];
 
 /// Rewrites emulator Storage URLs that were saved as `127.0.0.1` / `localhost`
-/// so they reach the host from an Android emulator (`10.0.2.2`).
-String rewriteEmulatorLocalhostUrl(String url) {
-  if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-    return url;
-  }
+/// so they reach the emulators wherever [emulatorHost] points: `10.0.2.2` on
+/// the Android emulator, the dev machine's address on a physical phone.
+String rewriteEmulatorLocalhostUrl(String url, {String? host}) {
+  final target = host ?? emulatorHost();
+  if (target == '127.0.0.1' || target == 'localhost') return url;
   try {
     final uri = Uri.parse(url);
-    final host = uri.host;
-    if (host != '127.0.0.1' && host != 'localhost') {
+    if (uri.host != '127.0.0.1' && uri.host != 'localhost') {
       return url;
     }
-    return uri.replace(host: '10.0.2.2').toString();
+    return uri.replace(host: target).toString();
   } catch (_) {
     return url;
   }

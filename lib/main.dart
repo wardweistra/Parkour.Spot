@@ -57,6 +57,7 @@ import 'package:parkour_spot/utils/app_link_paths.dart';
 import 'package:parkour_spot/utils/auth_emulator_origin.dart';
 import 'package:parkour_spot/utils/browser_location.dart';
 import 'package:parkour_spot/utils/browser_timezone_utils.dart';
+import 'package:parkour_spot/utils/emulator_host.dart';
 import 'package:parkour_spot/utils/path_url_strategy.dart';
 
 String? _fcmPayloadString(Object? value) {
@@ -171,7 +172,7 @@ void main() async {
   // Must run before initializeApp so a persisted emulator user survives a new
   // tab or browser restart (see preconfigureAuthEmulatorOrigin).
   if (useEmulator) {
-    preconfigureAuthEmulatorOrigin(_emulatorHost(), _authEmulatorPort);
+    preconfigureAuthEmulatorOrigin(emulatorHost(), _authEmulatorPort);
   }
 
   // Web: options come from dart-defines.
@@ -252,15 +253,9 @@ void main() async {
 
 const _authEmulatorPort = 9099;
 
-/// Web / desktop / iOS simulator: localhost. Android emulator: host loopback.
-String _emulatorHost() =>
-    (!kIsWeb && defaultTargetPlatform == TargetPlatform.android)
-    ? '10.0.2.2'
-    : '127.0.0.1';
-
 /// Connect Firebase services to local emulators
 Future<void> _connectToEmulators() async {
-  final host = _emulatorHost();
+  final host = emulatorHost();
 
   // Emulator port configuration
   const firestorePort = 8082;
@@ -278,9 +273,13 @@ Future<void> _connectToEmulators() async {
     // Connect Storage emulator
     FirebaseStorage.instance.useStorageEmulator(host, storagePort);
 
-    // Connect Functions emulator
+    // Connect Functions emulator. A physical iPhone reaches the emulator over
+    // plain HTTP on the network, and the Apple SDK refuses to send the
+    // signed-in user's token there unless this is set. The SDK only honors it
+    // in debug builds.
     FirebaseFunctions.instanceFor(region: 'europe-west1')
-        .useFunctionsEmulator(host, functionsPort);
+      ..allowInsecureTokenAttachment = true
+      ..useFunctionsEmulator(host, functionsPort);
 
     debugPrint('✅ Connected to Firebase Emulators');
     debugPrint('   - Firestore: $host:$firestorePort');

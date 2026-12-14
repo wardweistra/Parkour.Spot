@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../config/app_config.dart';
 import '../models/year_review.dart';
+import '../utils/emulator_host.dart';
 
 /// Which card image to fetch or share.
 enum YearReviewCardFormat { story, square }
@@ -58,7 +59,7 @@ class YearReviewService {
   }) {
     if (_useEmulator) {
       return Uri.parse(
-        'http://127.0.0.1:5001/${AppConfig.firebaseProjectId}/europe-west1/'
+        'http://${emulatorHost()}:5001/${AppConfig.firebaseProjectId}/europe-west1/'
         'yearReviewCard',
       ).replace(
         queryParameters: {

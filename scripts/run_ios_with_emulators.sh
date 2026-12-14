@@ -3,6 +3,10 @@
 # Run ParkourSpot on an iOS simulator/device against Firebase emulators.
 # Prerequisites: ./scripts/start_emulators.sh in another terminal.
 # The simulator reaches the emulators on 127.0.0.1 (the host's loopback).
+# A physical iPhone can't, so for a device that isn't a simulator the app is
+# pointed at this Mac's Wi-Fi address instead (override with EMULATOR_HOST=…).
+# The phone has to be on the same network, and allow Local Network access
+# when iOS asks.
 
 set -euo pipefail
 
@@ -38,9 +42,23 @@ if [ -z "${FIREBASE_APP_ID_IOS:-}" ]; then
   FIREBASE_APP_ID_IOS=$(/usr/libexec/PlistBuddy -c 'Print :GOOGLE_APP_ID' "$PLIST")
 fi
 
-echo "Starting Flutter on $DEVICE (USE_EMULATOR=true, Auth/Firestore via 127.0.0.1)..."
+if [ -z "${EMULATOR_HOST:-}" ]; then
+  if xcrun simctl list devices | grep -F -- "$DEVICE" | grep -qv "unavailable"; then
+    EMULATOR_HOST="127.0.0.1"
+  else
+    EMULATOR_HOST=$(ipconfig getifaddr en0 || ipconfig getifaddr en1 || true)
+    if [ -z "$EMULATOR_HOST" ]; then
+      echo "\"$DEVICE\" looks like a physical device, but this Mac has no Wi-Fi address."
+      echo "Set EMULATOR_HOST to an address the phone can reach."
+      exit 1
+    fi
+  fi
+fi
+
+echo "Starting Flutter on $DEVICE (USE_EMULATOR=true, emulators via $EMULATOR_HOST)..."
 flutter run -d "$DEVICE" \
   --dart-define=USE_EMULATOR=true \
+  --dart-define=EMULATOR_HOST="$EMULATOR_HOST" \
   --dart-define=FIREBASE_API_KEY="$FIREBASE_API_KEY" \
   --dart-define=FIREBASE_APP_ID_IOS="$FIREBASE_APP_ID_IOS" \
   --dart-define=FIREBASE_APP_ID_WEB="${FIREBASE_APP_ID_WEB:-}" \
