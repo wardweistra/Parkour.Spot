@@ -2,3 +2,4 @@
 "NSCameraUsageDescription" = "Parkour·Spot gebruikt de camera zodat je foto’s kunt maken van spots die je toevoegt of bewerkt.";
 "NSPhotoLibraryUsageDescription" = "Parkour·Spot heeft toegang tot je fotobibliotheek zodat je foto’s aan spots kunt toevoegen.";
 "NSLocationWhenInUseUsageDescription" = "Parkour·Spot gebruikt je locatie om spots in de buurt te vinden en nieuwe spots op de kaart te zetten.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Parkour·Spot gebruikt je locatie alleen terwijl je de app gebruikt, om spots in de buurt te vinden en nieuwe spots op de kaart te zetten.";

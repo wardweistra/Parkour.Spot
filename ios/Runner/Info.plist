@@ -84,6 +84,10 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>Parkour·Spot uses the camera so you can photograph spots you add or edit.</string>
+	<!-- Only "when in use" is ever requested. geolocator still references the
+	     "always" API, so App Store Connect requires this key too (ITMS-90683). -->
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Parkour·Spot only uses your location while you use the app, to find nearby spots and place new ones on the map.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Parkour·Spot uses your location to find nearby spots and place new ones on the map.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

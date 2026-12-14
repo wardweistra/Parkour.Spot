@@ -2,3 +2,4 @@
 "NSCameraUsageDescription" = "O Parkour·Spot usa a câmara para poderes fotografar os spots que adicionas ou editas.";
 "NSPhotoLibraryUsageDescription" = "O Parkour·Spot acede à tua fototeca para poderes anexar fotos aos spots.";
 "NSLocationWhenInUseUsageDescription" = "O Parkour·Spot usa a tua localização para encontrar spots perto de ti e colocar novos spots no mapa.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "O Parkour·Spot só usa a tua localização enquanto usas a app, para encontrar spots perto de ti e colocar novos spots no mapa.";
