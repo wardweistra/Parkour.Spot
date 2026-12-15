@@ -149,20 +149,23 @@ void main() {
     // A country URL only applies to a fresh explore screen (coming from
     // another route), and its lookup sometimes loses out to another camera
     // move and leaves the map empty: go again until the country shows spots.
-    // The map's center as the app saved it, so the check doesn't depend on
-    // what the search field or the spot count says.
+    // The map's center and zoom as the app saved them, so the check doesn't
+    // depend on what the search field or the spot count says. The zoom rules
+    // out a lookup that lands on one city (Leiden, say) instead of the country.
     bool showsNetherlands() {
       final state = Provider.of<SearchStateService>(
         tester.element(find.byType(Scaffold).first),
         listen: false,
       );
-      final lat = state.centerLat, lng = state.centerLng;
+      final lat = state.centerLat, lng = state.centerLng, zoom = state.zoom;
       return lat != null &&
           lng != null &&
+          zoom != null &&
           lat > 50.7 &&
           lat < 53.6 &&
           lng > 3.3 &&
-          lng < 7.3;
+          lng < 7.3 &&
+          zoom < 9;
     }
 
     for (var attempt = 0; attempt < 4; attempt++) {
@@ -179,9 +182,24 @@ void main() {
     }
     await shot(tester, 'nl', settle: 2);
 
-    // 3. Its events, in the opened bottom sheet.
-    await tester.tap(find.byIcon(Icons.expand_less).first);
-    await shot(tester, 'nl_events', settle: 6);
+    // 3. Its events: the "N activities" segment switches the bottom sheet to
+    // the events stream and opens it. Wait for the count, which replaces a
+    // bare "activities" label once the stream has loaded.
+    final activities = find.textContaining(RegExp(r'^[\d,.]+ activit'));
+    await waitFor(tester, activities);
+    await tester.tap(activities.first);
+    await waitFor(tester, find.textContaining('This event is '));
+    // The stream opens with past activity above the "now" divider: start the
+    // shot at "now", so it shows what's coming up.
+    final now = find.text('now');
+    await waitFor(tester, now);
+    await wait(tester, 3);
+    await Scrollable.ensureVisible(tester.element(now.first));
+    await shot(tester, 'nl_events', settle: 3);
+    // Back to the spots list, then close the sheet, so the filter shot sees
+    // the sheet as it was.
+    await tester.tap(find.textContaining(RegExp(r'^[\d,.]+ spots?$')).first);
+    await wait(tester, 1);
     await tester.tap(find.byIcon(Icons.expand_more).first);
     await wait(tester, 2);
 

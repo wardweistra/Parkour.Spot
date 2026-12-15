@@ -12,7 +12,7 @@ To try the features that need an account (adding a spot, rating, saving spots, l
 Where to find things:
 - Explore tab: map and search. Tap a pin for the spot or event.
 - Add tab: add a spot (with photos) or propose an event. New events are reviewed by our moderators before they appear.
-- Profile tab → Settings → Delete account: deletes the account and its personal data in the app. For accounts with Sign in with Apple, the app also revokes its Apple tokens.
+- Account tab → Settings → Delete account: deletes the account and its personal data in the app. For accounts with Sign in with Apple, the app also revokes its Apple tokens.
 
 Location is only used while the app is open, to show nearby spots and to place a new spot on the map. Camera and photo access are only used to add photos to a spot or event.
 

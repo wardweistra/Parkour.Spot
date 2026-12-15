@@ -11,7 +11,7 @@ Parkour·Spot
 
 ## Subtitle (max 30)
 
-Find and share parkour spots
+Community map of parkour spots
 
 ## Promotional text (max 170)
 
@@ -36,7 +36,7 @@ SEE THE SPOT BEFORE YOU GO
 
 FILTER FOR WHAT YOU NEED
 • Rainy day? Show covered spots only
-• Filter by access, facilities, photos and spot sources
+• Filter by access, facilities and photos
 
 NEVER MISS A JAM
 • Jams, workshops, classes and comps on the same map as the spots
@@ -62,7 +62,7 @@ Instagram: @parkourdotspot
 
 ## Keywords (max 100)
 
-freerunning,traceur,jam,training,street workout,calisthenics,urban,movement,vault,climb,free running
+freerunning,free running,traceur,jam,training,urban,movement,vault,climb,gym,ninja,obstacle,workout
 
 ## Support URL
 

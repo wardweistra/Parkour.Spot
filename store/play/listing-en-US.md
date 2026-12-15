@@ -6,7 +6,7 @@ Parkour·Spot: parkour map
 
 ## Short description (max 80)
 
-Find, rate and share parkour spots and jams, mapped by the parkour community.
+Community map of parkour spots and jams. Free to explore, no account needed.
 
 ## Full description (max 4000)
 
@@ -27,7 +27,7 @@ SEE THE SPOT BEFORE YOU GO
 
 FILTER FOR WHAT YOU NEED
 • Rainy day? Show covered spots only
-• Filter by access, facilities, photos and spot sources
+• Filter by access, facilities and photos
 
 NEVER MISS A JAM
 • Jams, workshops, classes and comps on the same map as the spots

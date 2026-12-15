@@ -24,7 +24,7 @@
 
   .copy { position: absolute; left: 88px; right: 88px; top: 132px; }
   h1 { font-weight: 600; font-size: 92px; line-height: 1.04; letter-spacing: -0.015em; text-wrap: balance; }
-  p  { margin-top: 28px; font-weight: 400; font-size: 42px; line-height: 1.3; color: var(--mist); text-wrap: pretty; max-width: 860px; }
+  p  { margin-top: 28px; font-weight: 400; font-size: 42px; line-height: 1.3; color: var(--mist); text-wrap: balance; max-width: 860px; }
 
   .shot { position: absolute; left: 50%; width: 860px; transform: translateX(-50%);
           border-radius: 40px; overflow: hidden;
@@ -47,10 +47,10 @@
 <div id="root"></div>
 <script>
 const FRAMES = [
-  { src: "map2",       h: "Find parkour spots near you",     p: "Free and open. No account needed to explore." },
+  { src: "map2",       h: "Find parkour spots near you",     p: "Free and open. No account needed to explore" },
   { src: "detail_top", h: "See the spot before you go",      p: "Photos and ratings from people who train there" },
   { src: "nl_events",  h: "Never miss a jam",                p: "Jams, workshops and comps, right on the map" },
-  { src: "detail_mid", h: "Know what's waiting for you",     p: "Features, access and what each spot is good for" },
+  { src: "detail_mid", h: "Know what each spot is good for", p: "Vaults, precisions, flow, access and facilities" },
   { src: "nl",         h: "Plan your next spot trip",        p: "Spots and events across cities and countries" },
   { src: "filter",     h: "Rainy day? Find covered spots",   p: "Filter by access, facilities and photos" },
   { src: "addhub",     h: "Put your spot on the map",        p: "Add spots and events for everyone to find" },
