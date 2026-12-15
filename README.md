@@ -277,13 +277,34 @@ Run against the emulators on a simulator (`xcrun simctl list devices` for IDs; i
 ./scripts/upload_ios_testflight.py --promote --group "Beta testers"  # give the uploaded pubspec build to another group, no upload
 ```
 
-It refuses a build number App Store Connect already has and an IPA whose version does not match `pubspec.yaml`. Internal groups with automatic distribution get every processed build without `--group` (the script says so and skips them). Apple's API can't add builds to internal groups without it: do that in App Store Connect. Adding a build to an external group also submits it for Beta App Review, which needs TestFlight → Test Information filled in (contact, and a sign-in Apple can use). Store listing, screenshots and privacy answers still go through App Store Connect.
+It refuses a build number App Store Connect already has and an IPA whose version does not match `pubspec.yaml`. Internal groups with automatic distribution get every processed build without `--group` (the script says so and skips them). Apple's API can't add builds to internal groups without it: do that in App Store Connect. Adding a build to an external group also submits it for Beta App Review, which needs TestFlight → Test Information filled in (contact, and a sign-in Apple can use). For the App Store listing and production releases, see "Publishing to the App Store".
 
 One-time setup:
 
 1. **App Store Connect** → Users and Access → Integrations → App Store Connect API: generate a **Team key** with the **App Manager** role. Download the `.p8` (only possible once).
 2. Save it as `AuthKey_<KEY_ID>.p8` in the repo root (all `.p8` files are gitignored), or point `ASC_KEY_PATH` at it (then also set `ASC_KEY_ID`).
 3. Add `ASC_ISSUER_ID=<issuer ID>` (shown above the key list) to `.env`, or export it.
+
+### **Publishing to the App Store**
+
+Three scripts take an iOS release from TestFlight to the App Store; they share the API key of "Publishing to TestFlight" (`scripts/app_store_connect.py`).
+
+```bash
+./scripts/capture_store_screenshots.sh              # raw screenshots on the iPhone 18 Pro Max and iPad Pro 13" simulators
+store/app-store/source/render.sh                    # frame them: store/app-store/graphics/{iphone,ipad}/
+./scripts/upload_app_store_listing.py --dry-run     # check the listing and screenshots, list what would change
+./scripts/upload_app_store_listing.py               # text, categories, content rights and screenshots
+./scripts/release_ios_app_store.py --dry-run        # what preparing the pubspec version would set
+./scripts/release_ios_app_store.py --notes "What changed" --submit   # attach the build, What's New, App Review details, submit
+./scripts/release_ios_app_store.py --release-now    # release an approved version (the default --release manual)
+./scripts/release_ios_app_store.py --status         # versions and review state
+```
+
+- **Listing:** `store/app-store/listing-<locale>.md` holds the name, subtitle, promotional text, description, keywords, URLs, and (in en-US) the categories and the third-party content declaration. The script writes to the App Store version being prepared; nothing is public until that version is released. Screenshot sets are replaced as a whole, and skipped when App Store Connect already has the same files.
+- **Screenshots:** `integration_test/store_screenshots_test.dart` drives the app (production data, signed out) through the seven screens of the Play listing; `capture_store_screenshots.sh` takes each with `xcrun simctl io`, which includes the native map. `frame.html` frames them like the Play graphics at Apple's sizes (1320×2868 for iPhone, 2064×2752 for iPad; Apple scales them down for smaller devices). The app supports iPad (`TARGETED_DEVICE_FAMILY` `1,2`), so both sets are required.
+- **Release:** `release_ios_app_store.py` creates the App Store version for the pubspec version (or renames the one being prepared), attaches the pubspec build (upload it with `upload_ios_testflight.py` first), sets What's New (not on the first release, which Apple doesn't allow), and the App Review details. `--release manual` (default) waits for `--release-now` after approval, `after-approval` goes live when approved, `phased` rolls an update out over 7 days.
+- **App Review details:** the reviewer notes are `store/app-store/review-notes.md`. Contact and demo account come from `.env` (never committed): `ASC_REVIEW_FIRST_NAME`, `ASC_REVIEW_LAST_NAME`, `ASC_REVIEW_PHONE`, `ASC_REVIEW_EMAIL`, `ASC_REVIEW_DEMO_USER`, `ASC_REVIEW_DEMO_PASSWORD`. The demo account is a real production account Apple can sign in with.
+- **Still in App Store Connect:** App Privacy (Apple has no API for it; keep it in step with `PrivacyInfo.xcprivacy` and the privacy policy), the age rating questionnaire, and pricing and availability.
 
 ### **Sign in with Apple**
 

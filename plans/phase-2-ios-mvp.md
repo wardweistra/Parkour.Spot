@@ -40,8 +40,10 @@ Parent: [native-android-ios.md](native-android-ios.md) · Prior: [phase-1-androi
 - [x] iOS-restricted Maps key → `ios/Flutter/Secrets.xcconfig`
 - [x] Firebase Auth: Apple enabled with Services ID + key (also needed for token revocation on iOS); `noreply@parkour.spot` registered for Apple's private relay; `APPLE_SIGN_IN_ENABLED=true`. Sign in with Apple works on the web
 - [x] App Store Connect: app record created (2026-12-13)
-- [ ] App Store Connect before review: privacy answers (match `PrivacyInfo.xcprivacy` and the privacy policy), privacy policy and support URLs, age rating, a review account for Apple
-- [ ] Screenshots: iPhone, and iPad too while `TARGETED_DEVICE_FAMILY` is `1,2` (or make the app iPhone-only)
+- [ ] App Store Connect before review, by hand: privacy answers (match `PrivacyInfo.xcprivacy` and the privacy policy), age rating, a production review account for Apple (`ASC_REVIEW_*` in `.env`)
+- [x] Listing (text, URLs, categories, content rights) as code: `store/app-store/listing-en-US.md`, uploaded by `scripts/upload_app_store_listing.py` (README "Publishing to the App Store")
+- [x] Screenshots for iPhone and iPad (the app keeps `TARGETED_DEVICE_FAMILY` `1,2`): `scripts/capture_store_screenshots.sh` + `store/app-store/source/render.sh`
+- [x] Production release script: `scripts/release_ios_app_store.py` (version, build, What's New, App Review details, submit, release)
 - [x] First build: 0.2.12 (21) built with `scripts/build_ios_production.sh` and uploaded from Xcode Organizer (2026-12-13). Signed with Apple Distribution, `aps-environment` production. Xcode's "Upload Symbols Failed" warnings for Google's binary frameworks are expected
 - [x] Upload script: `scripts/upload_ios_testflight.py` (App Store Connect API key, see README "Publishing to TestFlight")
 - [ ] TestFlight: internal group with testers; App Store Connect API key for the upload script

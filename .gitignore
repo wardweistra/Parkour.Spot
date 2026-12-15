@@ -135,3 +135,7 @@ temp/
 # App Store Connect API key (scripts/upload_ios_testflight.py) and any other
 # Apple .p8 keys (APNs, Sign in with Apple)
 *.p8
+
+# Raw App Store captures (scripts/capture_store_screenshots.sh); only the framed
+# screenshots in store/app-store/graphics are kept.
+store/app-store/source/src/

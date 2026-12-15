@@ -28,7 +28,6 @@ key with ASC_KEY_PATH / --key and its ID with ASC_KEY_ID. See README
 from __future__ import annotations
 
 import argparse
-import os
 import plistlib
 import re
 import subprocess
@@ -37,106 +36,28 @@ import time
 import zipfile
 from pathlib import Path
 
-import jwt
-import requests
+from app_store_connect import (
+    BUNDLE_ID,
+    REPO_ROOT,
+    ApiError,
+    AppStoreConnect,
+    add_auth_args,
+    client_from_args,
+    explain_auth_error,
+    find_app,
+    find_build,
+    pubspec_version,
+)
 
-BUNDLE_ID = "parkour.spot"
-REPO_ROOT = Path(__file__).resolve().parent.parent
 IPA_DIR = REPO_ROOT / "build/ios/ipa"
-API = "https://api.appstoreconnect.apple.com/v1"
-# Apple accepts tokens that live at most 20 minutes; a new one is made per call.
-TOKEN_LIFETIME_SECONDS = 15 * 60
 POLL_SECONDS = 30
 # Processing usually takes 5–30 minutes; Apple occasionally takes longer.
 PROCESSING_TIMEOUT_SECONDS = 90 * 60
 
 
-class AppStoreConnect:
-    def __init__(self, key_id: str, issuer_id: str, key_path: Path) -> None:
-        self.key_id = key_id
-        self.issuer_id = issuer_id
-        self.private_key = key_path.read_text(encoding="utf-8")
-        self.session = requests.Session()
-
-    def _token(self) -> str:
-        now = int(time.time())
-        return jwt.encode(
-            {
-                "iss": self.issuer_id,
-                "iat": now,
-                "exp": now + TOKEN_LIFETIME_SECONDS,
-                "aud": "appstoreconnect-v1",
-            },
-            self.private_key,
-            algorithm="ES256",
-            headers={"kid": self.key_id, "typ": "JWT"},
-        )
-
-    def request(self, method: str, path: str, **kwargs) -> dict:
-        response = self.session.request(
-            method,
-            f"{API}{path}",
-            headers={"Authorization": f"Bearer {self._token()}"},
-            timeout=60,
-            **kwargs,
-        )
-        if response.status_code >= 400:
-            raise ApiError(response)
-        return response.json() if response.content else {}
-
-    def get(self, path: str, **params) -> dict:
-        return self.request("GET", path, params=params)
-
-    def post(self, path: str, body: dict) -> dict:
-        return self.request("POST", path, json=body)
-
-    def patch(self, path: str, body: dict) -> dict:
-        return self.request("PATCH", path, json=body)
-
-
-class ApiError(Exception):
-    def __init__(self, response: requests.Response) -> None:
-        self.status = response.status_code
-        try:
-            errors = response.json().get("errors", [])
-            detail = "; ".join(
-                e.get("detail") or e.get("title") or e.get("code", "") for e in errors
-            )
-        except ValueError:
-            detail = response.text[:300]
-        super().__init__(f"HTTP {self.status}: {detail or response.reason}")
-
-
-def pubspec_version() -> tuple[str, str]:
-    text = (REPO_ROOT / "pubspec.yaml").read_text(encoding="utf-8")
-    match = re.search(r"^version:\s*([^\s+]+)\+(\d+)\s*$", text, re.MULTILINE)
-    if not match:
-        sys.exit("❌ Could not read `version: x.y.z+N` from pubspec.yaml")
-    return match.group(1), match.group(2)
-
-
-def dotenv_value(name: str) -> str | None:
-    """Value from the environment, else from .env (the build script reads it too)."""
-    if os.environ.get(name):
-        return os.environ[name]
-    env_file = REPO_ROOT / ".env"
-    if not env_file.is_file():
-        return None
-    for line in env_file.read_text(encoding="utf-8").splitlines():
-        match = re.match(rf"^\s*{re.escape(name)}\s*=\s*(.*?)\s*$", line)
-        if match:
-            return match.group(1).strip("'\"") or None
-    return None
-
-
 def default_ipa() -> Path | None:
     ipas = sorted(IPA_DIR.glob("*.ipa"))
     return ipas[0] if len(ipas) == 1 else None
-
-
-def default_key() -> Path | None:
-    keys = sorted(REPO_ROOT.glob("AuthKey_*.p8"))
-    return keys[0] if len(keys) == 1 else None
 
 
 def ipa_version(ipa: Path) -> tuple[str, str, str]:
@@ -168,23 +89,7 @@ def parse_args() -> argparse.Namespace:
         default=default_ipa(),
         help="IPA to upload (default: the one .ipa in build/ios/ipa)",
     )
-    parser.add_argument(
-        "--key",
-        type=Path,
-        default=Path(os.environ["ASC_KEY_PATH"])
-        if os.environ.get("ASC_KEY_PATH")
-        else default_key(),
-        help="App Store Connect API key (default: $ASC_KEY_PATH or the one "
-        "AuthKey_*.p8 in the repo root)",
-    )
-    parser.add_argument(
-        "--key-id",
-        help="API key ID (default: $ASC_KEY_ID or taken from AuthKey_<KEY_ID>.p8)",
-    )
-    parser.add_argument(
-        "--issuer",
-        help="Issuer ID (default: ASC_ISSUER_ID from the environment or .env)",
-    )
+    add_auth_args(parser)
     parser.add_argument("--notes", help='TestFlight "What to Test" (en-US)')
     parser.add_argument(
         "--group",
@@ -212,31 +117,6 @@ def parse_args() -> argparse.Namespace:
         help="Validate the IPA with App Store Connect, then stop",
     )
     return parser.parse_args()
-
-
-def find_app(asc: AppStoreConnect) -> str:
-    apps = asc.get("/apps", **{"filter[bundleId]": BUNDLE_ID, "fields[apps]": "name"})
-    if not apps.get("data"):
-        sys.exit(
-            f"❌ No app with bundle ID {BUNDLE_ID} in App Store Connect, or the "
-            "API key has no access to it. Create the app first (Apps → +)."
-        )
-    return apps["data"][0]["id"]
-
-
-def find_build(asc: AppStoreConnect, app_id: str, version: str, build: str) -> dict | None:
-    builds = asc.get(
-        "/builds",
-        **{
-            "filter[app]": app_id,
-            "filter[version]": build,
-            "filter[preReleaseVersion.version]": version,
-            "filter[preReleaseVersion.platform]": "IOS",
-            "fields[builds]": "version,processingState,expired",
-        },
-    )
-    data = builds.get("data", [])
-    return data[0] if data else None
 
 
 def build_number_taken(asc: AppStoreConnect, app_id: str, build: str) -> bool:
@@ -414,26 +294,6 @@ def main() -> None:
             "❌ No IPA found in build/ios/ipa (or several). Build it with "
             "./scripts/build_ios_production.sh, or pass --ipa"
         )
-    if args.key is None or not args.key.is_file():
-        sys.exit(
-            "❌ App Store Connect API key not found. Save it as "
-            "AuthKey_<KEY_ID>.p8 in the repo root, or set ASC_KEY_PATH / --key "
-            '(see README "Publishing to TestFlight").'
-        )
-    key_id = args.key_id or os.environ.get("ASC_KEY_ID")
-    if not key_id:
-        match = re.fullmatch(r"AuthKey_(\w+)\.p8", args.key.name)
-        key_id = match.group(1) if match else None
-    if not key_id:
-        sys.exit("❌ Unknown API key ID: set ASC_KEY_ID or pass --key-id")
-    issuer = args.issuer or dotenv_value("ASC_ISSUER_ID")
-    if not issuer:
-        sys.exit(
-            "❌ Unknown issuer ID: set ASC_ISSUER_ID in .env or the environment, "
-            "or pass --issuer (App Store Connect → Users and Access → "
-            "Integrations, above the key list)"
-        )
-
     version, build = pubspec_version()
     if not args.promote:
         bundle_id, ipa_short, ipa_build = ipa_version(args.ipa)
@@ -445,7 +305,8 @@ def main() -> None:
                 f"{version} ({build}). Rebuild with ./scripts/build_ios_production.sh"
             )
 
-    asc = AppStoreConnect(key_id, issuer, args.key)
+    asc = client_from_args(args)
+    key_id, issuer = args.key_id, args.issuer
     try:
         app_id = find_app(asc)
         existing = find_build(asc, app_id, version, build)
@@ -501,12 +362,7 @@ def main() -> None:
             submit_for_beta_review(asc, build_id)
     except ApiError as error:
         print(f"❌ App Store Connect rejected the request: {error}", file=sys.stderr)
-        if error.status in (401, 403):
-            print(
-                "   Check the key ID, issuer ID and .p8 file, and that the key "
-                "has the App Manager role (Users and Access → Integrations).",
-                file=sys.stderr,
-            )
+        explain_auth_error(error)
         sys.exit(1)
 
     print(f"🎉 {version} ({build}) is on TestFlight.")
