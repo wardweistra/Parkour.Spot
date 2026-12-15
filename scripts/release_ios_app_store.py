@@ -273,6 +273,15 @@ def set_review_details(asc: AppStoreConnect, version: dict, dry_run: bool) -> No
                if attr.startswith("contact") and attr not in wanted]
     if missing:
         print(f"⚠️  App Review contact not set in .env: {', '.join(missing)}", file=sys.stderr)
+    missing_demo = [env for attr, env in REVIEW_ENV.items()
+                    if attr.startswith("demoAccount") and attr not in wanted]
+    if missing_demo:
+        print(
+            f"⚠️  App Review demo account not set in .env: {', '.join(missing_demo)}\n"
+            "   Without it Apple can't sign in to try the account features "
+            "(and the review notes point to it).",
+            file=sys.stderr,
+        )
     current = None
     if version["id"]:
         current = asc.get(f"/appStoreVersions/{version['id']}/appStoreReviewDetail").get("data")
