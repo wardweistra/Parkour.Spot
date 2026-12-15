@@ -66,8 +66,8 @@ describe("buildWebPushMessage", () => {
     const msg = buildWebPushMessage({...base, platform: "android"});
     expect(msg.android).toBeDefined();
     expect(msg.android.priority).toBe("high");
-    expect(msg.android.notification.clickAction)
-        .toBe("FLUTTER_NOTIFICATION_CLICK");
+    // A tap must open the launcher activity: see send-web-push.js.
+    expect(msg.android.notification.clickAction).toBeUndefined();
     expect(msg.data.openUrl).toBe("https://parkour.spot/spot/1");
     expect(msg.webpush).toBeUndefined();
     expect(msg.apns).toBeUndefined();

@@ -96,7 +96,9 @@ function buildWebPushMessage({
         notification: {
           title,
           body,
-          clickAction: "FLUTTER_NOTIFICATION_CLICK",
+          // No clickAction: a tap then opens the launcher activity, where
+          // firebase_messaging hands data.openUrl to onMessageOpenedApp /
+          // getInitialMessage. An action no activity declares opens nothing.
           ...(imageUrl ? {imageUrl} : {}),
         },
       },
