@@ -2,7 +2,7 @@
 # Capture the raw App Store screenshots on the iPhone and iPad simulators.
 #
 #   ./scripts/capture_store_screenshots.sh            # both devices
-#   ./scripts/capture_store_screenshots.sh iphone     # one of: iphone, ipad
+#   ./scripts/capture_store_screenshots.sh iphone     # one of: iphone, ipad, duo
 #
 # Runs integration_test/store_screenshots_test.dart against production data,
 # signed out, and saves each screen to store/app-store/source/src/<device>/.
@@ -16,6 +16,7 @@ cd "$(dirname "$0")/.."
 
 IPHONE_MODEL="iPhone 18 Pro Max"     # 1320x2868, App Store's 6.9" size
 IPAD_MODEL="iPad Pro 13-inch (M5)"   # 2064x2752, App Store's 13" size
+DUO_MODEL="iPhone Duo"               # inner 2007x2853, outer 1398x2034
 TEST="integration_test/store_screenshots_test.dart"
 OUT_ROOT="store/app-store/source/src"
 
@@ -42,12 +43,22 @@ for runtime, devices in json.load(sys.stdin)["devices"].items():
 sys.exit(1)' "$1"
 }
 
+# The UUID of iPhone Duo's inner (2007 wide) or outer (1398 wide) display.
+duo_display() {
+  local width
+  case "$2" in inner) width=2007 ;; outer) width=1398 ;; esac
+  xcrun simctl io "$1" enumerate | awk -v w="$width" '
+    /UUID:/ { uuid = $2 }
+    /Default width:/ && $3 == w { print uuid; exit }'
+}
+
 capture() {
   local device=$1 model udid out
   case "$device" in
     iphone) model=$IPHONE_MODEL ;;
     ipad) model=$IPAD_MODEL ;;
-    *) echo "❌ Unknown device: $device (iphone or ipad)"; exit 1 ;;
+    duo) model=$DUO_MODEL ;;
+    *) echo "❌ Unknown device: $device (iphone, ipad or duo)"; exit 1 ;;
   esac
   udid=$(udid_for "$model") || { echo "❌ No simulator named \"$model\" (Xcode → Devices)"; exit 1; }
   out="$OUT_ROOT/$device"
@@ -75,7 +86,17 @@ capture() {
       echo "   📍 location access granted"
     elif [[ "$line" =~ STORE_SHOT\ ([a-z_]+) ]]; then
       name=${BASH_REMATCH[1]}
-      xcrun simctl io "$udid" screenshot --type=png "$out/$name.png" >/dev/null 2>&1
+      if [ "$device" = duo ]; then
+        # Two displays: save each one, in duo-inner/ and duo-outer/.
+        for display in inner outer; do
+          mkdir -p "$OUT_ROOT/duo-$display"
+          xcrun simctl io "$udid" screenshot --type=png \
+            --display="$(duo_display "$udid" "$display")" \
+            "$OUT_ROOT/duo-$display/$name.png" >/dev/null 2>&1
+        done
+      else
+        xcrun simctl io "$udid" screenshot --type=png "$out/$name.png" >/dev/null 2>&1
+      fi
       echo "   📸 $name"
       shots=$((shots + 1))
     elif [[ "$line" =~ (EXCEPTION|Test failed|Some tests failed|\[E\]|Error:) ]]; then
