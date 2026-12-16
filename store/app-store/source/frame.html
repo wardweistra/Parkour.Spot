@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>App Store frame</title>
 <!-- The Play frame (store/play/source/frame.html) at Apple's sizes:
-     ?device=iphone|ipad&i=<frame>. Captions match the Play listing. -->
+     ?device=iphone|ipad|duo&i=<frame>. Captions match the Play listing. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=block" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
@@ -48,11 +48,13 @@ const FRAMES = [
   { src: "addhub",     h: "Put your spot on the map",        p: "Add spots and events for everyone to find" },
 ];
 
-// Canvas size, layout scale, screenshot width, and the capture's status bar
-// height in pixels (cropped off) for each App Store screenshot size.
+// Canvas size, layout scale, screenshot width, the capture's status bar
+// height in pixels (cropped off), and the src/ folder for each App Store
+// screenshot size. iPhone Duo uses its inner display, in portrait.
 const DEVICES = {
-  iphone: { w: 1320, h: 2868, s: 1.22, shot: 1050, srcW: 1320, statusBar: 186 },
-  ipad:   { w: 2064, h: 2752, s: 1.6,  shot: 1640, srcW: 2064, statusBar: 48 },
+  iphone: { w: 1320, h: 2868, s: 1.22, shot: 1050, srcW: 1320, statusBar: 186, src: "iphone" },
+  ipad:   { w: 2064, h: 2752, s: 1.6,  shot: 1640, srcW: 2064, statusBar: 48,  src: "ipad" },
+  duo:    { w: 2007, h: 2853, s: 1.55, shot: 1760, srcW: 2007, statusBar: 240, src: "duo-inner" },
 };
 
 // Deterministic gradient noise (Perlin-style) so the contour field is identical on every render.
@@ -116,7 +118,7 @@ f.style.setProperty("--crop", (-100 * D.statusBar / D.srcW) + "%");
 f.appendChild(contourSvg(i * D.w, D.w, D.h, { seed: 7, scale: D.s }));
 f.insertAdjacentHTML("beforeend", `
   <div class="copy"><h1>${F.h}</h1><p>${F.p}</p></div>
-  <div class="shot"><img src="src/${params.get("device") || "iphone"}/${F.src}.png" alt=""></div>`);
+  <div class="shot"><img src="src/${D.src}/${F.src}.png" alt=""></div>`);
 root.appendChild(f);
 document.fonts.ready.then(() => {
   const copy = f.querySelector(".copy");

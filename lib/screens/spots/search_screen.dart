@@ -5466,95 +5466,101 @@ class SearchScreenState extends State<SearchScreen>
           color: Colors.black.withValues(
             alpha: 0.5,
           ), // Semi-transparent background
-          child: Center(
-            child: PointerInterceptor(
-              child: GestureDetector(
-                onTap: () {
-                  // Prevent dialog from closing when tapping inside
-                },
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: 1200),
-                  child: Container(
-                    constraints: BoxConstraints(
-                      maxHeight: MediaQuery.of(context).size.height * 0.8,
-                      maxWidth: MediaQuery.of(context).size.width * 0.9,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.surface,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.2),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: AvoidReservedRegions(
+          // Keep the dialog below the status bar (and iPhone Duo's pill).
+          child: SafeArea(
+            child: Center(
+              child: PointerInterceptor(
+                child: GestureDetector(
+                  onTap: () {
+                    // Prevent dialog from closing when tapping inside
+                  },
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: 1200),
+                    child: Container(
+                      constraints: BoxConstraints(
+                        maxHeight: MediaQuery.of(context).size.height * 0.8,
+                        maxWidth: MediaQuery.of(context).size.width * 0.9,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.surface,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.2),
+                            blurRadius: 12,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: AvoidReservedRegions(
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    l10n.exploreFiltersDialogTitle,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .headlineSmall,
+                                  ),
+                                  IconButton(
+                                    onPressed: _closeFiltersDialog,
+                                    icon: const Icon(Icons.close),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          Flexible(
+                            child: SingleChildScrollView(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
+                              child: _buildFilters(),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.all(16),
                             child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(
-                                  l10n.exploreFiltersDialogTitle,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .headlineSmall,
+                                Expanded(
+                                  child: CustomButton(
+                                    text: l10n.exploreClearFilters,
+                                    width: double.infinity,
+                                    height: 44,
+                                    isOutlined: true,
+                                    onPressed: canClearFilters
+                                        ? () async {
+                                            final searchState =
+                                                Provider.of<SearchStateService>(
+                                                  context,
+                                                  listen: false,
+                                                );
+                                            await searchState.clearAllFilters();
+                                          }
+                                        : null,
+                                  ),
                                 ),
-                                IconButton(
-                                  onPressed: _closeFiltersDialog,
-                                  icon: const Icon(Icons.close),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  flex: 2,
+                                  child: CustomButton(
+                                    text: _exploreFiltersDoneLabel(l10n),
+                                    width: double.infinity,
+                                    height: 44,
+                                    onPressed: _closeFiltersDialog,
+                                  ),
                                 ),
                               ],
                             ),
                           ),
-                        ),
-                        Flexible(
-                          child: SingleChildScrollView(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: _buildFilters(),
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: CustomButton(
-                                  text: l10n.exploreClearFilters,
-                                  width: double.infinity,
-                                  height: 44,
-                                  isOutlined: true,
-                                  onPressed: canClearFilters
-                                      ? () async {
-                                          final searchState =
-                                              Provider.of<SearchStateService>(
-                                                context,
-                                                listen: false,
-                                              );
-                                          await searchState.clearAllFilters();
-                                        }
-                                      : null,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                flex: 2,
-                                child: CustomButton(
-                                  text: _exploreFiltersDoneLabel(l10n),
-                                  width: double.infinity,
-                                  height: 44,
-                                  onPressed: _closeFiltersDialog,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
