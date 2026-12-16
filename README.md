@@ -291,9 +291,10 @@ Three scripts take an iOS release from TestFlight to the App Store; they share t
 
 ```bash
 ./scripts/capture_store_screenshots.sh              # raw screenshots on the iPhone 18 Pro Max and iPad Pro 13" simulators
-store/app-store/source/render.sh                    # frame them: store/app-store/graphics/{iphone,ipad}/
-./scripts/upload_app_store_listing.py --dry-run     # check the listing and screenshots, list what would change
-./scripts/upload_app_store_listing.py               # text, categories, content rights and screenshots
+./scripts/capture_store_screenshots.sh duo          # and on iPhone Duo (unfold it in portrait in Device Hub first)
+store/app-store/source/render.sh                    # frame them: store/app-store/graphics/{iphone,ipad,duo}/, plus header.png
+./scripts/upload_app_store_listing.py --dry-run     # check the listing and graphics, list what would change
+./scripts/upload_app_store_listing.py               # text, categories, content rights, screenshots (iPhone Duo too) and the header
 ./scripts/release_ios_app_store.py --dry-run        # what preparing the pubspec version would set
 ./scripts/release_ios_app_store.py --notes "What changed" --submit   # attach the build, What's New, App Review details, submit
 ./scripts/release_ios_app_store.py --release-now    # release an approved version (the default --release manual)

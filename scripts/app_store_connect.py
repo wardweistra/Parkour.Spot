@@ -95,6 +95,18 @@ class AppStoreConnect:
     def delete(self, path: str) -> dict:
         return self.request("DELETE", path)
 
+    @staticmethod
+    def upload_parts(operations: list[dict], data: bytes) -> None:
+        """Send a file to the upload operations Apple handed out for it."""
+        for op in operations:
+            chunk = data[op["offset"] : op["offset"] + op["length"]]
+            headers = {h["name"]: h["value"] for h in op.get("requestHeaders", [])}
+            response = requests.request(
+                op["method"], op["url"], data=chunk, headers=headers, timeout=120
+            )
+            if response.status_code >= 400:
+                raise ApiError(response)
+
     def upload_asset(self, create_path: str, rel_name: str, rel_type: str,
                      rel_id: str, asset_type: str, file: Path) -> dict:
         """Reserve, upload and commit a screenshot-like asset (Apple's
@@ -112,14 +124,7 @@ class AppStoreConnect:
                 }
             },
         )["data"]
-        for op in reservation["attributes"]["uploadOperations"]:
-            chunk = data[op["offset"] : op["offset"] + op["length"]]
-            headers = {h["name"]: h["value"] for h in op.get("requestHeaders", [])}
-            response = requests.request(
-                op["method"], op["url"], data=chunk, headers=headers, timeout=120
-            )
-            if response.status_code >= 400:
-                raise ApiError(response)
+        self.upload_parts(reservation["attributes"]["uploadOperations"], data)
         return self.patch(
             f"{create_path}/{reservation['id']}",
             {

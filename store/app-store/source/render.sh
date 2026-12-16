@@ -2,12 +2,10 @@
 # Frame the App Store screenshots from frame.html (captions in its FRAMES list,
 # shared with the Play listing). Raw captures in src/iphone, src/ipad and
 # src/duo-inner come from scripts/capture_store_screenshots.sh. Output:
-# ../graphics/<device>/<N>.png. scripts/upload_app_store_listing.py uploads the
-# iPhone and iPad sets; upload graphics/duo by hand in App Store Connect
-# (iPhone Duo, which takes up to 10). Pass device names (iphone ipad duo) to
-# render only those. With none, it also renders header.html, the
-# universal header and search results asset, to ../graphics/header.png: upload
-# that one by hand in App Store Connect.
+# ../graphics/<device>/<N>.png, uploaded by scripts/upload_app_store_listing.py.
+# Pass device names (iphone ipad duo) to render only those. With none, it also
+# renders header.html, the product page header, to ../graphics/header.png
+# (uploaded by the same script).
 set -euo pipefail
 cd "$(dirname "$0")"
 CHROME="${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"

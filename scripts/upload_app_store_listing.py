@@ -9,17 +9,21 @@
 """Upload the App Store listing text and screenshots.
 
 Reads store/app-store/listing-<locale>.md (name, subtitle, promotional text,
-description, keywords, URLs; categories from en-US) and
-store/app-store/graphics/{iphone,ipad}/<N>.png, then updates the App Store
-version that is still being prepared (Distribution → "Prepare for
-Submission"):
+description, keywords, URLs; categories from en-US) and the graphics in
+store/app-store/graphics: the {iphone,ipad,duo}/<N>.png screenshots and
+header.png, the product page header. Then updates the App Store version that
+is still being prepared (Distribution → "Prepare for Submission"):
 
     ./scripts/upload_app_store_listing.py --show      # print what App Store Connect has now
     ./scripts/upload_app_store_listing.py --dry-run   # check the files, list what would change
     ./scripts/upload_app_store_listing.py             # publish to the version being prepared
 
 Screenshot sets are replaced as a whole, and skipped when App Store Connect
-already has the same files in the same order. Regenerate the graphics with
+already has the same files in the same order. iPhone and iPad screenshots use
+the screenshot sets API, which has no iPhone Duo type; the iPhone Duo
+screenshots and the header go through the asset library, as placements on the
+version. Library images are never deleted (a live version may still show
+them): an image already in the library is reused. Regenerate the graphics with
 store/app-store/source/render.sh. Nothing goes live until that version is
 submitted and released (scripts/release_ios_app_store.py).
 
@@ -81,6 +85,29 @@ SCREENSHOT_SETS = {
 MAX_SCREENSHOTS = 10
 ASSET_TIMEOUT_SECONDS = 10 * 60
 
+# Graphics that go through the asset library, as placements on the version:
+# name → (files, placement type, placement group, accepted sizes, max count).
+# The group IDs come from GET /v1/appAssetLibraryRefData. Search results keep
+# their default (screenshots), so header.png is only the product page header.
+LIBRARY_PLACEMENTS = {
+    "iPhone Duo": (
+        lambda: numbered_pngs(GRAPHICS_DIR / "duo"),
+        "APP_SCREENSHOT",
+        "IPHONE_DUO_PROFILE",
+        {(2007, 2853), (2853, 2007), (1398, 2034), (2034, 1398)},
+        MAX_SCREENSHOTS,
+    ),
+    "header": (
+        lambda: [GRAPHICS_DIR / "header.png"],
+        "PRODUCT_PAGE_HEADER_ASSET",
+        "DEFAULT_PROFILE",
+        {(5244, 2950)},
+        1,
+    ),
+}
+# Marks the library images this script uploads; the rest is the file's MD5.
+REFERENCE_PREFIX = "listing-upload "
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
@@ -140,13 +167,43 @@ def png_size(path: Path) -> tuple[int, int]:
     return struct.unpack(">II", header[16:24])
 
 
+def png_has_alpha(path: Path) -> bool:
+    # IHDR's colour type: 4 is grey + alpha, 6 is RGBA. A tRNS chunk (before
+    # the image data) also makes a colour transparent.
+    data = path.read_bytes()
+    return data[25] in (4, 6) or b"tRNS" in data[: data.find(b"IDAT")]
+
+
+def numbered_pngs(folder: Path) -> list[Path]:
+    return sorted(
+        folder.glob("*.png"), key=lambda p: int(re.search(r"(\d+)", p.stem).group(1))
+    )
+
+
+def local_library_graphics() -> dict[str, list[Path]]:
+    graphics: dict[str, list[Path]] = {}
+    for name, (find_files, _, _, sizes, most) in LIBRARY_PLACEMENTS.items():
+        files = [f for f in find_files() if f.is_file()]
+        if not files:
+            print(f"   {name}: no files, left as it is")
+            continue
+        if len(files) > most:
+            sys.exit(f"❌ {name}: App Store Connect takes up to {most}, found {len(files)}")
+        for file in files:
+            size = png_size(file)
+            if size not in sizes:
+                accepted = ", ".join(f"{w}x{h}" for w, h in sorted(sizes))
+                sys.exit(f"❌ {file.name} is {'x'.join(map(str, size))}; {name} accepts {accepted}")
+            if png_has_alpha(file):
+                sys.exit(f"❌ {file}: App Store images can't have an alpha channel")
+        graphics[name] = files
+    return graphics
+
+
 def local_screenshots() -> dict[str, list[Path]]:
     sets: dict[str, list[Path]] = {}
     for folder, (display_type, sizes) in SCREENSHOT_SETS.items():
-        files = sorted(
-            (GRAPHICS_DIR / folder).glob("*.png"),
-            key=lambda p: int(re.search(r"(\d+)", p.stem).group(1)),
-        )
+        files = numbered_pngs(GRAPHICS_DIR / folder)
         if not 1 <= len(files) <= MAX_SCREENSHOTS:
             sys.exit(
                 f"❌ {GRAPHICS_DIR / folder}: App Store Connect needs 1 to "
@@ -352,10 +409,183 @@ def apply_screenshots(asc: AppStoreConnect, localization_id: str,
         )
 
 
+def check_library_groups(asc: AppStoreConnect, names: list[str]) -> None:
+    """Stop early if Apple renamed a placement type or group we rely on."""
+    allowed: dict[str, set[str]] = {}
+    for datum in asc.get("/appAssetLibraryRefData", **{"filter[features]": "APP_STORE_VERSIONS"})["data"]:
+        for feature in datum["attributes"].get("features", []):
+            if feature.get("featureId") != "APP_STORE_VERSIONS":
+                continue
+            for policy in feature.get("placementPolicies", []):
+                groups = allowed.setdefault(policy["placementType"], set())
+                for limit in policy.get("groupLimits", []):
+                    groups.update(limit.get("groupIds", []))
+    for name in names:
+        _, placement_type, group, _, _ = LIBRARY_PLACEMENTS[name]
+        if group not in allowed.get(placement_type, set()):
+            sys.exit(
+                f"❌ {name}: App Store Connect no longer offers {placement_type} in "
+                f"{group}. Check GET /v1/appAssetLibraryRefData and update "
+                "LIBRARY_PLACEMENTS."
+            )
+
+
+def version_placements(asc: AppStoreConnect, localization_id: str,
+                       placement_type: str, group: str) -> list[dict]:
+    """The localization's placements of one type and group, in order, each
+    with its image's attributes under "image"."""
+    response = asc.get(
+        f"/appStoreVersionLocalizations/{localization_id}/placements",
+        **{
+            "filter[placementType]": placement_type,
+            "filter[placementGroup]": group,
+            "include": "image",
+            "fields[appAssetLibraryImages]": "fileName,referenceName,state",
+            "limit": 50,
+        },
+    )
+    images = {i["id"]: i for i in response.get("included", []) if i["type"] == "appAssetLibraryImages"}
+    placements = []
+    for placement in response["data"]:
+        image_ref = ((placement.get("relationships") or {}).get("image") or {}).get("data") or {}
+        placement["image"] = images.get(image_ref.get("id"), {}).get("attributes", {})
+        placements.append(placement)
+    return placements
+
+
+def reference_name(file: Path) -> str:
+    return REFERENCE_PREFIX + hashlib.md5(file.read_bytes()).hexdigest()
+
+
+def wait_for_library_images(asc: AppStoreConnect, ids: dict[str, Path]) -> None:
+    deadline = time.monotonic() + ASSET_TIMEOUT_SECONDS
+    pending = dict(ids)
+    while pending and time.monotonic() < deadline:
+        for image_id, file in list(pending.items()):
+            attributes = asc.get(f"/appAssetLibraryImages/{image_id}")["data"]["attributes"]
+            state = attributes.get("state")
+            if state == "FAILED":
+                details = "; ".join(
+                    d.get("description") or d.get("code", "") for d in attributes.get("stateDetails") or []
+                )
+                sys.exit(f"❌ Apple rejected {file.name}: {details or 'no reason given'}")
+            if state not in ("AWAITING_UPLOAD", "UPLOAD_COMPLETE"):
+                pending.pop(image_id)
+        if pending:
+            time.sleep(5)
+    if pending:
+        sys.exit("❌ Library images still processing after 10 minutes; run again later.")
+
+
+def library_image(asc: AppStoreConnect, library_id: str, file: Path) -> tuple[str, bool]:
+    """The library image for this file: one already there with the same
+    contents, or a new upload. Returns (id, whether it was uploaded now)."""
+    name = reference_name(file)
+    for image in asc.get(
+        f"/appAssetLibraries/{library_id}/images",
+        **{"filter[referenceName]": name, "fields[appAssetLibraryImages]": "state", "limit": 10},
+    )["data"]:
+        if image["attributes"].get("state") not in ("FAILED", "ARCHIVED", "AWAITING_UPLOAD"):
+            return image["id"], False
+    data = file.read_bytes()
+    reservation = asc.post(
+        "/appAssetLibraryImages",
+        {
+            "data": {
+                "type": "appAssetLibraryImages",
+                "attributes": {
+                    "category": "CREATIVE_ASSETS"
+                    if file.name == "header.png"
+                    else "APP_SCREENSHOTS_AND_PREVIEWS",
+                    "fileName": file.name,
+                    "fileSize": len(data),
+                    "referenceName": name,
+                },
+                "relationships": {
+                    "assetLibrary": {"data": {"type": "appAssetLibraries", "id": library_id}}
+                },
+            }
+        },
+    )["data"]
+    asc.upload_parts(reservation["attributes"]["uploadOperations"], data)
+    asc.patch(
+        f"/appAssetLibraryImages/{reservation['id']}",
+        {"data": {"type": "appAssetLibraryImages", "id": reservation["id"], "attributes": {"uploaded": True}}},
+    )
+    return reservation["id"], True
+
+
+def apply_library(asc: AppStoreConnect, app_id: str, localization_id: str,
+                  wanted: dict[str, list[Path]], dry_run: bool) -> None:
+    check_library_groups(asc, list(wanted))
+    library_id = None
+    for name, files in wanted.items():
+        _, placement_type, group, _, _ = LIBRARY_PLACEMENTS[name]
+        current = version_placements(asc, localization_id, placement_type, group)
+        if [p["image"].get("referenceName") for p in current] == [reference_name(f) for f in files]:
+            print(f"   {name}: {len(files)} up to date")
+            continue
+        print(f"   {name}: replace {len(current)} with {len(files)}")
+        if dry_run:
+            continue
+        library_id = library_id or asc.get(f"/apps/{app_id}/assetLibrary")["data"]["id"]
+        images, uploaded = [], {}
+        for file in files:
+            image_id, is_new = library_image(asc, library_id, file)
+            print(f"🖼  {name}: {file.parent.name}/{file.name}" + ("" if is_new else " (already in the library)"), flush=True)
+            images.append(image_id)
+            if is_new:
+                uploaded[image_id] = file
+        wait_for_library_images(asc, uploaded)
+        for placement in current:
+            asc.delete(f"/appAssetLibraryPlacements/{placement['id']}")
+        localization = {"data": {"type": "appStoreVersionLocalizations", "id": localization_id}}
+        placements = [
+            asc.post(
+                "/appAssetLibraryPlacements",
+                {
+                    "data": {
+                        "type": "appAssetLibraryPlacements",
+                        "attributes": {"placementType": placement_type, "placementGroup": group},
+                        "relationships": {
+                            "image": {"data": {"type": "appAssetLibraryImages", "id": image_id}},
+                            "appStoreVersionLocalization": localization,
+                        },
+                    }
+                },
+            )["data"]["id"]
+            for image_id in images
+        ]
+        if len(placements) > 1:
+            asc.post(
+                "/appAssetLibraryPlacementOrderingRequests",
+                {
+                    "data": {
+                        "type": "appAssetLibraryPlacementOrderingRequests",
+                        "attributes": {"placementGroup": group},
+                        "relationships": {
+                            "orderedPlacements": {
+                                "data": [{"type": "appAssetLibraryPlacements", "id": i} for i in placements]
+                            },
+                            "appStoreVersionLocalization": localization,
+                        },
+                    }
+                },
+            )
+
+
+def show_library(asc: AppStoreConnect, localization_id: str) -> None:
+    for name, (_, placement_type, group, _, _) in LIBRARY_PLACEMENTS.items():
+        current = version_placements(asc, localization_id, placement_type, group)
+        files = ", ".join(p["image"].get("fileName") or "?" for p in current) or "none"
+        print(f"  {name} ({placement_type}, {group}): {len(current)}: {files}")
+
+
 def main() -> None:
     args = parse_args()
     fields, categories, content_rights = read_listing(args.locale)
     screenshots = {} if args.no_screenshots or args.show else local_screenshots()
+    library = {} if args.no_screenshots or args.show else local_library_graphics()
 
     asc = client_from_args(args)
     try:
@@ -392,6 +622,7 @@ def main() -> None:
                 ):
                     count = len(asc.get_all(f"/appScreenshotSets/{s['id']}/appScreenshots"))
                     print(f"  screenshots {s['attributes']['screenshotDisplayType']}: {count}")
+                show_library(asc, version_loc["id"])
             return
 
         print("📝 " + ("Would change:" if args.dry_run else "Updating:"))
@@ -404,7 +635,7 @@ def main() -> None:
             apply_categories(asc, info, categories, args.dry_run)
         if content_rights:
             apply_content_rights(asc, app_id, content_rights, args.dry_run)
-        if screenshots:
+        if screenshots or library:
             if version_loc is None and not args.dry_run:
                 version_loc = find_localization(
                     asc,
@@ -415,6 +646,7 @@ def main() -> None:
                 print("   screenshots: after the text is created")
             else:
                 apply_screenshots(asc, version_loc["id"], screenshots, args.dry_run)
+                apply_library(asc, app_id, version_loc["id"], library, args.dry_run)
     except ApiError as error:
         print(f"❌ App Store Connect rejected the request: {error}", file=sys.stderr)
         explain_auth_error(error)
