@@ -26,6 +26,7 @@ import '../../utils/explore_events_utils.dart';
 import '../../utils/explore_spots_utils.dart';
 import '../../widgets/event_card.dart';
 import '../../widgets/explore_bottom_sheet_header.dart';
+import '../../widgets/reserved_regions.dart';
 import '../../models/community_activity.dart';
 import '../../models/community_activity_lens.dart';
 import '../../services/community_activity_service.dart';
@@ -5253,150 +5254,161 @@ class SearchScreenState extends State<SearchScreen>
                               mainAxisSize: MainAxisSize.min,
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Container(
-                                  decoration: BoxDecoration(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .surface,
-                                    borderRadius: BorderRadius.circular(12),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: Colors.black.withValues(
-                                          alpha: 0.1,
+                                // Keeps the filter button clear of iPhone
+                                // Duo's status pill.
+                                AvoidReservedRegions(
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .surface,
+                                      borderRadius: BorderRadius.circular(12),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(
+                                            alpha: 0.1,
+                                          ),
+                                          blurRadius: 8,
+                                          offset: const Offset(0, 2),
                                         ),
-                                        blurRadius: 8,
-                                        offset: const Offset(0, 2),
-                                      ),
-                                    ],
-                                  ),
-                                  child: CallbackShortcuts(
-                                    bindings: {
-                                      const SingleActivator(
-                                        LogicalKeyboardKey.arrowDown,
-                                      ): _autocompleteSession.highlightNext,
-                                      const SingleActivator(
-                                        LogicalKeyboardKey.arrowUp,
-                                      ): _autocompleteSession.highlightPrevious,
-                                      const SingleActivator(
-                                        LogicalKeyboardKey.escape,
-                                      ): _searchFocusNode.unfocus,
-                                    },
-                                    child: TextField(
-                                      controller: _searchController,
-                                      focusNode: _searchFocusNode,
-                                      decoration: InputDecoration(
-                                        hintText: AppLocalizations.of(context)!
-                                            .exploreSearchHint,
-                                        prefixIcon: const Padding(
-                                          padding: EdgeInsets.only(left: 6),
-                                          child: Icon(Icons.search),
-                                        ),
-                                        suffixIcon: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            if (_isSearchingLocation ||
-                                                _isResolvingInitialLocation)
-                                              Padding(
-                                                padding: const EdgeInsets.all(
-                                                  12,
-                                                ),
-                                                child: SizedBox(
-                                                  width: 20,
-                                                  height: 20,
-                                                  child: CircularProgressIndicator(
-                                                    strokeWidth: 2,
-                                                    valueColor:
-                                                        AlwaysStoppedAnimation<
-                                                          Color
-                                                        >(
-                                                          Theme.of(context)
-                                                              .colorScheme
-                                                              .primary,
-                                                        ),
+                                      ],
+                                    ),
+                                    child: CallbackShortcuts(
+                                      bindings: {
+                                        const SingleActivator(
+                                          LogicalKeyboardKey.arrowDown,
+                                        ): _autocompleteSession.highlightNext,
+                                        const SingleActivator(
+                                          LogicalKeyboardKey.arrowUp,
+                                        ): _autocompleteSession
+                                            .highlightPrevious,
+                                        const SingleActivator(
+                                          LogicalKeyboardKey.escape,
+                                        ): _searchFocusNode.unfocus,
+                                      },
+                                      child: TextField(
+                                        controller: _searchController,
+                                        focusNode: _searchFocusNode,
+                                        decoration: InputDecoration(
+                                          hintText: AppLocalizations.of(
+                                            context,
+                                          )!.exploreSearchHint,
+                                          prefixIcon: const Padding(
+                                            padding: EdgeInsets.only(left: 6),
+                                            child: Icon(Icons.search),
+                                          ),
+                                          suffixIcon: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              if (_isSearchingLocation ||
+                                                  _isResolvingInitialLocation)
+                                                Padding(
+                                                  padding: const EdgeInsets.all(
+                                                    12,
                                                   ),
-                                                ),
-                                              ),
-                                            if (!_isSearchingLocation &&
-                                                !_isResolvingInitialLocation &&
-                                                _searchController
-                                                    .text
-                                                    .isNotEmpty)
-                                              IconButton(
-                                                icon: const Icon(Icons.clear),
-                                                tooltip: AppLocalizations.of(
-                                                  context,
-                                                )!.exploreClearSearchTooltip,
-                                                onPressed: () {
-                                                  _searchController.clear();
-                                                  _autocompleteSession.clear();
-                                                  setState(
-                                                    () => _searchQuery = '',
-                                                  );
-                                                },
-                                              ),
-                                            Padding(
-                                              padding: const EdgeInsets.only(
-                                                right: 6,
-                                              ),
-                                              child: Stack(
-                                                children: [
-                                                  IconButton(
-                                                    icon: ReliableIcon(
-                                                      icon: Icons.filter_list,
-                                                      color: _showFiltersDialog
-                                                          ? Theme.of(context)
+                                                  child: SizedBox(
+                                                    width: 20,
+                                                    height: 20,
+                                                    child: CircularProgressIndicator(
+                                                      strokeWidth: 2,
+                                                      valueColor:
+                                                          AlwaysStoppedAnimation<
+                                                            Color
+                                                          >(
+                                                            Theme.of(context)
                                                                 .colorScheme
-                                                                .primary
-                                                          : null,
+                                                                .primary,
+                                                          ),
                                                     ),
-                                                    tooltip: AppLocalizations.of(
-                                                      context,
-                                                    )!.exploreFiltersTooltip,
-                                                    onPressed: () =>
-                                                        _toggleFiltersDialog(),
                                                   ),
-                                                  if (_hasActiveFilters())
-                                                    Positioned(
-                                                      right: 8,
-                                                      top: 8,
-                                                      child: Container(
-                                                        width: 8,
-                                                        height: 8,
-                                                        decoration: BoxDecoration(
-                                                          color: Theme.of(
-                                                            context,
-                                                          ).colorScheme.primary,
-                                                          shape:
-                                                              BoxShape.circle,
+                                                ),
+                                              if (!_isSearchingLocation &&
+                                                  !_isResolvingInitialLocation &&
+                                                  _searchController
+                                                      .text
+                                                      .isNotEmpty)
+                                                IconButton(
+                                                  icon: const Icon(Icons.clear),
+                                                  tooltip: AppLocalizations.of(
+                                                    context,
+                                                  )!.exploreClearSearchTooltip,
+                                                  onPressed: () {
+                                                    _searchController.clear();
+                                                    _autocompleteSession
+                                                        .clear();
+                                                    setState(
+                                                      () => _searchQuery = '',
+                                                    );
+                                                  },
+                                                ),
+                                              Padding(
+                                                padding: const EdgeInsets.only(
+                                                  right: 6,
+                                                ),
+                                                child: Stack(
+                                                  children: [
+                                                    IconButton(
+                                                      icon: ReliableIcon(
+                                                        icon: Icons.filter_list,
+                                                        color:
+                                                            _showFiltersDialog
+                                                            ? Theme.of(context)
+                                                                  .colorScheme
+                                                                  .primary
+                                                            : null,
+                                                      ),
+                                                      tooltip: AppLocalizations.of(
+                                                        context,
+                                                      )!.exploreFiltersTooltip,
+                                                      onPressed: () =>
+                                                          _toggleFiltersDialog(),
+                                                    ),
+                                                    if (_hasActiveFilters())
+                                                      Positioned(
+                                                        right: 8,
+                                                        top: 8,
+                                                        child: Container(
+                                                          width: 8,
+                                                          height: 8,
+                                                          decoration: BoxDecoration(
+                                                            color:
+                                                                Theme.of(
+                                                                      context,
+                                                                    )
+                                                                    .colorScheme
+                                                                    .primary,
+                                                            shape:
+                                                                BoxShape.circle,
+                                                          ),
                                                         ),
                                                       ),
-                                                    ),
-                                                ],
+                                                  ],
+                                                ),
                                               ),
-                                            ),
-                                          ],
-                                        ),
-                                        border: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            12,
+                                            ],
                                           ),
-                                          borderSide: BorderSide.none,
-                                        ),
-                                        contentPadding:
-                                            const EdgeInsets.symmetric(
-                                              horizontal: 16,
-                                              vertical: 12,
+                                          border: OutlineInputBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              12,
                                             ),
+                                            borderSide: BorderSide.none,
+                                          ),
+                                          contentPadding:
+                                              const EdgeInsets.symmetric(
+                                                horizontal: 16,
+                                                vertical: 12,
+                                              ),
+                                        ),
+                                        onSubmitted: (_) {
+                                          final selected = _autocompleteSession
+                                              .highlightedOption;
+                                          if (selected != null) {
+                                            _selectAutocompleteOption(selected);
+                                          } else {
+                                            _searchAndNavigateToLocation();
+                                          }
+                                        },
                                       ),
-                                      onSubmitted: (_) {
-                                        final selected = _autocompleteSession
-                                            .highlightedOption;
-                                        if (selected != null) {
-                                          _selectAutocompleteOption(selected);
-                                        } else {
-                                          _searchAndNavigateToLocation();
-                                        }
-                                      },
                                     ),
                                   ),
                                 ),
@@ -5470,20 +5482,22 @@ class SearchScreenState extends State<SearchScreen>
                       children: [
                         Padding(
                           padding: const EdgeInsets.all(16),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                l10n.exploreFiltersDialogTitle,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .headlineSmall,
-                              ),
-                              IconButton(
-                                onPressed: _closeFiltersDialog,
-                                icon: const Icon(Icons.close),
-                              ),
-                            ],
+                          child: AvoidReservedRegions(
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  l10n.exploreFiltersDialogTitle,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineSmall,
+                                ),
+                                IconButton(
+                                  onPressed: _closeFiltersDialog,
+                                  icon: const Icon(Icons.close),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                         Flexible(

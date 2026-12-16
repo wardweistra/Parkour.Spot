@@ -47,6 +47,7 @@ import 'package:parkour_spot/services/locale_preferences_service.dart';
 import 'package:parkour_spot/services/web_push_subscription_service.dart';
 import 'package:parkour_spot/services/firebase_resume_watchdog.dart';
 import 'package:parkour_spot/widgets/inbox_notification_open_handler.dart';
+import 'package:parkour_spot/widgets/reserved_regions.dart';
 import 'package:parkour_spot/router/app_router.dart';
 import 'package:parkour_spot/firebase_options.dart';
 import 'package:parkour_spot/config/app_config.dart';
@@ -578,7 +579,9 @@ class _ParkourSpotAppState extends State<ParkourSpotApp> {
                 // localizations. Remove once they depend on material_ui.
                 builder: (context, child) =>
                     // ignore: deprecated_member_use
-                    MaterialUiCompatibilityBridge(child: child!),
+                    MaterialUiCompatibilityBridge(
+                      child: ReservedRegions(child: child!),
+                    ),
               );
             },
           ),

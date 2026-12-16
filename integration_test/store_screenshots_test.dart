@@ -7,6 +7,7 @@
 // production data, signed out. Location comes from a fake geolocator on
 // London's South Bank: no permission prompt over the screens, and the map
 // always starts in the same place.
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator_platform_interface/geolocator_platform_interface.dart';
 import 'package:integration_test/integration_test.dart';
@@ -89,6 +90,43 @@ void main() {
     }
   }
 
+  /// Waits, as long as it takes, until the app reaches Firestore. A firewall
+  /// on the Mac can hold a fresh install offline until someone allows it:
+  /// the test prints `STORE_OFFLINE` and the script asks for that.
+  Future<void> waitForNetwork(WidgetTester tester) async {
+    final spot = FirebaseFirestore.instance.doc('spots/$_spotId');
+    var reported = false;
+    final end = DateTime.now().add(const Duration(minutes: 30));
+    while (true) {
+      Object? error;
+      var done = false;
+      spot
+          .get(const GetOptions(source: Source.server))
+          .then<void>(
+            (_) {},
+            onError: (Object e) {
+              error = e;
+            },
+          )
+          .whenComplete(() => done = true);
+      while (!done) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      if (error == null) {
+        if (reported) debugPrint('STORE_ONLINE');
+        return;
+      }
+      if (DateTime.now().isAfter(end)) {
+        throw StateError('Still offline after 30 minutes: $error');
+      }
+      if (!reported) {
+        debugPrint('STORE_OFFLINE $error');
+        reported = true;
+      }
+      await wait(tester, 5);
+    }
+  }
+
   Future<void> shot(WidgetTester tester, String name, {int settle = 8}) async {
     await wait(tester, settle);
     debugPrint('STORE_SHOT $name');
@@ -111,6 +149,7 @@ void main() {
     app.main();
     // Splash, Firebase, first map data.
     await wait(tester, 12);
+    await waitForNetwork(tester);
 
     // 1. The map around the simulator's location (South Bank, London).
     await go(tester, '/explore');

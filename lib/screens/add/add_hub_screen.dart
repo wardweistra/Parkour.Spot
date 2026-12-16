@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../constants/spot_detail_ui.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/reserved_regions.dart';
 import 'add_hub_panels.dart';
 
 class AddHubScreen extends StatelessWidget {
@@ -31,30 +32,42 @@ class AddHubScreen extends StatelessWidget {
               SpotDetailUi.contentHorizontalPadding,
             ),
             children: [
-              Text(l10n.addHubHeading, style: theme.textTheme.titleLarge),
+              // The heading wraps beside iPhone Duo's status pill and the
+              // panels start below it.
+              AvoidReservedRegions(
+                child: Text(
+                  l10n.addHubHeading,
+                  style: theme.textTheme.titleLarge,
+                ),
+              ),
               const SizedBox(height: 8),
-              Text(
-                l10n.addHubSubtitle,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: scheme.onSurface.withValues(alpha: 0.7),
+              AvoidReservedRegions(
+                child: Text(
+                  l10n.addHubSubtitle,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurface.withValues(alpha: 0.7),
+                  ),
                 ),
               ),
               const SizedBox(height: 24),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final isWide = constraints.maxWidth >= 640;
-                  return AddHubPanelLayout(
-                    equalHeight: isWide,
-                    spotPanel: AddHubSpotPanel(
-                      fillHeight: isWide,
-                      onPressed: () => context.push('/spots/add'),
-                    ),
-                    eventPanel: AddHubEventPanel(
-                      fillHeight: isWide,
-                      onPressed: () => context.push('/events/add'),
-                    ),
-                  );
-                },
+              AvoidReservedRegions(
+                axis: Axis.vertical,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isWide = constraints.maxWidth >= 640;
+                    return AddHubPanelLayout(
+                      equalHeight: isWide,
+                      spotPanel: AddHubSpotPanel(
+                        fillHeight: isWide,
+                        onPressed: () => context.push('/spots/add'),
+                      ),
+                      eventPanel: AddHubEventPanel(
+                        fillHeight: isWide,
+                        onPressed: () => context.push('/events/add'),
+                      ),
+                    );
+                  },
+                ),
               ),
             ],
           ),

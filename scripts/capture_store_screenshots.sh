@@ -84,6 +84,13 @@ capture() {
       xcrun simctl privacy "$udid" grant location parkour.spot
       xcrun simctl location "$udid" set 51.5036,-0.1130
       echo "   📍 location access granted"
+    elif [[ "$line" == *STORE_OFFLINE* ]]; then
+      # A firewall (such as Intego) holds each fresh install offline until
+      # it's allowed; the test waits for that.
+      echo "   ⏳ no network: allow Runner in the firewall prompt, the test waits"
+      osascript -e 'display notification "Allow Runner in the firewall prompt" with title "Store screenshots are waiting"' 2>/dev/null || true
+    elif [[ "$line" == *STORE_ONLINE* ]]; then
+      echo "   🌐 online"
     elif [[ "$line" =~ STORE_SHOT\ ([a-z_]+) ]]; then
       name=${BASH_REMATCH[1]}
       if [ "$device" = duo ]; then
