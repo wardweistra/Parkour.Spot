@@ -3638,24 +3638,37 @@ class SearchScreenState extends State<SearchScreen>
     final useGrid = screenWidth >= 600; // Use grid layout on wider screens
 
     if (useGrid) {
-      // Calculate optimal grid dimensions based on screen size
       const maxCrossAxisExtent = 480.0;
-      const mainAxisExtent = 440.0; // Height to accommodate bottom content
+      const spacing = 12.0;
 
       return CustomScrollView(
         slivers: [
           SliverPadding(
             padding: const EdgeInsets.all(16),
-            sliver: SliverGrid(
-              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: maxCrossAxisExtent,
-                mainAxisExtent: mainAxisExtent,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-              ),
-              delegate: SliverChildBuilderDelegate((context, index) {
-                return _buildVisibleSpotCard(_visibleSpots[index], index);
-              }, childCount: _visibleSpots.length),
+            sliver: SliverLayoutBuilder(
+              builder: (context, constraints) {
+                // A card's photo is 16:9, so it grows with the column: size
+                // the row for the photo plus the text below it. A fixed 440
+                // fit narrow columns but cut off cards in wide ones (iPad or
+                // iPhone Duo in landscape).
+                final width = constraints.crossAxisExtent;
+                final columns = (width / (maxCrossAxisExtent + spacing))
+                    .ceil()
+                    .clamp(1, 99);
+                final columnWidth = (width - spacing * (columns - 1)) / columns;
+                final rowHeight = math.max(440.0, columnWidth * 9 / 16 + 256);
+                return SliverGrid(
+                  gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: maxCrossAxisExtent,
+                    mainAxisExtent: rowHeight,
+                    crossAxisSpacing: spacing,
+                    mainAxisSpacing: spacing,
+                  ),
+                  delegate: SliverChildBuilderDelegate((context, index) {
+                    return _buildVisibleSpotCard(_visibleSpots[index], index);
+                  }, childCount: _visibleSpots.length),
+                );
+              },
             ),
           ),
           SliverToBoxAdapter(child: _buildAddSpotSuggestion(compact: false)),
