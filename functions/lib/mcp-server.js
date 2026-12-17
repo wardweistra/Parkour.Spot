@@ -1,8 +1,13 @@
 /**
- * Stateless Streamable HTTP MCP server for ParkourSpot spots (API-key auth).
+ * Stateless Streamable HTTP MCP server for ParkourSpot spots, spot lists and
+ * events (API-key auth).
  */
 
-const {API_GRANT_SPOTS, API_GRANT_SPOT_LISTS} = require("./api-grants");
+const {
+  API_GRANT_EVENTS,
+  API_GRANT_SPOTS,
+  API_GRANT_SPOT_LISTS,
+} = require("./api-grants");
 const {SpotApiError, requireApiGrant} = require("./spot-api");
 
 const PROTOCOL_VERSION = "2024-11-05";
@@ -15,7 +20,9 @@ const SERVER_INSTRUCTIONS =
   "Use search_spots to find spots by name or map bounds, get_spot for " +
   "full details, and list_spot_list_spots to list every spot in a public " +
   "or unlisted spot list when you already have the list id. " +
-  "No writes, ratings, events, or admin tools.";
+  "Use search_events to find upcoming events by name, spot or map bounds " +
+  "(past events only per spot), and get_event for one event. " +
+  "No writes, ratings, or admin tools.";
 
 const TOOLS = [
   {
@@ -80,6 +87,65 @@ const TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: "search_events",
+    description:
+      "Search parkour events (jams, workshops, competitions). Give at least " +
+      "one of query, spotId, or all four bounds; every input given must " +
+      "match. Name and area searches return upcoming and ongoing events " +
+      "only; includePast adds past events and requires spotId. An event " +
+      "without an end time counts as past once it starts. Sorted by start " +
+      "time. Includes imported events still awaiting moderator review, " +
+      "never hidden events or duplicates. Returns events, totalCount, and " +
+      "shownCount.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: {
+          type: "string",
+          description:
+            "Search words (at least 2 characters); every word must match " +
+            "the start of a word in the event title or city",
+        },
+        spotId: {
+          type: "string",
+          description: "Only events linked to this spot document id",
+        },
+        includePast: {
+          type: "boolean",
+          description: "Also return past events. Requires spotId.",
+        },
+        limit: {
+          type: "integer",
+          description: "Max results (1–100). Default 50.",
+          minimum: 1,
+          maximum: 100,
+        },
+        minLat: {type: "number", description: "Southern bound latitude"},
+        maxLat: {type: "number", description: "Northern bound latitude"},
+        minLng: {type: "number", description: "Western bound longitude"},
+        maxLng: {type: "number", description: "Eastern bound longitude"},
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "get_event",
+    description:
+      "Get a single parkour event by its document id. A duplicate event " +
+      "is returned with duplicateOf set to the original event id.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        eventId: {
+          type: "string",
+          description: "Firestore event document id",
+        },
+      },
+      required: ["eventId"],
+      additionalProperties: false,
+    },
+  },
 ];
 
 /** Grant needed per tool. */
@@ -87,6 +153,8 @@ const TOOL_GRANTS = Object.freeze({
   search_spots: API_GRANT_SPOTS,
   get_spot: API_GRANT_SPOTS,
   list_spot_list_spots: API_GRANT_SPOT_LISTS,
+  search_events: API_GRANT_EVENTS,
+  get_event: API_GRANT_EVENTS,
 });
 
 /**
@@ -153,9 +221,10 @@ function jsonRpcError(id, code, message, data) {
 
 /**
  * @param {Object} spotApi createSpotApi() instance
+ * @param {Object} eventApi createEventApi() instance
  * @return {Function}
  */
-function createMcpHandler(spotApi) {
+function createMcpHandler(spotApi, eventApi) {
   /**
    * @param {Object} args
    * @param {string} clientId
@@ -197,6 +266,43 @@ function createMcpHandler(spotApi) {
     const result = await spotApi.listSpotsForSpotList(listId);
     await spotApi.recordApiClientUsage(clientId);
     return result;
+  }
+
+  /**
+   * The event API parses REST query strings, so booleans go in as text.
+   * @param {Object} args
+   * @param {string} clientId
+   * @return {Promise<Object>}
+   */
+  async function callSearchEvents(args, clientId) {
+    const input = args || {};
+    const includePast = typeof input.includePast === "boolean" ?
+      String(input.includePast) :
+      input.includePast;
+    const result = await eventApi.searchEventsForApi({
+      q: input.query,
+      spotId: input.spotId,
+      includePast,
+      limit: input.limit,
+      minLat: input.minLat,
+      maxLat: input.maxLat,
+      minLng: input.minLng,
+      maxLng: input.maxLng,
+    });
+    await spotApi.recordApiClientUsage(clientId);
+    return result;
+  }
+
+  /**
+   * @param {Object} args
+   * @param {string} clientId
+   * @return {Promise<Object>}
+   */
+  async function callGetEvent(args, clientId) {
+    const eventId = args && args.eventId;
+    const event = await eventApi.getEventForApi(eventId);
+    await spotApi.recordApiClientUsage(clientId);
+    return event;
   }
 
   /**
@@ -259,6 +365,10 @@ function createMcpHandler(spotApi) {
           toolResult = await callGetSpot(args, clientId);
         } else if (name === "list_spot_list_spots") {
           toolResult = await callListSpotListSpots(args, clientId);
+        } else if (name === "search_events") {
+          toolResult = await callSearchEvents(args, clientId);
+        } else if (name === "get_event") {
+          toolResult = await callGetEvent(args, clientId);
         } else {
           return jsonRpcResult(id, {
             content: [{type: "text", text: `Unknown tool: ${name}`}],

@@ -456,7 +456,7 @@ External machine clients can read spots, spot lists and events via:
 
 - **REST:** `GET https://parkour.spot/api/v1/spots` (name search `q` or bounds), `GET https://parkour.spot/api/v1/spots/:spotId`, and `GET https://parkour.spot/api/v1/spot-lists/:listId/spots` (every spot on a public or unlisted list, in list order)
 - **REST, events:** `GET https://parkour.spot/api/v1/events` (search by `q`, `spotId` and/or bounds) and `GET https://parkour.spot/api/v1/events/:eventId`
-- **MCP:** `POST https://parkour.spot/mcp` (Streamable HTTP JSON-RPC) with tools `search_spots`, `get_spot`, and `list_spot_list_spots`
+- **MCP:** `POST https://parkour.spot/mcp` (Streamable HTTP JSON-RPC) with tools `search_spots`, `get_spot`, `list_spot_list_spots`, `search_events`, and `get_event`
 
 `list_spot_list_spots` takes `listId`. Private lists and unknown ids both return not found. Spots keep list order; a section entry note is returned as `listNote`. Missing spot documents are omitted.
 
@@ -468,13 +468,15 @@ Each key has grants, set in **Admin → API clients → Edit grants**. A call wi
 |-------|------|-----------|
 | `spots` | `/spots`, `/spots/:spotId` | `search_spots`, `get_spot` |
 | `spot-lists` | `/spot-lists/:listId/spots` | `list_spot_list_spots` |
-| `events` | `/events`, `/events/:eventId` | — |
+| `events` | `/events`, `/events/:eventId` | `search_events`, `get_event` |
 
 Keys from before grants existed count as `spots` and `spot-lists`. New keys start with `spots`. Grants control the API only: events are also publicly readable in Firestore.
 
 `/events` needs at least one of `q` (2+ characters; every word must match the start of a word in the title or city), `spotId` (events linked to that spot; unknown spot is 404), or `minLat`, `maxLat`, `minLng`, `maxLng` (events on the map in that area). Every parameter given must match. Results are sorted by start time and include imports still awaiting moderator review, but never hidden events or duplicates. `limit` defaults to 50 (at most 100); `totalCount` counts all matches.
 
 Searches return upcoming and ongoing events. `includePast=true` adds past events, and only works with `spotId`: name and area search cover upcoming events only. An event without an end time counts as past once it starts, as in the app.
+
+The MCP tools `search_events` and `get_event` return the same data. `search_events` takes `query` (as `q`), `spotId`, the four bounds, `includePast` (a boolean) and `limit`.
 
 An event read by id may be a duplicate; it then has `duplicateOf`. Events include their `spotIds`, `spotListIds` and `parkourScoreEventIds`; a private list stays unreadable through `/spot-lists/:listId/spots`. `supaTakeoverId` is the SUPA Takeover the event stands for: its own, or for an original that has none, that of a takeover import marked as its duplicate (hidden duplicates don't count; with several, the lowest event id wins), as the event page shows it. It is null otherwise.
 

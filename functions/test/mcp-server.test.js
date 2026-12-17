@@ -65,7 +65,7 @@ describe("createMcpHandler", () => {
     return {
       authenticateApiClient: jest.fn().mockResolvedValue({
         clientId: "c1",
-        grants: ["spots", "spot-lists"],
+        grants: ["spots", "spot-lists", "events"],
       }),
       recordApiClientUsage: jest.fn().mockResolvedValue(undefined),
       searchSpotsForApi: jest.fn().mockResolvedValue({
@@ -80,8 +80,22 @@ describe("createMcpHandler", () => {
         totalCount: 1,
         shownCount: 1,
       }),
+      searchEventsForApi: jest.fn().mockResolvedValue({
+        events: [{id: "e1", title: "Sunday Jam"}],
+        totalCount: 1,
+        shownCount: 1,
+      }),
+      getEventForApi: jest.fn().mockResolvedValue({
+        id: "e1",
+        title: "Sunday Jam",
+      }),
       ...overrides,
     };
+  }
+
+  function twoApis() {
+    const api = createApi();
+    return [api, api];
   }
 
   it("rejects unauthorized requests", async () => {
@@ -90,7 +104,7 @@ describe("createMcpHandler", () => {
           new SpotApiError(401, "API key required"),
       ),
     });
-    const handler = createMcpHandler(api);
+    const handler = createMcpHandler(api, api);
     const res = mockRes();
     await handler({
       method: "POST",
@@ -102,7 +116,7 @@ describe("createMcpHandler", () => {
   });
 
   it("handles initialize", async () => {
-    const handler = createMcpHandler(createApi());
+    const handler = createMcpHandler(...twoApis());
     const res = mockRes();
     await handler({
       method: "POST",
@@ -118,7 +132,7 @@ describe("createMcpHandler", () => {
   });
 
   it("handles tools/list", async () => {
-    const handler = createMcpHandler(createApi());
+    const handler = createMcpHandler(...twoApis());
     const res = mockRes();
     await handler({
       method: "POST",
@@ -135,7 +149,7 @@ describe("createMcpHandler", () => {
         grants: ["spots", "events"],
       }),
     });
-    const handler = createMcpHandler(api);
+    const handler = createMcpHandler(api, api);
     const listRes = mockRes();
     await handler({
       method: "POST",
@@ -143,7 +157,7 @@ describe("createMcpHandler", () => {
       body: {jsonrpc: "2.0", id: 1, method: "tools/list"},
     }, listRes);
     expect(listRes.body.result.tools.map((tool) => tool.name))
-        .toEqual(["search_spots", "get_spot"]);
+        .toEqual(["search_spots", "get_spot", "search_events", "get_event"]);
 
     const callRes = mockRes();
     await handler({
@@ -163,7 +177,7 @@ describe("createMcpHandler", () => {
   });
 
   it("handles notifications with 202", async () => {
-    const handler = createMcpHandler(createApi());
+    const handler = createMcpHandler(...twoApis());
     const res = mockRes();
     await handler({
       method: "POST",
@@ -175,7 +189,7 @@ describe("createMcpHandler", () => {
 
   it("calls search_spots tool", async () => {
     const api = createApi();
-    const handler = createMcpHandler(api);
+    const handler = createMcpHandler(api, api);
     const res = mockRes();
     await handler({
       method: "POST",
@@ -205,7 +219,7 @@ describe("createMcpHandler", () => {
 
   it("calls get_spot tool", async () => {
     const api = createApi();
-    const handler = createMcpHandler(api);
+    const handler = createMcpHandler(api, api);
     const res = mockRes();
     await handler({
       method: "POST",
@@ -223,7 +237,7 @@ describe("createMcpHandler", () => {
 
   it("calls list_spot_list_spots tool", async () => {
     const api = createApi();
-    const handler = createMcpHandler(api);
+    const handler = createMcpHandler(api, api);
     const res = mockRes();
     await handler({
       method: "POST",
@@ -250,7 +264,7 @@ describe("createMcpHandler", () => {
           new SpotApiError(404, "Spot not found"),
       ),
     });
-    const handler = createMcpHandler(api);
+    const handler = createMcpHandler(api, api);
     const res = mockRes();
     await handler({
       method: "POST",
@@ -267,8 +281,179 @@ describe("createMcpHandler", () => {
     expect(res.body.result.content[0].text).toBe("Spot not found");
   });
 
+  it("hides and refuses event tools without the events grant", async () => {
+    const api = createApi({
+      authenticateApiClient: jest.fn().mockResolvedValue({
+        clientId: "c1",
+        grants: ["spots", "spot-lists"],
+      }),
+    });
+    const handler = createMcpHandler(api, api);
+    const listRes = mockRes();
+    await handler({
+      method: "POST",
+      headers: {},
+      body: {jsonrpc: "2.0", id: 1, method: "tools/list"},
+    }, listRes);
+    expect(listRes.body.result.tools.map((tool) => tool.name))
+        .toEqual(["search_spots", "get_spot", "list_spot_list_spots"]);
+
+    const callRes = mockRes();
+    await handler({
+      method: "POST",
+      headers: {},
+      body: {
+        jsonrpc: "2.0",
+        id: 2,
+        method: "tools/call",
+        params: {name: "get_event", arguments: {eventId: "e1"}},
+      },
+    }, callRes);
+    expect(callRes.body.result.isError).toBe(true);
+    expect(callRes.body.result.content[0].text).toContain("events");
+    expect(api.getEventForApi).not.toHaveBeenCalled();
+    expect(api.recordApiClientUsage).not.toHaveBeenCalled();
+  });
+
+  it("calls search_events tool with REST parameter names", async () => {
+    const spotApi = createApi();
+    const eventApi = {
+      searchEventsForApi: jest.fn().mockResolvedValue({
+        events: [{id: "e1", title: "Sunday Jam"}],
+        totalCount: 1,
+        shownCount: 1,
+      }),
+    };
+    const handler = createMcpHandler(spotApi, eventApi);
+    const res = mockRes();
+    await handler({
+      method: "POST",
+      headers: {},
+      body: {
+        jsonrpc: "2.0",
+        id: 7,
+        method: "tools/call",
+        params: {
+          name: "search_events",
+          arguments: {query: "jam", spotId: "s1", includePast: true, limit: 10},
+        },
+      },
+    }, res);
+    expect(eventApi.searchEventsForApi).toHaveBeenCalledWith({
+      q: "jam",
+      spotId: "s1",
+      includePast: "true",
+      limit: 10,
+      minLat: undefined,
+      maxLat: undefined,
+      minLng: undefined,
+      maxLng: undefined,
+    });
+    expect(spotApi.searchSpotsForApi).not.toHaveBeenCalled();
+    expect(spotApi.recordApiClientUsage).toHaveBeenCalledWith("c1");
+    expect(res.body.result.isError).toBeUndefined();
+    expect(res.body.result.content[0].text).toContain("Sunday Jam");
+  });
+
+  it("passes bounds and leaves includePast unset when absent", async () => {
+    const api = createApi();
+    const handler = createMcpHandler(api, api);
+    const res = mockRes();
+    await handler({
+      method: "POST",
+      headers: {},
+      body: {
+        jsonrpc: "2.0",
+        id: 8,
+        method: "tools/call",
+        params: {
+          name: "search_events",
+          arguments: {minLat: 52.3, maxLat: 52.4, minLng: 4.8, maxLng: 5.0},
+        },
+      },
+    }, res);
+    expect(api.searchEventsForApi).toHaveBeenCalledWith(
+        expect.objectContaining({
+          includePast: undefined,
+          minLat: 52.3,
+          maxLat: 52.4,
+          minLng: 4.8,
+          maxLng: 5.0,
+        }),
+    );
+  });
+
+  it("returns search_events validation errors as tool errors", async () => {
+    const api = createApi({
+      searchEventsForApi: jest.fn().mockRejectedValue(
+          new SpotApiError(400, "includePast=true requires spotId"),
+      ),
+    });
+    const handler = createMcpHandler(api, api);
+    const res = mockRes();
+    await handler({
+      method: "POST",
+      headers: {},
+      body: {
+        jsonrpc: "2.0",
+        id: 9,
+        method: "tools/call",
+        params: {
+          name: "search_events",
+          arguments: {query: "jam", includePast: true},
+        },
+      },
+    }, res);
+    expect(res.statusCode).toBe(200);
+    expect(res.body.result.isError).toBe(true);
+    expect(res.body.result.content[0].text)
+        .toBe("includePast=true requires spotId");
+    expect(api.recordApiClientUsage).not.toHaveBeenCalled();
+  });
+
+  it("calls get_event tool", async () => {
+    const api = createApi();
+    const handler = createMcpHandler(api, api);
+    const res = mockRes();
+    await handler({
+      method: "POST",
+      headers: {},
+      body: {
+        jsonrpc: "2.0",
+        id: 10,
+        method: "tools/call",
+        params: {name: "get_event", arguments: {eventId: "e1"}},
+      },
+    }, res);
+    expect(api.getEventForApi).toHaveBeenCalledWith("e1");
+    expect(api.recordApiClientUsage).toHaveBeenCalledWith("c1");
+    expect(res.body.result.content[0].text).toContain("Sunday Jam");
+  });
+
+  it("returns not found for get_event as a tool error", async () => {
+    const api = createApi({
+      getEventForApi: jest.fn().mockRejectedValue(
+          new SpotApiError(404, "Event not found"),
+      ),
+    });
+    const handler = createMcpHandler(api, api);
+    const res = mockRes();
+    await handler({
+      method: "POST",
+      headers: {},
+      body: {
+        jsonrpc: "2.0",
+        id: 11,
+        method: "tools/call",
+        params: {name: "get_event", arguments: {eventId: "missing"}},
+      },
+    }, res);
+    expect(res.body.result.isError).toBe(true);
+    expect(res.body.result.content[0].text).toBe("Event not found");
+  });
+
   it("rejects forbidden origin", async () => {
-    const handler = createMcpHandler(createApi());
+    const handler = createMcpHandler(...twoApis());
     const res = mockRes();
     await handler({
       method: "POST",

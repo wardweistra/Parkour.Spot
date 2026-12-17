@@ -13438,14 +13438,14 @@ exports.getSpotByApi = onRequest(
 
 /**
  * Hosted MCP (Streamable HTTP, JSON responses) at /mcp.
- * Same API-key auth and spot tools as the REST spots API.
+ * Same API-key auth, grants and data as the REST API (/api/v1).
  */
 exports.mcpServer = onRequest(
     {
       region: "europe-west1",
       cors: true,
     },
-    createMcpHandler(spotApi),
+    createMcpHandler(spotApi, eventApi),
 );
 
 // Admin callables for API client management
