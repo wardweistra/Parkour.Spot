@@ -14,7 +14,8 @@ class ParkourEvent {
   final bool isDateOnly;
   final String? timeZone;
 
-  /// `feed` when from ICS; `sourceDefault` when from sync source default.
+  /// `feed` when from the imported feed; `location` when looked up from the
+  /// event's location; `sourceDefault` when from the sync source's default.
   final String? timeZoneSource;
   final double? latitude;
   final double? longitude;

@@ -362,6 +362,9 @@ const {
   lookupTimeZoneFromCoordinates,
 } = require("./lib/timezone-lookup");
 const {
+  resolveTimedEventTimeZonesFromLocation,
+} = require("./lib/event-location-time-zone");
+const {
   LOCATION_QUERY_CACHE_COLLECTION,
   buildGeocodeQueryUrl,
   isCachedLocationUsable,
@@ -6257,6 +6260,37 @@ async function syncExternalEventSource(sourceDoc, options = {}) {
       });
     }
 
+    const locationTimeZoneStats = await resolveTimedEventTimeZonesFromLocation(
+        uniqueEvents,
+        {
+          getExistingData: (event) => {
+            const existing = existingByKey.get(event.externalEventKey);
+            return existing ? existing.data : null;
+          },
+          // Shares the geocode cache with the create/update builders below,
+          // so an address is geocoded at most once per run.
+          geocodeAddress: (address) => geocodeExternalEventAddress(
+              address,
+              externalEventGeocodeOptions,
+          ),
+          lookupTimeZone: (latitude, longitude) => {
+            const apiKey = process.env.GOOGLE_MAPS_API_KEY;
+            if (typeof apiKey !== "string" || apiKey.trim().length === 0) {
+              return Promise.resolve(null);
+            }
+            return lookupTimeZoneFromCoordinates(
+                latitude,
+                longitude,
+                apiKey.trim(),
+            );
+          },
+          sourceDefaultTimeZone,
+          warn: (code, details) => {
+            logger.warn(code, Object.assign({sourceId}, details || {}));
+          },
+        },
+    );
+
     let batch = db.batch();
     let operationCount = 0;
     const stats = {
@@ -6270,6 +6304,8 @@ async function syncExternalEventSource(sourceDoc, options = {}) {
       coordinatesBackfilled: 0,
       imagesBackfilled: 0,
       placeBackfilled: 0,
+      timeZonesFromLocation: locationTimeZoneStats.fromLocation,
+      timeZonesFromSourceDefault: locationTimeZoneStats.fromSourceDefault,
     };
 
     const commitBatch = async () => {

@@ -53,6 +53,8 @@ function emptyEventStats() {
     coordinatesBackfilled: 0,
     imagesBackfilled: 0,
     placeBackfilled: 0,
+    timeZonesFromLocation: 0,
+    timeZonesFromSourceDefault: 0,
   };
 }
 
