@@ -89,8 +89,12 @@ Future<PreparedImage?> _prepareDecodedElement({
   }
 
   final needsResize = width > maxDimension || height > maxDimension;
+  // A cut-off JPEG still decodes in the browser, so redraw it into a complete
+  // file rather than upload bytes that Flutter and the resize extension reject.
   final needsJpegNormalize =
-      contentType == 'image/png' || contentType == 'image/webp';
+      contentType == 'image/png' ||
+      contentType == 'image/webp' ||
+      (contentType == 'image/jpeg' && !isCompleteJpeg(bytes));
 
   if (contentType == 'image/gif') {
     if (needsResize) {

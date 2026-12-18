@@ -223,6 +223,55 @@ void main() {
     });
   });
 
+  group('isCompleteJpeg', () {
+    final complete = Uint8List.fromList(
+      img.encodeJpg(img.Image(width: 64, height: 64), quality: 90),
+    );
+
+    test('accepts a complete JPEG', () {
+      expect(isCompleteJpeg(complete), isTrue);
+    });
+
+    test('rejects a JPEG cut off before its end marker', () {
+      expect(isCompleteJpeg(complete.sublist(0, complete.length - 2)), isFalse);
+      expect(
+        isCompleteJpeg(complete.sublist(0, complete.length ~/ 2)),
+        isFalse,
+      );
+    });
+
+    test('accepts data appended after the end marker', () {
+      final withTrailer = Uint8List.fromList([
+        ...complete,
+        ...List<int>.filled(32, 0x42),
+      ]);
+      expect(isCompleteJpeg(withTrailer), isTrue);
+    });
+
+    test('rejects non-JPEG bytes', () {
+      expect(isCompleteJpeg(_minimalPngBytes()), isFalse);
+    });
+  });
+
+  group('truncated JPEG', () {
+    test(
+      'is re-encoded into a complete JPEG instead of passed through',
+      () async {
+        final complete = Uint8List.fromList(
+          img.encodeJpg(img.Image(width: 1200, height: 900), quality: 90),
+        );
+        final truncated = complete.sublist(0, complete.length - 2);
+        final result = await prepareImageForSpotPromotion(
+          truncated,
+          maxDimension: 2048,
+        );
+        expect(result.bytes, isNot(truncated));
+        expect(isCompleteJpeg(result.bytes), isTrue);
+        expect(result.contentType, 'image/jpeg');
+      },
+    );
+  });
+
   group('prepareImageForSpotPromotion fast path', () {
     test(
       'returns original JPEG bytes when already within max dimension',

@@ -156,11 +156,67 @@ bool isValidImageFormat(Uint8List bytes) {
   return null;
 }
 
+/// Whether JPEG [bytes] reach their end-of-image (EOI) marker.
+///
+/// Walks the marker segments and the entropy-coded scans (several in a
+/// progressive JPEG) until EOI, so data appended after it (such as the video
+/// in a motion photo) does not count. Phones sometimes hand over a file that
+/// was cut off: browsers still decode and show it, but Flutter's decoder and
+/// the resize extension's content filter reject it, so it must not be
+/// uploaded as is.
+bool isCompleteJpeg(Uint8List bytes) {
+  if (bytes.length < 4 || bytes[0] != 0xFF || bytes[1] != 0xD8) {
+    return false;
+  }
+
+  var index = 2;
+  while (index + 1 < bytes.length) {
+    if (bytes[index] != 0xFF) {
+      return false;
+    }
+    final marker = bytes[index + 1];
+    if (marker == 0xFF) {
+      index++; // Fill byte before a marker.
+      continue;
+    }
+    if (marker == 0xD9) {
+      return true;
+    }
+    if (marker == 0x01 || (marker >= 0xD0 && marker <= 0xD7)) {
+      index += 2;
+      continue;
+    }
+    if (index + 3 >= bytes.length) {
+      return false;
+    }
+    final segmentLength = (bytes[index + 2] << 8) | bytes[index + 3];
+    if (segmentLength < 2) {
+      return false;
+    }
+    index += 2 + segmentLength;
+
+    if (marker == 0xDA) {
+      // Entropy-coded data runs to the next marker that is neither a stuffed
+      // 0xFF00 nor a restart marker.
+      while (index + 1 < bytes.length) {
+        if (bytes[index] == 0xFF) {
+          final next = bytes[index + 1];
+          if (next != 0x00 && next != 0xFF && !(next >= 0xD0 && next <= 0xD7)) {
+            break;
+          }
+        }
+        index++;
+      }
+    }
+  }
+  return false;
+}
+
 PreparedImage? _tryPassThroughPreparedJpeg(
   Uint8List bytes, {
   required int maxDimension,
 }) {
-  if (detectContentType(bytes) != 'image/jpeg') {
+  if (detectContentType(bytes) != 'image/jpeg' || !isCompleteJpeg(bytes)) {
     return null;
   }
   final dimensions = readJpegDimensions(bytes);
@@ -188,7 +244,9 @@ PreparedImage _prepareFromDecoded({
   final needsResize =
       maxDimension > 0 &&
       (decoded.width > maxDimension || decoded.height > maxDimension);
-  final needsJpegReencode = jpegQuality > 0 && contentType == 'image/jpeg';
+  final needsJpegReencode =
+      contentType == 'image/jpeg' &&
+      (jpegQuality > 0 || !isCompleteJpeg(originalBytes));
 
   if (!needsResize && !needsJpegReencode) {
     return PreparedImage(bytes: originalBytes, contentType: contentType);
