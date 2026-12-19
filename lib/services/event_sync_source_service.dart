@@ -419,7 +419,9 @@ class EventSyncSourceService extends ChangeNotifier {
       return null;
     } catch (e) {
       _syncingSources.remove(sourceId);
-      _error = 'Failed to sync event source: $e';
+      // The function's own message already says what went wrong.
+      final message = e is FirebaseFunctionsException ? e.message : null;
+      _error = message ?? 'Failed to sync event source: $e';
       debugPrint(_error);
       notifyListeners();
       return null;

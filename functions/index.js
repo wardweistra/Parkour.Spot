@@ -219,6 +219,7 @@ const {
   selectDueEventSources,
   syncDueSources,
 } = require("./lib/event-sync-schedule");
+const {describeEventSyncError} = require("./lib/event-sync-error");
 const {
   SOURCE_KIND_SPOT,
   SOURCE_KIND_EVENT,
@@ -6955,6 +6956,7 @@ exports.syncEventSource = onCall(
       secrets: ["GOOGLE_MAPS_API_KEY", "SUPA_TAKEOVER_API_KEY"],
     },
     async (request) => {
+      let sourceData = null;
       try {
         await ensureAdmin(request);
         const {sourceId} = request.data || {};
@@ -6967,7 +6969,7 @@ exports.syncEventSource = onCall(
         if (!sourceDoc.exists) {
           throw new Error(`Event sync source with ID ${sourceId} not found`);
         }
-        const sourceData = sourceDoc.data() || {};
+        sourceData = sourceDoc.data() || {};
         if (sourceData.isActive === false) {
           throw new Error("Cannot sync an inactive event source");
         }
@@ -6984,7 +6986,8 @@ exports.syncEventSource = onCall(
         };
       } catch (error) {
         console.error("Error syncing event source:", error);
-        throw new Error(`Failed to sync event source: ${error.message}`);
+        const {code, message} = describeEventSyncError(error, sourceData);
+        throw new HttpsError(code, message);
       }
     },
 );
