@@ -57,12 +57,26 @@ const ROUTES = [
     pattern: /^\/api\/v1\/event-drafts\/?$/,
     grant: API_GRANT_EVENT_DRAFTS,
   },
+  {
+    name: "addEventDraftPhoto",
+    method: "POST",
+    pattern: /^\/api\/v1\/event-drafts\/([^/]+)\/photos$/,
+    grant: API_GRANT_EVENT_DRAFTS,
+  },
+  {
+    // The token in the path stands in for an API key.
+    name: "receiveDraftPhotoUpload",
+    method: "POST",
+    pattern: /^\/api\/v1\/draft-photo-uploads\/([^/]+)$/,
+    grant: null,
+  },
 ];
 
 /**
  * @param {string} path Without query string
  * @param {string=} method
- * @return {{name: string, grant: string, id: string|null}|null}
+ * @return {{name: string, grant: string|null, id: string|null}|null} Without a
+ *   grant, the route takes no API key
  */
 function matchApiRoute(path, method = "GET") {
   for (const {name, pattern, grant, method: routeMethod = "GET"} of ROUTES) {

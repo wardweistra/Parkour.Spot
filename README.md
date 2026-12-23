@@ -456,8 +456,8 @@ External machine clients can read spots, spot lists and events, and write privat
 
 - **REST:** `GET https://parkour.spot/api/v1/spots` (name search `q` or bounds), `GET https://parkour.spot/api/v1/spots/:spotId`, and `GET https://parkour.spot/api/v1/spot-lists/:listId/spots` (every spot on a public or unlisted list, in list order)
 - **REST, events:** `GET https://parkour.spot/api/v1/events` (search by `q`, `spotId` and/or bounds) and `GET https://parkour.spot/api/v1/events/:eventId`
-- **REST, event drafts:** `GET` and `POST https://parkour.spot/api/v1/event-drafts`, `GET` and `PATCH https://parkour.spot/api/v1/event-drafts/:draftId`
-- **MCP:** `POST https://parkour.spot/mcp` (Streamable HTTP JSON-RPC) with tools `search_spots`, `get_spot`, `list_spot_list_spots`, `search_events`, `get_event`, `create_event_draft`, `update_event_draft`, `get_event_draft`, and `list_event_drafts`
+- **REST, event drafts:** `GET` and `POST https://parkour.spot/api/v1/event-drafts`, `GET` and `PATCH https://parkour.spot/api/v1/event-drafts/:draftId`, `POST https://parkour.spot/api/v1/event-drafts/:draftId/photos`
+- **MCP:** `POST https://parkour.spot/mcp` (Streamable HTTP JSON-RPC) with tools `search_spots`, `get_spot`, `list_spot_list_spots`, `search_events`, `get_event`, `create_event_draft`, `update_event_draft`, `create_draft_photo_upload`, `get_event_draft`, and `list_event_drafts`
 
 `list_spot_list_spots` takes `listId`. Private lists and unknown ids both return not found. Spots keep list order; a section entry note is returned as `listNote`. Missing spot documents are omitted.
 
@@ -470,7 +470,7 @@ Each key has grants, set in **Admin → API clients → Edit grants**. A call wi
 | `spots` | `/spots`, `/spots/:spotId` | `search_spots`, `get_spot` |
 | `spot-lists` | `/spot-lists/:listId/spots` | `list_spot_list_spots` |
 | `events` | `/events`, `/events/:eventId` | `search_events`, `get_event` |
-| `event-drafts` | `/event-drafts`, `/event-drafts/:draftId` | `create_event_draft`, `update_event_draft`, `get_event_draft`, `list_event_drafts` |
+| `event-drafts` | `/event-drafts`, `/event-drafts/:draftId`, `/event-drafts/:draftId/photos` | `create_event_draft`, `update_event_draft`, `create_draft_photo_upload`, `get_event_draft`, `list_event_drafts` |
 
 A key can be linked to a Parkour·Spot user, when it is created or later with **Link user** in its menu. The link shows whose key it is and gives no extra access, except that `event-drafts` needs it: drafts go to that user.
 
@@ -500,7 +500,10 @@ curl -X POST https://parkour.spot/api/v1/event-drafts \
 - `schedule` is `startAt`, `endAt`, `isDateOnly` and `timeZone`, replaced as a whole. All-day events take dates (`2027-05-30`) and need a `timeZone`; others take date-times with an offset.
 - `Idempotency-Key` (`idempotencyKey` in MCP) is required. Repeating it returns the first draft (200 instead of 201). After that draft is submitted or deleted, it returns 409.
 - `PATCH` changes only the given fields; `null` clears one. It can overwrite edits the user made in the app.
-- Photos can only be added in the app. They are stored in `userDrafts/{uid}/{draftId}/`, readable by the owner only, and deleted with the draft.
+- Photos: over REST, `POST` the image file as the raw body to `/event-drafts/:draftId/photos` with the key and a `Content-Type` like `image/jpeg` (`curl --data-binary @photo.jpg`). In MCP, `create_draft_photo_upload` returns a link that takes one photo the same way without a key, once, within 10 minutes; a refused photo leaves the link usable. The client must be able to send HTTP requests itself.
+- JPEG, PNG, WebP or GIF, at most 20 MB, 64 megapixels and 20 photos per draft. A photo is stored as a JPEG of at most 1920 px without metadata such as GPS. Sending the same file twice adds it once.
+- Links are kept as token hashes in `draftPhotoUploads`; a TTL policy in `firestore.indexes.json` clears expired ones.
+- Photos are stored in `userDrafts/{uid}/{draftId}/`, readable by the owner only, and deleted with the draft.
 
 Example remote MCP client config (do not commit real keys):
 

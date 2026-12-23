@@ -641,6 +641,12 @@
   ],
   "fieldOverrides": [
     {
+      "collectionGroup": "draftPhotoUploads",
+      "fieldPath": "expiresAt",
+      "ttl": true,
+      "indexes": []
+    },
+    {
       "collectionGroup": "eventInterests",
       "fieldPath": "eventId",
       "indexes": [

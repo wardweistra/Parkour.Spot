@@ -26,6 +26,20 @@ enum DraftSaveResult {
   photosFailed,
 }
 
+/// Photo paths to store: those in the form, in its order, then photos an API
+/// client added since the form was loaded. [known] are the paths the form has
+/// seen, so that one it no longer has was removed there.
+@visibleForTesting
+List<String> mergeDraftPhotoPaths({
+  required Iterable<String> stored,
+  required List<String> inForm,
+  required Set<String> known,
+}) => [
+  ...inForm,
+  for (final path in stored)
+    if (!known.contains(path) && !inForm.contains(path)) path,
+];
+
 /// Private event drafts of a signed-in user (`users/{uid}/drafts`). A Cloud
 /// Function deletes the photos of a deleted draft.
 class EventDraftService {
@@ -101,12 +115,15 @@ class EventDraftService {
 
   /// Stores the draft first and its new photos after, so a bad connection
   /// costs the photos at most. [onPhotoStored] reports each stored photo, for a
-  /// retry to skip it. Throws when the draft itself could not be stored.
+  /// retry to skip it. [knownPhotoPaths] are all stored photos the form has
+  /// seen, also removed ones; others stay with the draft. Throws when the draft
+  /// itself could not be stored.
   Future<DraftSaveResult> saveDraft(
     String userId,
     EventDraft draft, {
     required bool isNew,
     required List<DraftPhoto> photos,
+    required Set<String> knownPhotoPaths,
     void Function(PreparedImage image, String path)? onPhotoStored,
     void Function(int current, int total)? onPhotoProgress,
   }) async {
@@ -114,19 +131,36 @@ class EventDraftService {
     final paths = [for (final photo in photos) photo.path];
     final newPhotoCount = paths.where((path) => path == null).length;
 
+    final fields = <String, dynamic>{
+      for (final MapEntry(:key, :value) in draft.toEditableFields().entries)
+        key: value ?? FieldValue.delete(),
+      'kind': EventDraft.kind,
+      if (isNew) 'createdAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
     final stored = await _write(
-      ref.set({
-        for (final MapEntry(:key, :value) in draft.toEditableFields().entries)
-          key: value ?? FieldValue.delete(),
-        'kind': EventDraft.kind,
-        'photoPaths': paths.whereType<String>().toList(),
-        if (isNew) 'createdAt': FieldValue.serverTimestamp(),
-        'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true)),
+      _setWithPhotoPaths(
+        ref,
+        fields,
+        paths.whereType<String>().toList(),
+        knownPhotoPaths,
+      ),
     );
     if (!stored) {
       // The web app keeps no local copy: closing the tab would lose it.
       if (kIsWeb) throw TimeoutException('Draft not stored', _writeTimeout);
+      // A transaction needs a connection; a plain write waits for one.
+      unawaited(
+        ref
+            .set({
+              ...fields,
+              'photoPaths': paths.whereType<String>().toList(),
+            }, SetOptions(merge: true))
+            .catchError(
+              (Object e) =>
+                  debugPrint('EventDraftService: queued save failed: $e'),
+            ),
+      );
       return newPhotoCount == 0
           ? DraftSaveResult.savedOffline
           : DraftSaveResult.photosFailed;
@@ -153,10 +187,15 @@ class EventDraftService {
           onPhotoStored?.call(image, path);
         }
         final linked = await _write(
-          ref.update({
-            'photoPaths': paths.whereType<String>().toList(),
-            'updatedAt': FieldValue.serverTimestamp(),
-          }),
+          _setWithPhotoPaths(
+            ref,
+            {
+              'kind': EventDraft.kind,
+              'updatedAt': FieldValue.serverTimestamp(),
+            },
+            paths.whereType<String>().toList(),
+            knownPhotoPaths,
+          ),
         );
         if (!linked) return DraftSaveResult.photosFailed;
       } catch (e) {
@@ -167,12 +206,38 @@ class EventDraftService {
     return DraftSaveResult.saved;
   }
 
+  /// Reads the stored photos in the same transaction, so that one an API client
+  /// adds at that moment is not lost.
+  Future<void> _setWithPhotoPaths(
+    DocumentReference<Map<String, dynamic>> ref,
+    Map<String, dynamic> fields,
+    List<String> inForm,
+    Set<String> known,
+  ) => _firestore.runTransaction((transaction) async {
+    final data = (await transaction.get(ref)).data();
+    final stored = data?['photoPaths'];
+    transaction.set(ref, {
+      ...fields,
+      'photoPaths': mergeDraftPhotoPaths(
+        stored: stored is List ? stored.whereType<String>() : const [],
+        inForm: inForm,
+        known: known,
+      ),
+    }, SetOptions(merge: true));
+  });
+
+  /// False without a connection.
   Future<bool> _write(Future<void> write) async {
     try {
       await write.timeout(_writeTimeout);
       return true;
     } on TimeoutException {
       return false;
+    } on FirebaseException catch (e) {
+      if (e.code == 'unavailable' || e.code == 'deadline-exceeded') {
+        return false;
+      }
+      rethrow;
     }
   }
 

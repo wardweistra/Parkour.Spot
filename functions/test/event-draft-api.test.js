@@ -1,5 +1,7 @@
+const sharp = require("sharp");
 const {
   MAX_OPEN_DRAFTS,
+  MAX_PHOTOS,
   createEventDraftApi,
   parseDraftFields,
 } = require("../lib/event-draft-api");
@@ -26,6 +28,7 @@ function fakeDb(seed = {}) {
     id: path.split("/").pop(),
     path,
     get: async () => snapOf(path),
+    set: async (data) => docs.set(path, {...data}),
     collection: (name) => collection(`${path}/${name}`),
   });
   const collection = (path) => ({
@@ -57,7 +60,12 @@ function fakeDb(seed = {}) {
     docs,
     collection,
     getAll: async (...refs) => refs.map((ref) => snapOf(ref.path)),
-    runTransaction: (fn) => fn({get: (ref) => ref.get(), set, update}),
+    runTransaction: (fn) => fn({
+      get: (ref) => ref.get(),
+      set,
+      update,
+      delete: (ref) => docs.delete(ref.path),
+    }),
   };
 }
 
@@ -69,7 +77,14 @@ function setup(seed = {}) {
     "spotLists/private": {visibility: "private"},
     ...seed,
   });
-  return {db, api: createEventDraftApi({db, FieldValue})};
+  const files = new Map();
+  const bucket = {
+    file: (path) => ({
+      save: async (bytes) => files.set(path, bytes),
+      delete: async () => files.delete(path),
+    }),
+  };
+  return {db, files, api: createEventDraftApi({db, FieldValue, bucket})};
 }
 
 describe("parseDraftFields", () => {
@@ -231,5 +246,128 @@ describe("reading and updating", () => {
     }
     expect(await api.listEventDrafts(CLIENT))
         .toEqual({drafts: [], totalCount: 0});
+  });
+});
+
+describe("draft photos", () => {
+  const DRAFT = "users/u1/drafts/d1";
+  const seed = (photoPaths = []) => ({
+    [DRAFT]: {kind: "event", createdByApiClientId: "c1", photoPaths},
+    "users/u1/drafts/own": {kind: "event", photoPaths: []},
+    "apiClients/c1": {
+      active: true, grants: ["event-drafts"], linkedUserId: "u1",
+    },
+  });
+  const photo = (background = "red") => sharp({
+    create: {width: 40, height: 20, channels: 3, background},
+  }).withExif({IFD0: {Copyright: "secret"}, IFD3: {GPSLatitudeRef: "N"}})
+      .withMetadata({orientation: 6}).jpeg().toBuffer();
+  const tokenOf = ({uploadUrl}) => uploadUrl.split("/").pop();
+
+  it("stores an upright JPEG without metadata", async () => {
+    const {api, db, files} = setup(seed(["userDrafts/u1/d1/mine"]));
+    const draft = await api.addEventDraftPhoto(CLIENT, "d1", await photo());
+    expect(draft.photoCount).toBe(2);
+    const [first, path] = db.docs.get(DRAFT).photoPaths;
+    expect(first).toBe("userDrafts/u1/d1/mine");
+    expect(path).toMatch(/^userDrafts\/u1\/d1\/api_[0-9a-f]{32}$/);
+    const meta = await sharp(files.get(path)).metadata();
+    expect(meta).toMatchObject({format: "jpeg", width: 20, height: 40});
+    expect(meta.exif).toBeUndefined();
+  });
+
+  it("adds the same photo once", async () => {
+    const {api} = setup(seed());
+    await api.addEventDraftPhoto(CLIENT, "d1", await photo());
+    const draft = await api.addEventDraftPhoto(CLIENT, "d1", await photo());
+    expect(draft.photoCount).toBe(1);
+  });
+
+  it("refuses what is not a supported photo", async () => {
+    const {api, files} = setup(seed());
+    const status = (bytes) => api.addEventDraftPhoto(CLIENT, "d1", bytes)
+        .then(() => 201, (error) => error.status);
+    const jpeg = await photo();
+    expect(await status(undefined)).toBe(400);
+    expect(await status(Buffer.alloc(0))).toBe(400);
+    expect(await status(Buffer.from("<svg xmlns='x'></svg>"))).toBe(415);
+    expect(await status(Buffer.from("....ftypheic...."))).toBe(415);
+    expect(await status(jpeg.subarray(0, 20))).toBe(422);
+    expect(await status(Buffer.alloc(20 * 1024 * 1024 + 1))).toBe(413);
+    expect(files.size).toBe(0);
+  });
+
+  it("keeps to the key's own drafts and the photo limit", async () => {
+    const full = Array.from({length: MAX_PHOTOS}, (_, i) => `p${i}`);
+    const {api, files} = setup(seed(full));
+    await expect(api.addEventDraftPhoto(CLIENT, "own", await photo()))
+        .rejects.toMatchObject({status: 404});
+    await expect(api.addEventDraftPhoto(CLIENT, "d1", await photo()))
+        .rejects.toMatchObject({status: 409});
+    await expect(api.createDraftPhotoUpload(CLIENT, "own"))
+        .rejects.toMatchObject({status: 404});
+    await expect(api.createDraftPhotoUpload(CLIENT, "d1"))
+        .rejects.toMatchObject({status: 409});
+    expect(files.size).toBe(0);
+  });
+
+  it("takes one photo per upload link", async () => {
+    const {api, db} = setup(seed());
+    const link = await api.createDraftPhotoUpload(CLIENT, "d1");
+    const token = tokenOf(link);
+    expect([...db.docs.keys()].join()).not.toContain(token);
+    // A refused photo leaves the link usable.
+    await expect(api.receiveDraftPhotoUpload(token, Buffer.from("no")))
+        .rejects.toMatchObject({status: 415});
+    expect(await api.receiveDraftPhotoUpload(token, await photo()))
+        .toEqual({clientId: "c1", result: {draftId: "d1", photoCount: 1}});
+    await expect(api.receiveDraftPhotoUpload(token, await photo("blue")))
+        .rejects.toMatchObject({status: 410});
+    expect(db.docs.get(DRAFT).photoPaths).toHaveLength(1);
+  });
+
+  it("adds one photo when a link is used twice at once", async () => {
+    const {api, db} = setup(seed());
+    const token = tokenOf(await api.createDraftPhotoUpload(CLIENT, "d1"));
+    const results = await Promise.allSettled([
+      api.receiveDraftPhotoUpload(token, await photo()),
+      api.receiveDraftPhotoUpload(token, await photo("blue")),
+    ]);
+    expect(results.map(({status}) => status).sort())
+        .toEqual(["fulfilled", "rejected"]);
+    expect(db.docs.get(DRAFT).photoPaths).toHaveLength(1);
+  });
+
+  it("refuses unknown and expired links, and links of a revoked key",
+      async () => {
+        const {api, db} = setup(seed());
+        await expect(api.receiveDraftPhotoUpload("nope", await photo()))
+            .rejects.toMatchObject({status: 410});
+        const token = tokenOf(await api.createDraftPhotoUpload(CLIENT, "d1"));
+        const key = db.docs.get("apiClients/c1");
+        db.docs.set("apiClients/c1", {...key, active: false});
+        await expect(api.receiveDraftPhotoUpload(token, await photo()))
+            .rejects.toMatchObject({status: 410});
+        db.docs.set("apiClients/c1", {...key, grants: ["events"]});
+        await expect(api.receiveDraftPhotoUpload(token, await photo()))
+            .rejects.toMatchObject({status: 403});
+        db.docs.set("apiClients/c1", key);
+        const path = [...db.docs.keys()]
+            .find((name) => name.startsWith("draftPhotoUploads/"));
+        db.docs.set(path, {...db.docs.get(path), expiresAt: new Date(0)});
+        await expect(api.receiveDraftPhotoUpload(token, await photo()))
+            .rejects.toMatchObject({status: 410});
+      });
+
+  it("removes the file when the draft goes during the upload", async () => {
+    const {api, db, files} = setup(seed());
+    const run = db.runTransaction;
+    db.runTransaction = (fn) => {
+      db.docs.delete(DRAFT);
+      return run(fn);
+    };
+    await expect(api.addEventDraftPhoto(CLIENT, "d1", await photo()))
+        .rejects.toMatchObject({status: 404});
+    expect(files.size).toBe(0);
   });
 });

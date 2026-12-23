@@ -63,6 +63,10 @@ describe("matchApiRoute", () => {
         .toEqual({name: "createEventDraft", grant, id: null});
     expect(matchApiRoute("/api/v1/event-drafts/d1", "PATCH"))
         .toEqual({name: "updateEventDraft", grant, id: "d1"});
+    expect(matchApiRoute("/api/v1/event-drafts/d1/photos", "POST"))
+        .toEqual({name: "addEventDraftPhoto", grant, id: "d1"});
+    expect(matchApiRoute("/api/v1/draft-photo-uploads/t1", "POST"))
+        .toEqual({name: "receiveDraftPhotoUpload", grant: null, id: "t1"});
     expect(allowedApiMethods("/api/v1/event-drafts/d1"))
         .toEqual(["GET", "PATCH"]);
   });

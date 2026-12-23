@@ -13410,18 +13410,20 @@ const spotApi = createSpotApi({
 });
 
 const eventApi = createEventApi({db, bucket});
-const eventDraftApi = createEventDraftApi({db, FieldValue});
+const eventDraftApi = createEventDraftApi({db, FieldValue, bucket});
 
 /**
  * Public API - spots, spot lists, events and event drafts under /api/v1.
  * Only drafts can be written. Routes and the
  * grant each one needs are in lib/api-routes.js.
- * Requires X-API-Key or Authorization: Bearer.
+ * Requires X-API-Key or Authorization: Bearer, except for photo upload links.
  */
 exports.getSpotByApi = onRequest(
     {
       region: "europe-west1",
       cors: true,
+      // Decodes draft photos.
+      memory: "1GiB",
     },
     async (req, res) => {
       try {
@@ -13435,6 +13437,14 @@ exports.getSpotByApi = onRequest(
         }
         if (!route) {
           res.status(404).json({error: "Not found"});
+          return;
+        }
+
+        if (route.name === "receiveDraftPhotoUpload") {
+          const {clientId, result} = await eventDraftApi
+              .receiveDraftPhotoUpload(route.id, req.rawBody);
+          await spotApi.recordApiClientUsage(clientId);
+          res.status(201).json(result);
           return;
         }
 
@@ -13461,6 +13471,11 @@ exports.getSpotByApi = onRequest(
           result = await eventDraftApi.updateEventDraft(
               client, route.id, req.body,
           );
+        } else if (route.name === "addEventDraftPhoto") {
+          result = await eventDraftApi.addEventDraftPhoto(
+              client, route.id, req.rawBody,
+          );
+          status = 201;
         } else if (route.name === "getEventDraft") {
           result = await eventDraftApi.getEventDraft(client, route.id);
         } else if (route.name === "listEventDrafts") {

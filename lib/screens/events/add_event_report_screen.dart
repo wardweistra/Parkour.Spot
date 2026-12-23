@@ -138,6 +138,9 @@ class _AddEventReportScreenState extends State<AddEventReportScreen>
   /// Storage path of each photo that is already stored with the draft.
   final Map<PreparedImage, String> _draftPhotoPaths = Map.identity();
 
+  /// Every stored photo this form has seen, also ones removed from it since.
+  final Set<String> _knownPhotoPaths = {};
+
   /// Form contents when it was opened or last saved.
   late List<Object?> _savedContents;
 
@@ -453,6 +456,9 @@ class _AddEventReportScreenState extends State<AddEventReportScreen>
       _draftPhotoPaths
         ..clear()
         ..addAll({for (final photo in photos) photo.image: photo.path!});
+      _knownPhotoPaths
+        ..clear()
+        ..addAll(draft.photoPaths);
       _isDraftStored = true;
       _isLoadingDraft = false;
       _syncScheduleDisplayControllers();
@@ -529,7 +535,11 @@ class _AddEventReportScreenState extends State<AddEventReportScreen>
           for (final image in images)
             DraftPhoto(image, path: _draftPhotoPaths[image]),
         ],
-        onPhotoStored: (image, path) => _draftPhotoPaths[image] = path,
+        knownPhotoPaths: {..._knownPhotoPaths},
+        onPhotoStored: (image, path) {
+          _draftPhotoPaths[image] = path;
+          _knownPhotoPaths.add(path);
+        },
       );
       _isDraftStored = true;
       if (result == DraftSaveResult.photosFailed) {
@@ -541,12 +551,12 @@ class _AddEventReportScreenState extends State<AddEventReportScreen>
         );
         return false;
       }
-      final removed = [
-        for (final MapEntry(:key, :value) in _draftPhotoPaths.entries)
-          if (!images.any((image) => identical(image, key))) value,
-      ];
-      _draftPhotoPaths.removeWhere((_, path) => removed.contains(path));
       if (result == DraftSaveResult.saved) {
+        final removed = _knownPhotoPaths.difference({
+          for (final image in images) ?_draftPhotoPaths[image],
+        });
+        _draftPhotoPaths.removeWhere((_, path) => removed.contains(path));
+        _knownPhotoPaths.removeAll(removed);
         unawaited(service.deletePhotos(removed));
       }
       _savedContents = contents;

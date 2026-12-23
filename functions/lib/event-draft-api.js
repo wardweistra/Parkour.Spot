@@ -7,7 +7,13 @@
  */
 
 const crypto = require("crypto");
-const {SpotApiError} = require("./spot-api");
+const {
+  API_GRANT_EVENT_DRAFTS,
+  grantsOfApiClient,
+  linkedUserIdOf,
+} = require("./api-grants");
+const {MAX_PHOTO_BYTES, PHOTO_TYPES, preparePhoto} = require("./draft-photo");
+const {SpotApiError, requireApiGrant} = require("./spot-api");
 const {isExpandableListVisibility} = require("./event-map-pins");
 const {
   dateEndToUtc,
@@ -16,7 +22,13 @@ const {
 } = require("./event-sync");
 
 const DRAFT_URL = "https://parkour.spot/events/add?draft=";
+const UPLOAD_URL = "https://parkour.spot/api/v1/draft-photo-uploads/";
 const EVENT_DRAFT_KIND = "event";
+/** Pending upload links by token hash. A Firestore TTL policy clears them. */
+const UPLOADS_COLLECTION = "draftPhotoUploads";
+const UPLOAD_LINK_MS = 10 * 60 * 1000;
+/** As in the app, see EventReportService.maxSuggestedPhotos. */
+const MAX_PHOTOS = 20;
 const MAX_OPEN_DRAFTS = 50;
 const MAX_TITLE = 200;
 const MAX_DESCRIPTION = 2000;
@@ -343,9 +355,10 @@ function serializeEventDraft(id, data) {
  * @param {Object} deps
  * @param {FirebaseFirestore.Firestore} deps.db
  * @param {Object} deps.FieldValue
+ * @param {Object} deps.bucket Storage bucket
  * @return {Object}
  */
-function createEventDraftApi({db, FieldValue}) {
+function createEventDraftApi({db, FieldValue, bucket}) {
   /**
    * @param {Object} client Authenticated API client
    * @return {Object} The linked user's drafts collection
@@ -538,11 +551,190 @@ function createEventDraftApi({db, FieldValue}) {
     return {drafts, totalCount: drafts.length};
   }
 
-  return {createEventDraft, updateEventDraft, getEventDraft, listEventDrafts};
+  /**
+   * @param {Object} data Draft
+   * @return {string[]}
+   */
+  function photoPathsWithRoom(data) {
+    const paths = Array.isArray(data.photoPaths) ? data.photoPaths : [];
+    if (paths.length >= MAX_PHOTOS) {
+      throw new SpotApiError(
+          409, `A draft can have at most ${MAX_PHOTOS} photos`,
+      );
+    }
+    return paths;
+  }
+
+  /**
+   * Stores a photo and adds it to the draft. The file is named after its
+   * content, so sending the same photo again changes nothing.
+   * @param {Object} client
+   * @param {*} draftId
+   * @param {*} bytes Raw request body
+   * @param {Object=} uploadRef Upload link to use up together with adding the
+   *   photo, so that a link adds one photo at most
+   * @return {Promise<Object>} The draft
+   */
+  async function addPhoto(client, draftId, bytes, uploadRef) {
+    const ref = draftRef(client, draftId);
+    const before = await ref.get();
+    if (!isOwnEventDraft(before, client)) {
+      throw new SpotApiError(404, "Draft not found");
+    }
+    const hash = Buffer.isBuffer(bytes) ?
+      crypto.createHash("sha256").update(bytes).digest("hex").slice(0, 32) :
+      "";
+    const path = `userDrafts/${client.linkedUserId}/${ref.id}/api_${hash}`;
+    const isStored = (data) => (data.photoPaths || []).includes(path);
+    if (!isStored(before.data())) {
+      photoPathsWithRoom(before.data());
+      const jpeg = await preparePhoto(bytes);
+      await bucket.file(path).save(jpeg, {
+        resumable: false,
+        metadata: {
+          contentType: "image/jpeg",
+          cacheControl: "private, max-age=0",
+        },
+      });
+    }
+
+    let isDraftGone = false;
+    try {
+      await db.runTransaction(async (tx) => {
+        isDraftGone = false;
+        const snap = await tx.get(ref);
+        const upload = uploadRef ? await tx.get(uploadRef) : null;
+        if (!isOwnEventDraft(snap, client)) {
+          isDraftGone = true;
+          throw new SpotApiError(404, "Draft not found");
+        }
+        if (upload && !upload.exists) throw uploadLinkGone();
+        if (!isStored(snap.data())) {
+          tx.update(ref, {
+            photoPaths: [...photoPathsWithRoom(snap.data()), path],
+            updatedAt: FieldValue.serverTimestamp(),
+          });
+        }
+        if (uploadRef) tx.delete(uploadRef);
+      });
+    } catch (error) {
+      // The files of a draft go when it is deleted, but this one came after.
+      // Any other leftover goes with the draft.
+      if (isDraftGone) {
+        await bucket.file(path).delete({ignoreNotFound: true});
+      }
+      throw error;
+    }
+    return getEventDraft(client, ref.id);
+  }
+
+  /**
+   * @param {Object} client
+   * @param {*} draftId
+   * @param {*} bytes Raw request body
+   * @return {Promise<Object>} The draft
+   */
+  async function addEventDraftPhoto(client, draftId, bytes) {
+    return addPhoto(client, draftId, bytes);
+  }
+
+  /** @return {SpotApiError} */
+  function uploadLinkGone() {
+    return new SpotApiError(
+        410, "This upload link was used or has expired. Ask for a new one",
+    );
+  }
+
+  /**
+   * A link that takes one photo for one draft without an API key, so that an
+   * AI client can send the file outside the conversation.
+   * @param {Object} client
+   * @param {*} draftId
+   * @return {Promise<Object>}
+   */
+  async function createDraftPhotoUpload(client, draftId) {
+    const ref = draftRef(client, draftId);
+    const snap = await ref.get();
+    if (!isOwnEventDraft(snap, client)) {
+      throw new SpotApiError(404, "Draft not found");
+    }
+    photoPathsWithRoom(snap.data());
+    const token = crypto.randomBytes(32).toString("base64url");
+    const expiresAt = new Date(Date.now() + UPLOAD_LINK_MS);
+    await uploadDocOf(token).set({
+      clientId: client.clientId,
+      draftId: ref.id,
+      expiresAt,
+    });
+    const uploadUrl = UPLOAD_URL + token;
+    return {
+      uploadUrl,
+      method: "POST",
+      expiresAt: expiresAt.toISOString(),
+      maxBytes: MAX_PHOTO_BYTES,
+      contentTypes: PHOTO_TYPES,
+      example:
+        "curl --fail-with-body --data-binary @photo.jpg " +
+        // Without "Expect:", curl waits for a go-ahead before sending a large
+        // file, which not every proxy passes on.
+        `-H "Content-Type: image/jpeg" -H "Expect:" "${uploadUrl}"`,
+    };
+  }
+
+  /**
+   * @param {string} token
+   * @return {Object} Document of an upload link; the token is stored hashed
+   */
+  function uploadDocOf(token) {
+    return db.collection(UPLOADS_COLLECTION)
+        .doc(crypto.createHash("sha256").update(token).digest("hex"));
+  }
+
+  /**
+   * Takes the photo sent to an upload link. A refused photo leaves the link
+   * usable. The key must still be active, granted and linked.
+   * @param {string} token
+   * @param {*} bytes Raw request body
+   * @return {Promise<{clientId: string, result: Object}>}
+   */
+  async function receiveDraftPhotoUpload(token, bytes) {
+    const uploadRef = uploadDocOf(token);
+    const upload = (await uploadRef.get()).data();
+    const expiresAt = upload && upload.expiresAt;
+    if (!expiresAt ||
+        new Date(isoOrNull(expiresAt)).getTime() <= Date.now()) {
+      throw uploadLinkGone();
+    }
+    const clientSnap = await db.collection("apiClients")
+        .doc(upload.clientId).get();
+    const stored = clientSnap.data();
+    if (!stored || stored.active !== true) throw uploadLinkGone();
+    requireApiGrant(grantsOfApiClient(stored), API_GRANT_EVENT_DRAFTS);
+    const client = {
+      clientId: upload.clientId,
+      linkedUserId: linkedUserIdOf(stored),
+    };
+    const draft = await addPhoto(client, upload.draftId, bytes, uploadRef);
+    return {
+      clientId: upload.clientId,
+      result: {draftId: draft.id, photoCount: draft.photoCount},
+    };
+  }
+
+  return {
+    addEventDraftPhoto,
+    createDraftPhotoUpload,
+    createEventDraft,
+    getEventDraft,
+    listEventDrafts,
+    receiveDraftPhotoUpload,
+    updateEventDraft,
+  };
 }
 
 module.exports = {
   MAX_OPEN_DRAFTS,
+  MAX_PHOTOS,
   createEventDraftApi,
   parseDraftFields,
   serializeEventDraft,

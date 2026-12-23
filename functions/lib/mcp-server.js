@@ -26,6 +26,8 @@ const SERVER_INSTRUCTIONS =
   "With the event-drafts grant, create_event_draft saves a private draft " +
   "in the account the key belongs to. That person checks it and submits it " +
   "in the app: nothing can be published from here. " +
+  "To add photos to a draft, call create_draft_photo_upload and send each " +
+  "file to its uploadUrl. " +
   "No other writes, ratings, or admin tools.";
 
 const DRAFT_INPUT_PROPERTIES = {
@@ -253,6 +255,28 @@ const TOOLS = [
     },
   },
   {
+    name: "create_draft_photo_upload",
+    description:
+      "Get a link to add one photo to a draft this key created. Then POST " +
+      "the image file as the raw request body to uploadUrl, for example with " +
+      "the curl command in the result. Never paste image data into a tool " +
+      "call. The link needs no API key, works once and expires after 10 " +
+      "minutes; ask for one per photo. If you cannot send HTTP requests, " +
+      "the person can add photos in the app through the draft's url.",
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
+    inputSchema: {
+      type: "object",
+      properties: {draftId: {type: "string"}},
+      required: ["draftId"],
+      additionalProperties: false,
+    },
+  },
+  {
     name: "get_event_draft",
     description:
       "Get one draft this key created. A submitted or deleted draft is not " +
@@ -286,6 +310,7 @@ const TOOL_GRANTS = Object.freeze({
   get_event: API_GRANT_EVENTS,
   create_event_draft: API_GRANT_EVENT_DRAFTS,
   update_event_draft: API_GRANT_EVENT_DRAFTS,
+  create_draft_photo_upload: API_GRANT_EVENT_DRAFTS,
   get_event_draft: API_GRANT_EVENT_DRAFTS,
   list_event_drafts: API_GRANT_EVENT_DRAFTS,
 });
@@ -455,6 +480,8 @@ function createMcpHandler(spotApi, eventApi, eventDraftApi) {
     } else if (name === "update_event_draft") {
       const {draftId, ...fields} = args;
       result = await eventDraftApi.updateEventDraft(client, draftId, fields);
+    } else if (name === "create_draft_photo_upload") {
+      result = await eventDraftApi.createDraftPhotoUpload(client, args.draftId);
     } else if (name === "get_event_draft") {
       result = await eventDraftApi.getEventDraft(client, args.draftId);
     } else {
