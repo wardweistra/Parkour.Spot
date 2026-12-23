@@ -1,16 +1,6 @@
 rules_version = '2';
 service firebase.storage {
-  // Align with Firestore `requestingUserIsAdmin`: custom claim `admin` OR users doc flag.
-  function requestingUserIsAdmin() {
-    return request.auth != null && (
-      request.auth.token.admin == true ||
-      (
-        firestore.exists(/databases/(default)/documents/users/$(request.auth.uid)) &&
-        firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.isAdmin == true
-      )
-    );
-  }
-
+  // Custom claim `admin`, or the admin or moderator flag on the users doc.
   function requestingUserIsStaff() {
     return request.auth != null && (
       request.auth.token.admin == true ||
@@ -70,6 +60,15 @@ service firebase.storage {
       allow write: if request.auth != null && request.auth.uid == userId;
     }
     
+    // Photos of drafts - private to the owner. A Cloud Function deletes them
+    // with the draft.
+    match /userDrafts/{userId}/{draftId}/{fileName} {
+      allow read, delete: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null && request.auth.uid == userId
+        && request.resource.size < 20 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
     // General media - anyone can read, authenticated users can upload
     match /media/{allPaths=**} {
       allow read: if true;

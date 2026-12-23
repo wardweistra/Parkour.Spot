@@ -1,13 +1,39 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../../constants/spot_detail_ui.dart';
 import '../../l10n/app_localizations.dart';
+import '../../models/event_draft.dart';
+import '../../services/auth_service.dart';
+import '../../services/event_draft_service.dart';
+import '../../widgets/draft_links.dart';
 import '../../widgets/reserved_regions.dart';
 import 'add_hub_panels.dart';
 
-class AddHubScreen extends StatelessWidget {
+class AddHubScreen extends StatefulWidget {
   const AddHubScreen({super.key});
+
+  @override
+  State<AddHubScreen> createState() => _AddHubScreenState();
+}
+
+class _AddHubScreenState extends State<AddHubScreen> {
+  String? _userId;
+
+  /// Null while signed out.
+  Stream<List<EventDraft>>? _drafts;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final userId = context.watch<AuthService>().currentUser?.uid;
+    if (userId == _userId) return;
+    _userId = userId;
+    _drafts = userId == null
+        ? null
+        : context.read<EventDraftService>().watchDrafts(userId);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -69,6 +95,11 @@ class AddHubScreen extends StatelessWidget {
                   },
                 ),
               ),
+              if (_drafts != null)
+                DraftsLink(
+                  drafts: _drafts!,
+                  onPressed: () => context.push('/profile/drafts'),
+                ),
             ],
           ),
         ),

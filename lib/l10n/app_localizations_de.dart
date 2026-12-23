@@ -6658,4 +6658,125 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get deleteAccountHidePassword => 'Passwort verbergen';
+
+  @override
+  String get draftsTitle => 'Entwürfe';
+
+  @override
+  String get draftsSubtitle => 'Events, die du noch nicht eingereicht hast';
+
+  @override
+  String get draftsSignInPrompt => 'Melde dich an, um deine Entwürfe zu sehen';
+
+  @override
+  String get draftsEmptyTitle => 'Keine Entwürfe';
+
+  @override
+  String get draftsEmptyDescription =>
+      'Noch nicht bereit, ein Event einzureichen? Speichere es als Entwurf und stelle es später hier fertig. Nur du siehst deine Entwürfe.';
+
+  @override
+  String get draftsLoadFailed => 'Deine Entwürfe konnten nicht geladen werden.';
+
+  @override
+  String get draftsUntitledEvent => 'Event ohne Titel';
+
+  @override
+  String draftsMissing(String items) {
+    return 'Fehlt noch: $items';
+  }
+
+  @override
+  String get draftsMissingTitle => 'Titel';
+
+  @override
+  String get draftsMissingDate => 'Datum';
+
+  @override
+  String get draftsMissingLocation => 'Ort';
+
+  @override
+  String get draftsReady => 'Bereit zum Einreichen';
+
+  @override
+  String get draftsDatePassed => 'Das Datum ist vorbei';
+
+  @override
+  String draftsCreatedBy(String name) {
+    return 'Hinzugefügt von $name';
+  }
+
+  @override
+  String get draftsDeleteTooltip => 'Entwurf löschen';
+
+  @override
+  String get draftsDeleteTitle => 'Diesen Entwurf löschen?';
+
+  @override
+  String get draftsDeleteMessage =>
+      'Auch die Fotos werden gelöscht. Das kann nicht rückgängig gemacht werden.';
+
+  @override
+  String get draftsDeleteConfirm => 'Löschen';
+
+  @override
+  String get draftsDeleteFailed =>
+      'Der Entwurf konnte nicht gelöscht werden. Bitte versuche es erneut.';
+
+  @override
+  String get draftEditTitle => 'Entwurf bearbeiten';
+
+  @override
+  String get draftNotFound => 'Diesen Entwurf gibt es nicht mehr.';
+
+  @override
+  String get draftLoadFailed => 'Der Entwurf konnte nicht geöffnet werden.';
+
+  @override
+  String get draftSaveButton => 'Entwurf speichern';
+
+  @override
+  String get draftSaving => 'Entwurf wird gespeichert…';
+
+  @override
+  String get draftSaved => 'Entwurf gespeichert. Nur du kannst ihn sehen.';
+
+  @override
+  String get draftSavedOffline =>
+      'Entwurf auf diesem Gerät gespeichert. Er wird synchronisiert, sobald du wieder online bist.';
+
+  @override
+  String get draftSaveFailed =>
+      'Der Entwurf konnte nicht gespeichert werden. Bitte versuche es erneut.';
+
+  @override
+  String get draftPhotosSaveFailed =>
+      'Der Entwurf ist gespeichert, aber nicht alle Fotos. Bleib auf dieser Seite und versuche es erneut.';
+
+  @override
+  String get draftLeaveTitle => 'Als Entwurf speichern?';
+
+  @override
+  String get draftLeaveMessage =>
+      'Du kannst es später fertigstellen. Nur du siehst deine Entwürfe.';
+
+  @override
+  String get draftLeaveKeepEditing => 'Weiter bearbeiten';
+
+  @override
+  String get draftLeaveDiscard => 'Änderungen verwerfen';
+
+  @override
+  String get addEventDateRequired => 'Wähle ein Datum.';
+
+  @override
+  String draftsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Entwürfe',
+      one: '$count Entwurf',
+    );
+    return '$_temp0';
+  }
 }

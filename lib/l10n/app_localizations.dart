@@ -10471,6 +10471,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hide password'**
   String get deleteAccountHidePassword;
+
+  /// Title of the list of unsubmitted events
+  ///
+  /// In en, this message translates to:
+  /// **'Drafts'**
+  String get draftsTitle;
+
+  /// Subtitle under Drafts in My activities
+  ///
+  /// In en, this message translates to:
+  /// **'Events you haven\'t submitted yet'**
+  String get draftsSubtitle;
+
+  /// Drafts screen, signed out
+  ///
+  /// In en, this message translates to:
+  /// **'Log in to see your drafts'**
+  String get draftsSignInPrompt;
+
+  /// Drafts screen without drafts
+  ///
+  /// In en, this message translates to:
+  /// **'No drafts'**
+  String get draftsEmptyTitle;
+
+  /// Drafts screen without drafts: explanation
+  ///
+  /// In en, this message translates to:
+  /// **'Not ready to submit an event? Save it as a draft and finish it here later. Only you can see your drafts.'**
+  String get draftsEmptyDescription;
+
+  /// Drafts screen: loading failed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your drafts.'**
+  String get draftsLoadFailed;
+
+  /// Name of a draft event without a title
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled event'**
+  String get draftsUntitledEvent;
+
+  /// What a draft still needs; items is a comma-separated list of title, date and location
+  ///
+  /// In en, this message translates to:
+  /// **'Still needed: {items}'**
+  String draftsMissing(String items);
+
+  /// Item in draftsMissing
+  ///
+  /// In en, this message translates to:
+  /// **'title'**
+  String get draftsMissingTitle;
+
+  /// Item in draftsMissing
+  ///
+  /// In en, this message translates to:
+  /// **'date'**
+  String get draftsMissingDate;
+
+  /// Item in draftsMissing
+  ///
+  /// In en, this message translates to:
+  /// **'location'**
+  String get draftsMissingLocation;
+
+  /// Draft has everything it needs
+  ///
+  /// In en, this message translates to:
+  /// **'Ready to submit'**
+  String get draftsReady;
+
+  /// Draft of an event in the past
+  ///
+  /// In en, this message translates to:
+  /// **'The date has passed'**
+  String get draftsDatePassed;
+
+  /// Draft made by an app or assistant through the API
+  ///
+  /// In en, this message translates to:
+  /// **'Added by {name}'**
+  String draftsCreatedBy(String name);
+
+  /// Tooltip of the delete button on a draft
+  ///
+  /// In en, this message translates to:
+  /// **'Delete draft'**
+  String get draftsDeleteTooltip;
+
+  /// Delete draft dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this draft?'**
+  String get draftsDeleteTitle;
+
+  /// Delete draft dialog text
+  ///
+  /// In en, this message translates to:
+  /// **'Its photos are deleted too. This can\'t be undone.'**
+  String get draftsDeleteMessage;
+
+  /// Delete draft dialog button
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get draftsDeleteConfirm;
+
+  /// Deleting a draft failed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete the draft. Please try again.'**
+  String get draftsDeleteFailed;
+
+  /// Title of the event form when it shows a draft
+  ///
+  /// In en, this message translates to:
+  /// **'Edit draft'**
+  String get draftEditTitle;
+
+  /// Opened a draft that was submitted or deleted
+  ///
+  /// In en, this message translates to:
+  /// **'This draft no longer exists.'**
+  String get draftNotFound;
+
+  /// Opening a draft failed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the draft.'**
+  String get draftLoadFailed;
+
+  /// Button that saves the form as a draft
+  ///
+  /// In en, this message translates to:
+  /// **'Save draft'**
+  String get draftSaveButton;
+
+  /// Save draft button while saving
+  ///
+  /// In en, this message translates to:
+  /// **'Saving draft…'**
+  String get draftSaving;
+
+  /// Draft was saved
+  ///
+  /// In en, this message translates to:
+  /// **'Draft saved. Only you can see it.'**
+  String get draftSaved;
+
+  /// Draft was saved without a connection
+  ///
+  /// In en, this message translates to:
+  /// **'Draft saved on this device. It syncs when you\'re back online.'**
+  String get draftSavedOffline;
+
+  /// Saving a draft failed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the draft. Please try again.'**
+  String get draftSaveFailed;
+
+  /// The draft was saved but its photos were not
+  ///
+  /// In en, this message translates to:
+  /// **'The draft is saved, but not all of its photos. Stay on this page and try again.'**
+  String get draftPhotosSaveFailed;
+
+  /// Dialog when leaving a form with unsaved changes
+  ///
+  /// In en, this message translates to:
+  /// **'Save as a draft?'**
+  String get draftLeaveTitle;
+
+  /// Dialog when leaving a form with unsaved changes: text
+  ///
+  /// In en, this message translates to:
+  /// **'You can finish it later. Only you can see your drafts.'**
+  String get draftLeaveMessage;
+
+  /// Dialog when leaving a form: stay
+  ///
+  /// In en, this message translates to:
+  /// **'Keep editing'**
+  String get draftLeaveKeepEditing;
+
+  /// Dialog when leaving a form: lose the changes
+  ///
+  /// In en, this message translates to:
+  /// **'Discard changes'**
+  String get draftLeaveDiscard;
+
+  /// Event form opened from a draft that has no date
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a date.'**
+  String get addEventDateRequired;
+
+  /// Link to the drafts list on the Add tab, shown only to people with drafts
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} draft} other{{count} drafts}}'**
+  String draftsCount(int count);
 }
 
 class _AppLocalizationsDelegate

@@ -7040,5 +7040,156 @@
   "deleteAccountHidePassword": "Hide password",
   "@deleteAccountHidePassword": {
     "description": "Delete account dialog: tooltip and screen reader label of the eye button while the password is shown"
+  },
+  "draftsTitle": "Drafts",
+  "@draftsTitle": {
+    "description": "Title of the list of unsubmitted events"
+  },
+  "draftsSubtitle": "Events you haven't submitted yet",
+  "@draftsSubtitle": {
+    "description": "Subtitle under Drafts in My activities"
+  },
+  "draftsSignInPrompt": "Log in to see your drafts",
+  "@draftsSignInPrompt": {
+    "description": "Drafts screen, signed out"
+  },
+  "draftsEmptyTitle": "No drafts",
+  "@draftsEmptyTitle": {
+    "description": "Drafts screen without drafts"
+  },
+  "draftsEmptyDescription": "Not ready to submit an event? Save it as a draft and finish it here later. Only you can see your drafts.",
+  "@draftsEmptyDescription": {
+    "description": "Drafts screen without drafts: explanation"
+  },
+  "draftsLoadFailed": "Could not load your drafts.",
+  "@draftsLoadFailed": {
+    "description": "Drafts screen: loading failed"
+  },
+  "draftsUntitledEvent": "Untitled event",
+  "@draftsUntitledEvent": {
+    "description": "Name of a draft event without a title"
+  },
+  "draftsMissing": "Still needed: {items}",
+  "@draftsMissing": {
+    "description": "What a draft still needs; items is a comma-separated list of title, date and location",
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "draftsMissingTitle": "title",
+  "@draftsMissingTitle": {
+    "description": "Item in draftsMissing"
+  },
+  "draftsMissingDate": "date",
+  "@draftsMissingDate": {
+    "description": "Item in draftsMissing"
+  },
+  "draftsMissingLocation": "location",
+  "@draftsMissingLocation": {
+    "description": "Item in draftsMissing"
+  },
+  "draftsReady": "Ready to submit",
+  "@draftsReady": {
+    "description": "Draft has everything it needs"
+  },
+  "draftsDatePassed": "The date has passed",
+  "@draftsDatePassed": {
+    "description": "Draft of an event in the past"
+  },
+  "draftsCreatedBy": "Added by {name}",
+  "@draftsCreatedBy": {
+    "description": "Draft made by an app or assistant through the API",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "draftsDeleteTooltip": "Delete draft",
+  "@draftsDeleteTooltip": {
+    "description": "Tooltip of the delete button on a draft"
+  },
+  "draftsDeleteTitle": "Delete this draft?",
+  "@draftsDeleteTitle": {
+    "description": "Delete draft dialog title"
+  },
+  "draftsDeleteMessage": "Its photos are deleted too. This can't be undone.",
+  "@draftsDeleteMessage": {
+    "description": "Delete draft dialog text"
+  },
+  "draftsDeleteConfirm": "Delete",
+  "@draftsDeleteConfirm": {
+    "description": "Delete draft dialog button"
+  },
+  "draftsDeleteFailed": "Could not delete the draft. Please try again.",
+  "@draftsDeleteFailed": {
+    "description": "Deleting a draft failed"
+  },
+  "draftEditTitle": "Edit draft",
+  "@draftEditTitle": {
+    "description": "Title of the event form when it shows a draft"
+  },
+  "draftNotFound": "This draft no longer exists.",
+  "@draftNotFound": {
+    "description": "Opened a draft that was submitted or deleted"
+  },
+  "draftLoadFailed": "Could not open the draft.",
+  "@draftLoadFailed": {
+    "description": "Opening a draft failed"
+  },
+  "draftSaveButton": "Save draft",
+  "@draftSaveButton": {
+    "description": "Button that saves the form as a draft"
+  },
+  "draftSaving": "Saving draft…",
+  "@draftSaving": {
+    "description": "Save draft button while saving"
+  },
+  "draftSaved": "Draft saved. Only you can see it.",
+  "@draftSaved": {
+    "description": "Draft was saved"
+  },
+  "draftSavedOffline": "Draft saved on this device. It syncs when you're back online.",
+  "@draftSavedOffline": {
+    "description": "Draft was saved without a connection"
+  },
+  "draftSaveFailed": "Could not save the draft. Please try again.",
+  "@draftSaveFailed": {
+    "description": "Saving a draft failed"
+  },
+  "draftPhotosSaveFailed": "The draft is saved, but not all of its photos. Stay on this page and try again.",
+  "@draftPhotosSaveFailed": {
+    "description": "The draft was saved but its photos were not"
+  },
+  "draftLeaveTitle": "Save as a draft?",
+  "@draftLeaveTitle": {
+    "description": "Dialog when leaving a form with unsaved changes"
+  },
+  "draftLeaveMessage": "You can finish it later. Only you can see your drafts.",
+  "@draftLeaveMessage": {
+    "description": "Dialog when leaving a form with unsaved changes: text"
+  },
+  "draftLeaveKeepEditing": "Keep editing",
+  "@draftLeaveKeepEditing": {
+    "description": "Dialog when leaving a form: stay"
+  },
+  "draftLeaveDiscard": "Discard changes",
+  "@draftLeaveDiscard": {
+    "description": "Dialog when leaving a form: lose the changes"
+  },
+  "addEventDateRequired": "Choose a date.",
+  "@addEventDateRequired": {
+    "description": "Event form opened from a draft that has no date"
+  },
+  "draftsCount": "{count, plural, one{{count} draft} other{{count} drafts}}",
+  "@draftsCount": {
+    "description": "Link to the drafts list on the Add tab, shown only to people with drafts",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

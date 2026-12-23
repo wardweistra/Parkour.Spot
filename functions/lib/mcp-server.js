@@ -4,6 +4,7 @@
  */
 
 const {
+  API_GRANT_EVENT_DRAFTS,
   API_GRANT_EVENTS,
   API_GRANT_SPOTS,
   API_GRANT_SPOT_LISTS,
@@ -16,13 +17,65 @@ const SERVER_INFO = {
   version: "1.0.0",
 };
 const SERVER_INSTRUCTIONS =
-  "Read-only parkour spot discovery for ParkourSpot. " +
+  "Parkour spot and event discovery for ParkourSpot. " +
   "Use search_spots to find spots by name or map bounds, get_spot for " +
   "full details, and list_spot_list_spots to list every spot in a public " +
   "or unlisted spot list when you already have the list id. " +
   "Use search_events to find upcoming events by name, spot or map bounds " +
   "(past events only per spot), and get_event for one event. " +
-  "No writes, ratings, or admin tools.";
+  "With the event-drafts grant, create_event_draft saves a private draft " +
+  "in the account the key belongs to. That person checks it and submits it " +
+  "in the app: nothing can be published from here. " +
+  "No other writes, ratings, or admin tools.";
+
+const DRAFT_INPUT_PROPERTIES = {
+  title: {type: ["string", "null"], maxLength: 200},
+  description: {type: ["string", "null"], maxLength: 2000},
+  websiteUrl: {type: ["string", "null"], description: "http(s) URL"},
+  schedule: {
+    type: ["object", "null"],
+    description:
+      "Replaced as a whole. For an all-day event set isDateOnly, give dates " +
+      "like 2027-05-30 and a timeZone. Otherwise give date-times with " +
+      "offset, like 2027-05-30T14:00:00+02:00.",
+    properties: {
+      startAt: {type: "string"},
+      endAt: {type: ["string", "null"]},
+      isDateOnly: {type: "boolean"},
+      timeZone: {
+        type: ["string", "null"],
+        description: "IANA name, like Europe/Paris",
+      },
+    },
+    required: ["startAt"],
+    additionalProperties: false,
+  },
+  location: {
+    type: ["object", "null"],
+    description:
+      "A place on the map. Give only one of location, spotIds and " +
+      "spotListIds; setting one clears the others. Never guess coordinates.",
+    properties: {
+      latitude: {type: "number", minimum: -90, maximum: 90},
+      longitude: {type: "number", minimum: -180, maximum: 180},
+      address: {type: ["string", "null"], maxLength: 500},
+    },
+    required: ["latitude", "longitude"],
+    additionalProperties: false,
+  },
+  spotIds: {
+    type: "array",
+    items: {type: "string"},
+    maxItems: 50,
+    description: "Ids of the ParkourSpot spots the event is at",
+  },
+  spotListIds: {
+    type: "array",
+    items: {type: "string"},
+    maxItems: 10,
+    description: "Ids of the public or unlisted spot lists the event is at",
+  },
+};
 
 const TOOLS = [
   {
@@ -146,6 +199,82 @@ const TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: "create_event_draft",
+    description:
+      "Save a private event draft for the person this key belongs to. Every " +
+      "event field is optional, so leave out what you don't know. Search " +
+      "existing events first to avoid duplicates. The draft is not public " +
+      "and not submitted: give the person its url to finish it. The result " +
+      "lists what is still missing.",
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+    inputSchema: {
+      type: "object",
+      properties: {
+        idempotencyKey: {
+          type: "string",
+          minLength: 1,
+          maxLength: 200,
+          description:
+            "Your own unique id for this event. Repeating a call with the " +
+            "same key returns the first draft instead of making another.",
+        },
+        ...DRAFT_INPUT_PROPERTIES,
+      },
+      required: ["idempotencyKey"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "update_event_draft",
+    description:
+      "Change a draft this key created. Only the fields given change; null " +
+      "clears one. This can overwrite edits the person made in the app, so " +
+      "read the draft first.",
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: true,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+    inputSchema: {
+      type: "object",
+      properties: {
+        draftId: {type: "string"},
+        ...DRAFT_INPUT_PROPERTIES,
+      },
+      required: ["draftId"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "get_event_draft",
+    description:
+      "Get one draft this key created. A submitted or deleted draft is not " +
+      "found.",
+    annotations: {readOnlyHint: true},
+    inputSchema: {
+      type: "object",
+      properties: {draftId: {type: "string"}},
+      required: ["draftId"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "list_event_drafts",
+    description: "List the open drafts this key created, last changed first.",
+    annotations: {readOnlyHint: true},
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+  },
 ];
 
 /** Grant needed per tool. */
@@ -155,6 +284,10 @@ const TOOL_GRANTS = Object.freeze({
   list_spot_list_spots: API_GRANT_SPOT_LISTS,
   search_events: API_GRANT_EVENTS,
   get_event: API_GRANT_EVENTS,
+  create_event_draft: API_GRANT_EVENT_DRAFTS,
+  update_event_draft: API_GRANT_EVENT_DRAFTS,
+  get_event_draft: API_GRANT_EVENT_DRAFTS,
+  list_event_drafts: API_GRANT_EVENT_DRAFTS,
 });
 
 /**
@@ -222,9 +355,10 @@ function jsonRpcError(id, code, message, data) {
 /**
  * @param {Object} spotApi createSpotApi() instance
  * @param {Object} eventApi createEventApi() instance
+ * @param {Object} eventDraftApi createEventDraftApi() instance
  * @return {Function}
  */
-function createMcpHandler(spotApi, eventApi) {
+function createMcpHandler(spotApi, eventApi, eventDraftApi) {
   /**
    * @param {Object} args
    * @param {string} clientId
@@ -306,12 +440,37 @@ function createMcpHandler(spotApi, eventApi) {
   }
 
   /**
+   * @param {string} name
+   * @param {Object} args
+   * @param {Object} client Authenticated API client
+   * @return {Promise<Object>}
+   */
+  async function callEventDraftTool(name, args, client) {
+    let result;
+    if (name === "create_event_draft") {
+      const {idempotencyKey, ...fields} = args;
+      result = await eventDraftApi.createEventDraft(
+          client, fields, idempotencyKey,
+      );
+    } else if (name === "update_event_draft") {
+      const {draftId, ...fields} = args;
+      result = await eventDraftApi.updateEventDraft(client, draftId, fields);
+    } else if (name === "get_event_draft") {
+      result = await eventDraftApi.getEventDraft(client, args.draftId);
+    } else {
+      result = await eventDraftApi.listEventDrafts(client);
+    }
+    await spotApi.recordApiClientUsage(client.clientId);
+    return result;
+  }
+
+  /**
    * @param {Object} body
-   * @param {string} clientId
-   * @param {string[]} grants
+   * @param {Object} client Authenticated API client
    * @return {Promise<Object|null>}
    */
-  async function handleJsonRpc(body, clientId, grants) {
+  async function handleJsonRpc(body, client) {
+    const {clientId, grants} = client;
     if (!body || body.jsonrpc !== "2.0" || typeof body.method !== "string") {
       return jsonRpcError(
           body && body.id !== undefined ? body.id : null,
@@ -369,6 +528,8 @@ function createMcpHandler(spotApi, eventApi) {
           toolResult = await callSearchEvents(args, clientId);
         } else if (name === "get_event") {
           toolResult = await callGetEvent(args, clientId);
+        } else if (TOOL_GRANTS[name] === API_GRANT_EVENT_DRAFTS) {
+          toolResult = await callEventDraftTool(name, args, client);
         } else {
           return jsonRpcResult(id, {
             content: [{type: "text", text: `Unknown tool: ${name}`}],
@@ -428,12 +589,9 @@ function createMcpHandler(spotApi, eventApi) {
         return;
       }
 
-      let clientId;
-      let grants;
+      let client;
       try {
-        const auth = await spotApi.authenticateApiClient(req);
-        clientId = auth.clientId;
-        grants = auth.grants;
+        client = await spotApi.authenticateApiClient(req);
       } catch (error) {
         if (error instanceof SpotApiError) {
           res.status(error.status).json({error: error.message});
@@ -480,12 +638,12 @@ function createMcpHandler(spotApi, eventApi) {
       }
 
       if (isJsonRpcNotification(message)) {
-        await handleJsonRpc(message, clientId, grants);
+        await handleJsonRpc(message, client);
         res.status(202).send("");
         return;
       }
 
-      const response = await handleJsonRpc(message, clientId, grants);
+      const response = await handleJsonRpc(message, client);
       if (response === null) {
         res.status(202).send("");
         return;

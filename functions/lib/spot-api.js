@@ -167,9 +167,12 @@ function createSpotApi(deps) {
       throw new SpotApiError(401, "Invalid or inactive API key");
     }
     const clientDoc = clientsSnap.docs[0];
+    const client = clientDoc.data() || {};
     return {
       clientId: clientDoc.id,
-      grants: grantsOfApiClient(clientDoc.data()),
+      grants: grantsOfApiClient(client),
+      name: client.name || null,
+      draftsUserId: client.draftsUserId || null,
     };
   }
 

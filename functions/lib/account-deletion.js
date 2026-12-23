@@ -317,11 +317,15 @@ async function deleteUserAccount(deps, uid) {
   summary.invitesSent =
     await deleteWhere(db, "spotListInvites", "inviterUid", uid);
   summary.calendarFeed = await deleteCalendarFeed(db, uid);
+  // API keys stay, but can no longer write drafts for this user.
+  summary.apiClients = await updateWhere(db, "apiClients", "draftsUserId", uid,
+      {draftsUserId: null});
   summary.emailRecords = await deleteEmailRecipientRecords(db, uid);
   await db.collection("userStats").doc(uid).delete();
 
-  // 4. Profile photos and anything else under users/{uid}/ in Storage.
+  // 4. Storage: draft photos, profile photos and the rest of users/{uid}/.
   await bucket.deleteFiles({prefix: `users/${uid}/`});
+  await bucket.deleteFiles({prefix: `userDrafts/${uid}/`});
 
   // 5. The sign-in account, last.
   try {

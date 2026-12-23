@@ -6620,4 +6620,125 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get deleteAccountHidePassword => 'Ocultar contraseña';
+
+  @override
+  String get draftsTitle => 'Borradores';
+
+  @override
+  String get draftsSubtitle => 'Eventos que aún no has enviado';
+
+  @override
+  String get draftsSignInPrompt => 'Inicia sesión para ver tus borradores';
+
+  @override
+  String get draftsEmptyTitle => 'No hay borradores';
+
+  @override
+  String get draftsEmptyDescription =>
+      '¿Aún no puedes enviar un evento? Guárdalo como borrador y termínalo aquí más tarde. Solo tú ves tus borradores.';
+
+  @override
+  String get draftsLoadFailed => 'No se pudieron cargar tus borradores.';
+
+  @override
+  String get draftsUntitledEvent => 'Evento sin título';
+
+  @override
+  String draftsMissing(String items) {
+    return 'Falta: $items';
+  }
+
+  @override
+  String get draftsMissingTitle => 'título';
+
+  @override
+  String get draftsMissingDate => 'fecha';
+
+  @override
+  String get draftsMissingLocation => 'ubicación';
+
+  @override
+  String get draftsReady => 'Listo para enviar';
+
+  @override
+  String get draftsDatePassed => 'La fecha ya pasó';
+
+  @override
+  String draftsCreatedBy(String name) {
+    return 'Añadido por $name';
+  }
+
+  @override
+  String get draftsDeleteTooltip => 'Eliminar borrador';
+
+  @override
+  String get draftsDeleteTitle => '¿Eliminar este borrador?';
+
+  @override
+  String get draftsDeleteMessage =>
+      'También se eliminan sus fotos. Esta acción no se puede deshacer.';
+
+  @override
+  String get draftsDeleteConfirm => 'Eliminar';
+
+  @override
+  String get draftsDeleteFailed =>
+      'No se pudo eliminar el borrador. Inténtalo de nuevo.';
+
+  @override
+  String get draftEditTitle => 'Editar borrador';
+
+  @override
+  String get draftNotFound => 'Este borrador ya no existe.';
+
+  @override
+  String get draftLoadFailed => 'No se pudo abrir el borrador.';
+
+  @override
+  String get draftSaveButton => 'Guardar borrador';
+
+  @override
+  String get draftSaving => 'Guardando borrador…';
+
+  @override
+  String get draftSaved => 'Borrador guardado. Solo tú puedes verlo.';
+
+  @override
+  String get draftSavedOffline =>
+      'Borrador guardado en este dispositivo. Se sincronizará cuando vuelvas a tener conexión.';
+
+  @override
+  String get draftSaveFailed =>
+      'No se pudo guardar el borrador. Inténtalo de nuevo.';
+
+  @override
+  String get draftPhotosSaveFailed =>
+      'El borrador está guardado, pero no todas sus fotos. Quédate en esta página e inténtalo de nuevo.';
+
+  @override
+  String get draftLeaveTitle => '¿Guardar como borrador?';
+
+  @override
+  String get draftLeaveMessage =>
+      'Puedes terminarlo más tarde. Solo tú ves tus borradores.';
+
+  @override
+  String get draftLeaveKeepEditing => 'Seguir editando';
+
+  @override
+  String get draftLeaveDiscard => 'Descartar cambios';
+
+  @override
+  String get addEventDateRequired => 'Elige una fecha.';
+
+  @override
+  String draftsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count borradores',
+      one: '$count borrador',
+    );
+    return '$_temp0';
+  }
 }

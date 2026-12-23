@@ -58,6 +58,12 @@ class MyActivitiesHubScreen extends StatelessWidget {
                 onTap: () => context.push('/profile/events'),
               ),
               _HubDestinationRow(
+                icon: Icons.edit_note,
+                title: l10n.draftsTitle,
+                subtitle: l10n.draftsSubtitle,
+                onTap: () => context.push('/profile/drafts'),
+              ),
+              _HubDestinationRow(
                 icon: Icons.how_to_reg_outlined,
                 title: l10n.mySessionsTitle,
                 subtitle: l10n.publicProfileMyCheckInsSubtitle,

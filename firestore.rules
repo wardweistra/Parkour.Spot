@@ -517,6 +517,64 @@ service cloud.firestore {
         );
       }
 
+      // Private drafts of events (later also spots). Every field may be
+      // missing; the form checks a draft when it is submitted. Only the owner
+      // has access, admins included. API clients write through Cloud Functions,
+      // which own the createdByApiClient fields.
+      match /drafts/{draftId} {
+        function draftTextOk(data, field, max) {
+          return !(field in data) ||
+            (data[field] is string && data[field].size() <= max);
+        }
+        function draftListOk(data, field, max) {
+          return !(field in data) ||
+            (data[field] is list && data[field].size() <= max);
+        }
+        function draftShape(data) {
+          return data.keys().hasOnly([
+              'kind', 'title', 'description', 'websiteUrl', 'startAt', 'endAt',
+              'isDateOnly', 'timeZone', 'latitude', 'longitude', 'address',
+              'city', 'countryCode', 'addressQuery', 'spotIds', 'spotListIds',
+              'photoPaths', 'createdAt', 'updatedAt', 'createdByApiClientId',
+              'createdByApiClientName'
+            ]) &&
+            data.kind == 'event' &&
+            draftTextOk(data, 'title', 1000) &&
+            draftTextOk(data, 'description', 10000) &&
+            draftTextOk(data, 'websiteUrl', 2048) &&
+            draftTextOk(data, 'timeZone', 100) &&
+            draftTextOk(data, 'address', 1000) &&
+            draftTextOk(data, 'addressQuery', 1000) &&
+            draftTextOk(data, 'city', 200) &&
+            draftTextOk(data, 'countryCode', 10) &&
+            draftListOk(data, 'spotIds', 50) &&
+            draftListOk(data, 'spotListIds', 10) &&
+            draftListOk(data, 'photoPaths', 50) &&
+            (!('startAt' in data) || data.startAt is timestamp) &&
+            (!('endAt' in data) || data.endAt is timestamp) &&
+            (!('isDateOnly' in data) || data.isDateOnly is bool) &&
+            (!('latitude' in data) || data.latitude is number) &&
+            (!('longitude' in data) || data.longitude is number) &&
+            data.updatedAt == request.time;
+        }
+        allow read, delete: if request.auth != null &&
+          request.auth.uid == userId;
+        allow create: if request.auth != null &&
+          request.auth.uid == userId &&
+          draftShape(request.resource.data) &&
+          request.resource.data.createdAt == request.time &&
+          !request.resource.data.keys()
+            .hasAny(['createdByApiClientId', 'createdByApiClientName']);
+        allow update: if request.auth != null &&
+          request.auth.uid == userId &&
+          draftShape(request.resource.data) &&
+          // A create that is retried after a timeout may arrive as an update.
+          (request.resource.data.createdAt == resource.data.createdAt ||
+            request.resource.data.createdAt == request.time) &&
+          !request.resource.data.diff(resource.data).affectedKeys()
+            .hasAny(['createdByApiClientId', 'createdByApiClientName']);
+      }
+
       // Per-user location anchors used for nearby notification targeting.
       match /locationsOfInterest/{docId} {
         function alertRadiusOk(data) {

@@ -132,7 +132,13 @@ describe("createMcpHandler", () => {
   });
 
   it("handles tools/list", async () => {
-    const handler = createMcpHandler(...twoApis());
+    const api = createApi({
+      authenticateApiClient: jest.fn().mockResolvedValue({
+        clientId: "c1",
+        grants: ["spots", "spot-lists", "events", "event-drafts"],
+      }),
+    });
+    const handler = createMcpHandler(api, api, {});
     const res = mockRes();
     await handler({
       method: "POST",
@@ -450,6 +456,40 @@ describe("createMcpHandler", () => {
     }, res);
     expect(res.body.result.isError).toBe(true);
     expect(res.body.result.content[0].text).toBe("Event not found");
+  });
+
+  it("runs draft tools only with the event-drafts grant", async () => {
+    const client = {clientId: "c1", grants: ["events"], draftsUserId: "u1"};
+    const api = createApi({
+      authenticateApiClient: jest.fn().mockResolvedValue(client),
+    });
+    const drafts = {
+      createEventDraft: jest.fn().mockResolvedValue({
+        draft: {id: "d1"}, created: true,
+      }),
+    };
+    const handler = createMcpHandler(api, api, drafts);
+    const call = async () => {
+      const res = mockRes();
+      await handler({
+        method: "POST",
+        headers: {},
+        body: {jsonrpc: "2.0", id: 1, method: "tools/call", params: {
+          name: "create_event_draft",
+          arguments: {idempotencyKey: "k1", title: "Jam"},
+        }},
+      }, res);
+      return res.body.result;
+    };
+    expect((await call()).isError).toBe(true);
+    expect(drafts.createEventDraft).not.toHaveBeenCalled();
+
+    client.grants = ["event-drafts"];
+    expect(JSON.parse((await call()).content[0].text))
+        .toEqual({draft: {id: "d1"}, created: true});
+    expect(drafts.createEventDraft)
+        .toHaveBeenCalledWith(client, {title: "Jam"}, "k1");
+    expect(api.recordApiClientUsage).toHaveBeenCalledWith("c1");
   });
 
   it("rejects forbidden origin", async () => {

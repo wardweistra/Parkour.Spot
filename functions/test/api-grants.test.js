@@ -2,7 +2,7 @@ const {
   grantsOfApiClient,
   parseGrantsInput,
 } = require("../lib/api-grants");
-const {matchApiRoute} = require("../lib/api-routes");
+const {allowedApiMethods, matchApiRoute} = require("../lib/api-routes");
 const {requireApiGrant} = require("../lib/spot-api");
 
 describe("grantsOfApiClient", () => {
@@ -51,6 +51,23 @@ describe("matchApiRoute", () => {
     ["/api/v1/events/e1", "getEvent", "events", "e1"],
   ])("%s", (path, name, grant, id) => {
     expect(matchApiRoute(path)).toEqual({name, grant, id});
+  });
+  it("separates draft reads and writes by method", () => {
+    const grant = "event-drafts";
+    expect(matchApiRoute("/api/v1/event-drafts"))
+        .toEqual({name: "listEventDrafts", grant, id: null});
+    expect(matchApiRoute("/api/v1/event-drafts", "POST"))
+        .toEqual({name: "createEventDraft", grant, id: null});
+    expect(matchApiRoute("/api/v1/event-drafts/d1", "PATCH"))
+        .toEqual({name: "updateEventDraft", grant, id: "d1"});
+    expect(allowedApiMethods("/api/v1/event-drafts/d1"))
+        .toEqual(["GET", "PATCH"]);
+  });
+  it("keeps everything else read-only", () => {
+    expect(matchApiRoute("/api/v1/events", "POST")).toBeNull();
+    expect(matchApiRoute("/api/v1/spots/s1", "PATCH")).toBeNull();
+    expect(allowedApiMethods("/api/v1/events")).toEqual(["GET"]);
+    expect(allowedApiMethods("/api/v2/events")).toEqual([]);
   });
   it("returns null for anything else", () => {
     expect(matchApiRoute("/api/v1/spots/s1/ratings")).toBeNull();

@@ -6603,4 +6603,125 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get deleteAccountHidePassword => 'Wachtwoord verbergen';
+
+  @override
+  String get draftsTitle => 'Concepten';
+
+  @override
+  String get draftsSubtitle => 'Evenementen die je nog niet hebt ingediend';
+
+  @override
+  String get draftsSignInPrompt => 'Log in om je concepten te zien';
+
+  @override
+  String get draftsEmptyTitle => 'Geen concepten';
+
+  @override
+  String get draftsEmptyDescription =>
+      'Nog niet klaar om een evenement in te dienen? Bewaar het als concept en maak het hier later af. Alleen jij ziet je concepten.';
+
+  @override
+  String get draftsLoadFailed => 'Je concepten konden niet worden geladen.';
+
+  @override
+  String get draftsUntitledEvent => 'Evenement zonder titel';
+
+  @override
+  String draftsMissing(String items) {
+    return 'Nog nodig: $items';
+  }
+
+  @override
+  String get draftsMissingTitle => 'titel';
+
+  @override
+  String get draftsMissingDate => 'datum';
+
+  @override
+  String get draftsMissingLocation => 'locatie';
+
+  @override
+  String get draftsReady => 'Klaar om in te dienen';
+
+  @override
+  String get draftsDatePassed => 'De datum is voorbij';
+
+  @override
+  String draftsCreatedBy(String name) {
+    return 'Toegevoegd door $name';
+  }
+
+  @override
+  String get draftsDeleteTooltip => 'Concept verwijderen';
+
+  @override
+  String get draftsDeleteTitle => 'Dit concept verwijderen?';
+
+  @override
+  String get draftsDeleteMessage =>
+      'De foto\'s worden ook verwijderd. Dit kan niet ongedaan worden gemaakt.';
+
+  @override
+  String get draftsDeleteConfirm => 'Verwijderen';
+
+  @override
+  String get draftsDeleteFailed =>
+      'Het concept kon niet worden verwijderd. Probeer het opnieuw.';
+
+  @override
+  String get draftEditTitle => 'Concept bewerken';
+
+  @override
+  String get draftNotFound => 'Dit concept bestaat niet meer.';
+
+  @override
+  String get draftLoadFailed => 'Het concept kon niet worden geopend.';
+
+  @override
+  String get draftSaveButton => 'Concept bewaren';
+
+  @override
+  String get draftSaving => 'Concept bewaren…';
+
+  @override
+  String get draftSaved => 'Concept bewaard. Alleen jij kunt het zien.';
+
+  @override
+  String get draftSavedOffline =>
+      'Concept op dit apparaat bewaard. Het synchroniseert zodra je weer online bent.';
+
+  @override
+  String get draftSaveFailed =>
+      'Het concept kon niet worden bewaard. Probeer het opnieuw.';
+
+  @override
+  String get draftPhotosSaveFailed =>
+      'Het concept is bewaard, maar niet alle foto\'s. Blijf op deze pagina en probeer het opnieuw.';
+
+  @override
+  String get draftLeaveTitle => 'Als concept bewaren?';
+
+  @override
+  String get draftLeaveMessage =>
+      'Je kunt het later afmaken. Alleen jij ziet je concepten.';
+
+  @override
+  String get draftLeaveKeepEditing => 'Verder bewerken';
+
+  @override
+  String get draftLeaveDiscard => 'Wijzigingen weggooien';
+
+  @override
+  String get addEventDateRequired => 'Kies een datum.';
+
+  @override
+  String draftsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count concepten',
+      one: '$count concept',
+    );
+    return '$_temp0';
+  }
 }

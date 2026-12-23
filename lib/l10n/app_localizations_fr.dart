@@ -6674,4 +6674,125 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get deleteAccountHidePassword => 'Masquer le mot de passe';
+
+  @override
+  String get draftsTitle => 'Brouillons';
+
+  @override
+  String get draftsSubtitle => 'Événements que vous n\'avez pas encore envoyés';
+
+  @override
+  String get draftsSignInPrompt => 'Connectez-vous pour voir vos brouillons';
+
+  @override
+  String get draftsEmptyTitle => 'Aucun brouillon';
+
+  @override
+  String get draftsEmptyDescription =>
+      'Pas encore prêt à envoyer un événement ? Enregistrez-le comme brouillon et terminez-le ici plus tard. Vous seul voyez vos brouillons.';
+
+  @override
+  String get draftsLoadFailed => 'Impossible de charger vos brouillons.';
+
+  @override
+  String get draftsUntitledEvent => 'Événement sans titre';
+
+  @override
+  String draftsMissing(String items) {
+    return 'Il manque : $items';
+  }
+
+  @override
+  String get draftsMissingTitle => 'titre';
+
+  @override
+  String get draftsMissingDate => 'date';
+
+  @override
+  String get draftsMissingLocation => 'lieu';
+
+  @override
+  String get draftsReady => 'Prêt à envoyer';
+
+  @override
+  String get draftsDatePassed => 'La date est passée';
+
+  @override
+  String draftsCreatedBy(String name) {
+    return 'Ajouté par $name';
+  }
+
+  @override
+  String get draftsDeleteTooltip => 'Supprimer le brouillon';
+
+  @override
+  String get draftsDeleteTitle => 'Supprimer ce brouillon ?';
+
+  @override
+  String get draftsDeleteMessage =>
+      'Ses photos seront aussi supprimées. Cette action est irréversible.';
+
+  @override
+  String get draftsDeleteConfirm => 'Supprimer';
+
+  @override
+  String get draftsDeleteFailed =>
+      'Impossible de supprimer le brouillon. Veuillez réessayer.';
+
+  @override
+  String get draftEditTitle => 'Modifier le brouillon';
+
+  @override
+  String get draftNotFound => 'Ce brouillon n\'existe plus.';
+
+  @override
+  String get draftLoadFailed => 'Impossible d\'ouvrir le brouillon.';
+
+  @override
+  String get draftSaveButton => 'Enregistrer le brouillon';
+
+  @override
+  String get draftSaving => 'Enregistrement du brouillon…';
+
+  @override
+  String get draftSaved => 'Brouillon enregistré. Vous seul pouvez le voir.';
+
+  @override
+  String get draftSavedOffline =>
+      'Brouillon enregistré sur cet appareil. Il sera synchronisé dès que vous serez en ligne.';
+
+  @override
+  String get draftSaveFailed =>
+      'Impossible d\'enregistrer le brouillon. Veuillez réessayer.';
+
+  @override
+  String get draftPhotosSaveFailed =>
+      'Le brouillon est enregistré, mais pas toutes ses photos. Restez sur cette page et réessayez.';
+
+  @override
+  String get draftLeaveTitle => 'Enregistrer comme brouillon ?';
+
+  @override
+  String get draftLeaveMessage =>
+      'Vous pourrez le terminer plus tard. Vous seul voyez vos brouillons.';
+
+  @override
+  String get draftLeaveKeepEditing => 'Continuer';
+
+  @override
+  String get draftLeaveDiscard => 'Ignorer les modifications';
+
+  @override
+  String get addEventDateRequired => 'Choisissez une date.';
+
+  @override
+  String draftsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count brouillons',
+      one: '$count brouillon',
+    );
+    return '$_temp0';
+  }
 }

@@ -69,13 +69,25 @@ class _ApiClientsScreenState extends State<ApiClientsScreen> {
         confirmLabel: 'Create',
       ),
     );
-    if (grants == null || !mounted) return;
+    if (grants == null || !context.mounted) return;
+    String? draftsUserEmail;
+    if (grants.contains(ApiGrant.eventDrafts)) {
+      draftsUserEmail = await _askDraftsUserEmail(
+        context,
+        initialEmail: context.read<AuthService>().currentUser?.email,
+      );
+      if (draftsUserEmail == null || !mounted) return;
+    }
 
     try {
       scaffoldMessenger.showSnackBar(
         const SnackBar(content: Text('Creating API client...')),
       );
-      final data = await apiClientService.createClient(result, grants: grants);
+      final data = await apiClientService.createClient(
+        result,
+        grants: grants,
+        draftsUserEmail: draftsUserEmail,
+      );
       if (!context.mounted) return;
       final apiKey = data?['apiKey'] as String?;
       final warning = data?['warning'] as String?;
@@ -93,6 +105,41 @@ class _ApiClientsScreenState extends State<ApiClientsScreen> {
     }
   }
 
+  /// Asks which account gets the drafts a key writes. Null when cancelled.
+  Future<String?> _askDraftsUserEmail(
+    BuildContext context, {
+    required String? initialEmail,
+  }) {
+    var email = initialEmail ?? '';
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Event drafts'),
+        content: TextFormField(
+          initialValue: email,
+          onChanged: (value) => email = value,
+          decoration: const InputDecoration(
+            labelText: 'Email of the account that gets the drafts',
+          ),
+          autofocus: true,
+          keyboardType: TextInputType.emailAddress,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (email.trim().isNotEmpty) Navigator.of(ctx).pop(email.trim());
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _editGrants(BuildContext context, ApiClient client) async {
     final messenger = ScaffoldMessenger.of(context);
     final service = context.read<ApiClientService>();
@@ -104,9 +151,23 @@ class _ApiClientsScreenState extends State<ApiClientsScreen> {
         confirmLabel: 'Save',
       ),
     );
-    if (grants == null || !mounted) return;
+    if (grants == null || !context.mounted) return;
+    String? draftsUserEmail;
+    if (grants.contains(ApiGrant.eventDrafts)) {
+      draftsUserEmail = await _askDraftsUserEmail(
+        context,
+        initialEmail:
+            client.draftsUserEmail ??
+            context.read<AuthService>().currentUser?.email,
+      );
+      if (draftsUserEmail == null || !mounted) return;
+    }
     try {
-      await service.updateClient(clientId: client.id, grants: grants);
+      await service.updateClient(
+        clientId: client.id,
+        grants: grants,
+        draftsUserEmail: draftsUserEmail,
+      );
       if (!mounted) return;
       messenger.showSnackBar(
         const SnackBar(
@@ -421,6 +482,11 @@ class _ApiClientsScreenState extends State<ApiClientsScreen> {
                             : 'Grants: ${client.grants.map((g) => g.label).join(', ')}',
                         style: const TextStyle(fontSize: 12),
                       ),
+                      if (client.draftsUserEmail != null)
+                        Text(
+                          'Drafts go to: ${client.draftsUserEmail}',
+                          style: const TextStyle(fontSize: 12),
+                        ),
                       const SizedBox(height: 4),
                       Wrap(
                         spacing: 8,

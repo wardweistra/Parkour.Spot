@@ -5,11 +5,14 @@
 const API_GRANT_SPOTS = "spots";
 const API_GRANT_SPOT_LISTS = "spot-lists";
 const API_GRANT_EVENTS = "events";
+/** Writes drafts for the linked user; never publishes. */
+const API_GRANT_EVENT_DRAFTS = "event-drafts";
 
 const API_GRANTS = Object.freeze([
   API_GRANT_SPOTS,
   API_GRANT_SPOT_LISTS,
   API_GRANT_EVENTS,
+  API_GRANT_EVENT_DRAFTS,
 ]);
 
 /** Keys created before grants existed could call both of these. */
@@ -54,6 +57,7 @@ module.exports = {
   API_GRANT_SPOTS,
   API_GRANT_SPOT_LISTS,
   API_GRANT_EVENTS,
+  API_GRANT_EVENT_DRAFTS,
   API_GRANTS,
   DEFAULT_API_GRANTS,
   LEGACY_API_GRANTS,

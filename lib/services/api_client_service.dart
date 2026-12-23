@@ -5,7 +5,12 @@ import 'package:cloud_functions/cloud_functions.dart';
 enum ApiGrant {
   spots('spots', 'Spots', 'Search spots and read spot details'),
   spotLists('spot-lists', 'Spot lists', 'Read spots on a spot list'),
-  events('events', 'Events', 'Read events at a spot and event details');
+  events('events', 'Events', 'Read events at a spot and event details'),
+  eventDrafts(
+    'event-drafts',
+    'Event drafts',
+    'Write private event drafts for one linked user, who submits them in the app',
+  );
 
   const ApiGrant(this.value, this.label, this.description);
 
@@ -28,6 +33,9 @@ class ApiClient {
   final String name;
   final bool active;
   final Set<ApiGrant> grants;
+
+  /// Account that receives the drafts this key writes.
+  final String? draftsUserEmail;
   final DateTime? createdAt;
   final String? createdBy;
   final DateTime? lastUsedAt;
@@ -40,6 +48,7 @@ class ApiClient {
     required this.name,
     required this.active,
     this.grants = const <ApiGrant>{},
+    this.draftsUserEmail,
     this.createdAt,
     this.createdBy,
     this.lastUsedAt,
@@ -54,6 +63,7 @@ class ApiClient {
       name: data['name'] ?? '',
       active: data['active'] ?? true,
       grants: ApiGrant.parse(data['grants']),
+      draftsUserEmail: data['draftsUserEmail'] as String?,
       createdAt: data['createdAt'] != null
           ? DateTime.tryParse(data['createdAt'] as String)
           : null,
@@ -112,12 +122,14 @@ class ApiClientService extends ChangeNotifier {
   Future<Map<String, dynamic>?> createClient(
     String name, {
     Set<ApiGrant> grants = const {ApiGrant.spots},
+    String? draftsUserEmail,
   }) async {
     try {
       final callable = _functions.httpsCallable('createApiClient');
       final result = await callable.call({
         'name': name,
         'grants': [for (final grant in grants) grant.value],
+        'draftsUserEmail': ?draftsUserEmail,
       });
       await fetchClients();
       return Map<String, dynamic>.from(result.data as Map);
@@ -133,6 +145,7 @@ class ApiClientService extends ChangeNotifier {
     String? name,
     bool? active,
     Set<ApiGrant>? grants,
+    String? draftsUserEmail,
   }) async {
     try {
       final callable = _functions.httpsCallable('updateApiClient');
@@ -142,6 +155,7 @@ class ApiClientService extends ChangeNotifier {
       if (grants != null) {
         data['grants'] = [for (final grant in grants) grant.value];
       }
+      if (draftsUserEmail != null) data['draftsUserEmail'] = draftsUserEmail;
       await callable.call(data);
       await fetchClients();
     } on FirebaseFunctionsException catch (e) {

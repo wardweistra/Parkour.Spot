@@ -6630,4 +6630,125 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get deleteAccountHidePassword => 'Ocultar palavra-passe';
+
+  @override
+  String get draftsTitle => 'Rascunhos';
+
+  @override
+  String get draftsSubtitle => 'Eventos que ainda não enviaste';
+
+  @override
+  String get draftsSignInPrompt => 'Inicia sessão para ver os teus rascunhos';
+
+  @override
+  String get draftsEmptyTitle => 'Sem rascunhos';
+
+  @override
+  String get draftsEmptyDescription =>
+      'Ainda não podes enviar um evento? Guarda-o como rascunho e termina-o aqui mais tarde. Só tu vês os teus rascunhos.';
+
+  @override
+  String get draftsLoadFailed => 'Não foi possível carregar os teus rascunhos.';
+
+  @override
+  String get draftsUntitledEvent => 'Evento sem título';
+
+  @override
+  String draftsMissing(String items) {
+    return 'Falta: $items';
+  }
+
+  @override
+  String get draftsMissingTitle => 'título';
+
+  @override
+  String get draftsMissingDate => 'data';
+
+  @override
+  String get draftsMissingLocation => 'localização';
+
+  @override
+  String get draftsReady => 'Pronto a enviar';
+
+  @override
+  String get draftsDatePassed => 'A data já passou';
+
+  @override
+  String draftsCreatedBy(String name) {
+    return 'Adicionado por $name';
+  }
+
+  @override
+  String get draftsDeleteTooltip => 'Eliminar rascunho';
+
+  @override
+  String get draftsDeleteTitle => 'Eliminar este rascunho?';
+
+  @override
+  String get draftsDeleteMessage =>
+      'As fotos também são eliminadas. Esta ação não pode ser anulada.';
+
+  @override
+  String get draftsDeleteConfirm => 'Eliminar';
+
+  @override
+  String get draftsDeleteFailed =>
+      'Não foi possível eliminar o rascunho. Tenta novamente.';
+
+  @override
+  String get draftEditTitle => 'Editar rascunho';
+
+  @override
+  String get draftNotFound => 'Este rascunho já não existe.';
+
+  @override
+  String get draftLoadFailed => 'Não foi possível abrir o rascunho.';
+
+  @override
+  String get draftSaveButton => 'Guardar rascunho';
+
+  @override
+  String get draftSaving => 'A guardar rascunho…';
+
+  @override
+  String get draftSaved => 'Rascunho guardado. Só tu o podes ver.';
+
+  @override
+  String get draftSavedOffline =>
+      'Rascunho guardado neste dispositivo. Sincroniza quando voltares a ter ligação.';
+
+  @override
+  String get draftSaveFailed =>
+      'Não foi possível guardar o rascunho. Tenta novamente.';
+
+  @override
+  String get draftPhotosSaveFailed =>
+      'O rascunho está guardado, mas nem todas as fotos. Fica nesta página e tenta novamente.';
+
+  @override
+  String get draftLeaveTitle => 'Guardar como rascunho?';
+
+  @override
+  String get draftLeaveMessage =>
+      'Podes terminá-lo mais tarde. Só tu vês os teus rascunhos.';
+
+  @override
+  String get draftLeaveKeepEditing => 'Continuar a editar';
+
+  @override
+  String get draftLeaveDiscard => 'Descartar alterações';
+
+  @override
+  String get addEventDateRequired => 'Escolhe uma data.';
+
+  @override
+  String draftsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count rascunhos',
+      one: '$count rascunho',
+    );
+    return '$_temp0';
+  }
 }

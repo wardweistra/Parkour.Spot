@@ -452,11 +452,12 @@ The project includes seed data for Firebase emulators to help new developers get
 
 ### REST API and MCP
 
-External machine clients can read spots, spot lists and events via:
+External machine clients can read spots, spot lists and events, and write private event drafts, via:
 
 - **REST:** `GET https://parkour.spot/api/v1/spots` (name search `q` or bounds), `GET https://parkour.spot/api/v1/spots/:spotId`, and `GET https://parkour.spot/api/v1/spot-lists/:listId/spots` (every spot on a public or unlisted list, in list order)
 - **REST, events:** `GET https://parkour.spot/api/v1/events` (search by `q`, `spotId` and/or bounds) and `GET https://parkour.spot/api/v1/events/:eventId`
-- **MCP:** `POST https://parkour.spot/mcp` (Streamable HTTP JSON-RPC) with tools `search_spots`, `get_spot`, `list_spot_list_spots`, `search_events`, and `get_event`
+- **REST, event drafts:** `GET` and `POST https://parkour.spot/api/v1/event-drafts`, `GET` and `PATCH https://parkour.spot/api/v1/event-drafts/:draftId`
+- **MCP:** `POST https://parkour.spot/mcp` (Streamable HTTP JSON-RPC) with tools `search_spots`, `get_spot`, `list_spot_list_spots`, `search_events`, `get_event`, `create_event_draft`, `update_event_draft`, `get_event_draft`, and `list_event_drafts`
 
 `list_spot_list_spots` takes `listId`. Private lists and unknown ids both return not found. Spots keep list order; a section entry note is returned as `listNote`. Missing spot documents are omitted.
 
@@ -469,6 +470,7 @@ Each key has grants, set in **Admin → API clients → Edit grants**. A call wi
 | `spots` | `/spots`, `/spots/:spotId` | `search_spots`, `get_spot` |
 | `spot-lists` | `/spot-lists/:listId/spots` | `list_spot_list_spots` |
 | `events` | `/events`, `/events/:eventId` | `search_events`, `get_event` |
+| `event-drafts` | `/event-drafts`, `/event-drafts/:draftId` | `create_event_draft`, `update_event_draft`, `get_event_draft`, `list_event_drafts` |
 
 Keys from before grants existed count as `spots` and `spot-lists`. New keys start with `spots`. Grants control the API only: events are also publicly readable in Firestore.
 
@@ -479,6 +481,24 @@ Searches return upcoming and ongoing events. `includePast=true` adds past events
 The MCP tools `search_events` and `get_event` return the same data. `search_events` takes `query` (as `q`), `spotId`, the four bounds, `includePast` (a boolean) and `limit`.
 
 An event read by id may be a duplicate; it then has `duplicateOf`. Events include their `spotIds`, `spotListIds` and `parkourScoreEventIds`; a private list stays unreadable through `/spot-lists/:listId/spots`. `supaTakeoverId` is the SUPA Takeover the event stands for: its own, or for an original that has none, that of a takeover import marked as its duplicate (hidden duplicates don't count; with several, the lowest event id wins), as the event page shows it. It is null otherwise.
+
+#### Event drafts
+
+A key with the `event-drafts` grant is linked to one user (by email, in **Edit grants**). Its drafts land in that user's **Drafts** (`users/{uid}/drafts`), where only they can see them. They finish and submit the event in the app; the API cannot publish or submit. A key sees only drafts it created, and can have 50 open at a time.
+
+```bash
+curl -X POST https://parkour.spot/api/v1/event-drafts \
+  -H "Authorization: Bearer ps_…" \
+  -H "Idempotency-Key: spring-jam-2027" \
+  -H "Content-Type: application/json" \
+  -d '{"title": "Spring Jam", "schedule": {"startAt": "2027-05-30T14:00:00+02:00"}, "spotIds": ["…"]}'
+```
+
+- Every event field is optional: `title`, `description`, `websiteUrl`, `schedule`, and one of `location` (`latitude`, `longitude`, optional `address`), `spotIds` or `spotListIds`. The response lists what is `missing` and has the `url` that opens the draft.
+- `schedule` is `startAt`, `endAt`, `isDateOnly` and `timeZone`, replaced as a whole. All-day events take dates (`2027-05-30`) and need a `timeZone`; others take date-times with an offset.
+- `Idempotency-Key` (`idempotencyKey` in MCP) is required. Repeating it returns the first draft (200 instead of 201). After that draft is submitted or deleted, it returns 409.
+- `PATCH` changes only the given fields; `null` clears one. It can overwrite edits the user made in the app.
+- Photos can only be added in the app. They are stored in `userDrafts/{uid}/{draftId}/`, readable by the owner only, and deleted with the draft.
 
 Example remote MCP client config (do not commit real keys):
 

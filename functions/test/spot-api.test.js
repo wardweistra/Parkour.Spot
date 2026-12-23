@@ -141,6 +141,8 @@ describe("createSpotApi", () => {
     })).resolves.toEqual({
       clientId: "client1",
       grants: ["spots", "spot-lists"],
+      name: null,
+      draftsUserId: null,
     });
   });
 

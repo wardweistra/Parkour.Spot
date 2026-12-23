@@ -31,7 +31,7 @@ class _ApiGrantsDialogState extends State<ApiGrantsDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('What ${widget.clientName} can read'),
+            Text('What ${widget.clientName} can do'),
             const SizedBox(height: 8),
             for (final grant in ApiGrant.values)
               CheckboxListTile(

@@ -167,6 +167,7 @@ const seed = () => ({
   "emailCampaigns/2026/recipients/u1": {status: "sent"},
   "emailCampaigns/2026/recipients/u2": {status: "sent"},
   "userStats/u1": {allTime: {spotsAdded: 1}},
+  "apiClients/k1": {name: "Agent", draftsUserId: "u1"},
 });
 
 describe("assertRecentSignIn", () => {
@@ -204,8 +205,9 @@ describe("deleteUserAccount", () => {
     ]) {
       expect([path, db._has(path)]).toEqual([path, false]);
     }
+    expect(db._get("apiClients/k1").draftsUserId).toBeNull();
     expect(calls.deletedUsers).toEqual(["u1"]);
-    expect(calls.deletedPrefixes).toEqual(["users/u1/"]);
+    expect(calls.deletedPrefixes).toEqual(["users/u1/", "userDrafts/u1/"]);
     expect(db._get("deletedAccounts/u1")).toEqual({deletedAt: "SERVER_TIMESTAMP"});
   });
 
@@ -260,7 +262,9 @@ describe("deleteUserAccount", () => {
     };
     await deleteUserAccount(deps, "u1");
     await expect(deleteUserAccount(deps, "u1")).resolves.toBeDefined();
-    expect(calls.deletedPrefixes).toEqual(["users/u1/", "users/u1/"]);
+    expect(calls.deletedPrefixes).toEqual([
+      "users/u1/", "userDrafts/u1/", "users/u1/", "userDrafts/u1/",
+    ]);
   });
 
   it("refuses to delete an admin account", async () => {

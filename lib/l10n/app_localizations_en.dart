@@ -6563,4 +6563,124 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteAccountHidePassword => 'Hide password';
+
+  @override
+  String get draftsTitle => 'Drafts';
+
+  @override
+  String get draftsSubtitle => 'Events you haven\'t submitted yet';
+
+  @override
+  String get draftsSignInPrompt => 'Log in to see your drafts';
+
+  @override
+  String get draftsEmptyTitle => 'No drafts';
+
+  @override
+  String get draftsEmptyDescription =>
+      'Not ready to submit an event? Save it as a draft and finish it here later. Only you can see your drafts.';
+
+  @override
+  String get draftsLoadFailed => 'Could not load your drafts.';
+
+  @override
+  String get draftsUntitledEvent => 'Untitled event';
+
+  @override
+  String draftsMissing(String items) {
+    return 'Still needed: $items';
+  }
+
+  @override
+  String get draftsMissingTitle => 'title';
+
+  @override
+  String get draftsMissingDate => 'date';
+
+  @override
+  String get draftsMissingLocation => 'location';
+
+  @override
+  String get draftsReady => 'Ready to submit';
+
+  @override
+  String get draftsDatePassed => 'The date has passed';
+
+  @override
+  String draftsCreatedBy(String name) {
+    return 'Added by $name';
+  }
+
+  @override
+  String get draftsDeleteTooltip => 'Delete draft';
+
+  @override
+  String get draftsDeleteTitle => 'Delete this draft?';
+
+  @override
+  String get draftsDeleteMessage =>
+      'Its photos are deleted too. This can\'t be undone.';
+
+  @override
+  String get draftsDeleteConfirm => 'Delete';
+
+  @override
+  String get draftsDeleteFailed =>
+      'Could not delete the draft. Please try again.';
+
+  @override
+  String get draftEditTitle => 'Edit draft';
+
+  @override
+  String get draftNotFound => 'This draft no longer exists.';
+
+  @override
+  String get draftLoadFailed => 'Could not open the draft.';
+
+  @override
+  String get draftSaveButton => 'Save draft';
+
+  @override
+  String get draftSaving => 'Saving draft…';
+
+  @override
+  String get draftSaved => 'Draft saved. Only you can see it.';
+
+  @override
+  String get draftSavedOffline =>
+      'Draft saved on this device. It syncs when you\'re back online.';
+
+  @override
+  String get draftSaveFailed => 'Could not save the draft. Please try again.';
+
+  @override
+  String get draftPhotosSaveFailed =>
+      'The draft is saved, but not all of its photos. Stay on this page and try again.';
+
+  @override
+  String get draftLeaveTitle => 'Save as a draft?';
+
+  @override
+  String get draftLeaveMessage =>
+      'You can finish it later. Only you can see your drafts.';
+
+  @override
+  String get draftLeaveKeepEditing => 'Keep editing';
+
+  @override
+  String get draftLeaveDiscard => 'Discard changes';
+
+  @override
+  String get addEventDateRequired => 'Choose a date.';
+
+  @override
+  String draftsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count drafts',
+      one: '$count draft',
+    );
+    return '$_temp0';
+  }
 }

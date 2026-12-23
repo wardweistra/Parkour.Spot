@@ -2928,6 +2928,7 @@ module.exports = {
   buildUidToIcsBlockMap,
   dateEndToUtc,
   dateStartToUtc,
+  isValidIanaTimeZone,
   extractLastHttpUrlFromDescription,
   extractValueDatesFromIcsBlock,
   hasExternalEventAddressChanged,

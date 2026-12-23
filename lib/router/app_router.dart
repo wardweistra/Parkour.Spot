@@ -54,6 +54,7 @@ import '../screens/spots/spot_tracking_list_screen.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/profile/my_check_ins_screen.dart';
 import '../screens/profile/my_activities_hub_screen.dart';
+import '../screens/profile/my_drafts_screen.dart';
 import '../screens/profile/my_events_screen.dart';
 import '../screens/profile/account_settings_screen.dart';
 import '../screens/profile/notifications_screen.dart';
@@ -270,7 +271,10 @@ class AppRouter {
             !isAuthenticated) {
           // Redirect to login with the intended destination
           String redirectTo;
-          if (state.matchedLocation == '/spots/add' ||
+          final draftId = state.uri.queryParameters['draft'];
+          if (state.matchedLocation == '/events/add' && draftId != null) {
+            redirectTo = state.uri.toString();
+          } else if (state.matchedLocation == '/spots/add' ||
               state.matchedLocation == '/events/add') {
             redirectTo = '/explore?tab=add';
           } else {
@@ -377,6 +381,7 @@ class AppRouter {
               initialSpotListSpots: initialSpotListSpots?.isNotEmpty == true
                   ? initialSpotListSpots
                   : null,
+              draftId: state.uri.queryParameters['draft'],
             );
           },
         ),
@@ -391,6 +396,7 @@ class AppRouter {
                 path == '/profile/rated' ||
                 path == '/profile/check-ins' ||
                 path == '/profile/events' ||
+                path == '/profile/drafts' ||
                 path == '/profile/activities' ||
                 path == '/profile/lists' ||
                 path == '/profile/settings' ||
@@ -435,6 +441,10 @@ class AppRouter {
             GoRoute(
               path: 'events',
               builder: (context, state) => const MyEventsScreen(),
+            ),
+            GoRoute(
+              path: 'drafts',
+              builder: (context, state) => const MyDraftsScreen(),
             ),
             GoRoute(
               path: 'lists',

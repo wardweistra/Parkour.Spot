@@ -78,8 +78,10 @@ const {
   requireApiGrant,
 } = require("./lib/spot-api");
 const {createEventApi} = require("./lib/event-api");
-const {matchApiRoute} = require("./lib/api-routes");
+const {createEventDraftApi} = require("./lib/event-draft-api");
+const {allowedApiMethods, matchApiRoute} = require("./lib/api-routes");
 const {
+  API_GRANT_EVENT_DRAFTS,
   DEFAULT_API_GRANTS,
   grantsOfApiClient,
   parseGrantsInput,
@@ -13405,9 +13407,11 @@ const spotApi = createSpotApi({
 });
 
 const eventApi = createEventApi({db, bucket});
+const eventDraftApi = createEventDraftApi({db, FieldValue});
 
 /**
- * Public API - spots, spot lists and events under /api/v1. Routes and the
+ * Public API - spots, spot lists, events and event drafts under /api/v1.
+ * Only drafts can be written. Routes and the
  * grant each one needs are in lib/api-routes.js.
  * Requires X-API-Key or Authorization: Bearer.
  */
@@ -13418,29 +13422,46 @@ exports.getSpotByApi = onRequest(
     },
     async (req, res) => {
       try {
-        if (req.method !== "GET") {
-          res.status(405).set("Allow", "GET").json({error: "Method not allowed"});
+        const path = (req.path || req.url || "/").split("?")[0];
+        const route = matchApiRoute(path, req.method);
+        const allowed = allowedApiMethods(path);
+        if (!route && allowed.length > 0) {
+          res.status(405).set("Allow", allowed.join(", "))
+              .json({error: "Method not allowed"});
           return;
         }
-
-        const path = (req.path || req.url || "/").split("?")[0];
-        const route = matchApiRoute(path);
         if (!route) {
           res.status(404).json({error: "Not found"});
           return;
         }
 
-        const {clientId, grants} = await spotApi.authenticateApiClient(req);
+        const client = await spotApi.authenticateApiClient(req);
+        const {clientId, grants} = client;
         requireApiGrant(grants, route.grant);
 
         const q = req.query || {};
         let result;
+        let status = 200;
         if (route.name === "listSpotListSpots") {
           result = await spotApi.listSpotsForSpotList(route.id);
         } else if (route.name === "getEvent") {
           result = await eventApi.getEventForApi(route.id);
         } else if (route.name === "searchEvents") {
           result = await eventApi.searchEventsForApi(q);
+        } else if (route.name === "createEventDraft") {
+          const {draft, created} = await eventDraftApi.createEventDraft(
+              client, req.body, req.get("Idempotency-Key"),
+          );
+          result = draft;
+          status = created ? 201 : 200;
+        } else if (route.name === "updateEventDraft") {
+          result = await eventDraftApi.updateEventDraft(
+              client, route.id, req.body,
+          );
+        } else if (route.name === "getEventDraft") {
+          result = await eventDraftApi.getEventDraft(client, route.id);
+        } else if (route.name === "listEventDrafts") {
+          result = await eventDraftApi.listEventDrafts(client);
         } else if (route.name === "searchSpots") {
           const searchQ = typeof q.q === "string" ? q.q.trim() : "";
           const minLat = typeof q.minLat === "string" ? parseFloat(q.minLat) : NaN;
@@ -13463,7 +13484,7 @@ exports.getSpotByApi = onRequest(
 
         await spotApi.recordApiClientUsage(clientId);
         res.set("Content-Type", "application/json; charset=utf-8");
-        res.status(200).json(result);
+        res.status(status).json(result);
       } catch (error) {
         if (error instanceof SpotApiError) {
           res.status(error.status).json({error: error.message});
@@ -13484,8 +13505,62 @@ exports.mcpServer = onRequest(
       region: "europe-west1",
       cors: true,
     },
-    createMcpHandler(spotApi, eventApi),
+    createMcpHandler(spotApi, eventApi, eventDraftApi),
 );
+
+// A draft's photos go when the draft does: submitted, deleted, or removed with
+// the account.
+exports.onUserDraftDeleted = onDocumentDeleted(
+    {document: "users/{userId}/drafts/{draftId}", region: "europe-west1"},
+    async (event) => {
+      const {userId, draftId} = event.params;
+      await bucket.deleteFiles({prefix: `userDrafts/${userId}/${draftId}/`});
+    },
+);
+
+/**
+ * The user whose drafts an API key may write, from an email an admin typed.
+ * @param {*} email
+ * @return {Promise<string|null>} Null unlinks the key.
+ */
+async function draftsUserIdFromEmail(email) {
+  if (email === null) return null;
+  if (typeof email !== "string" || !email.trim()) {
+    throw new Error("draftsUserEmail must be an email address");
+  }
+  try {
+    return (await firebaseAuth.getUserByEmail(email.trim())).uid;
+  } catch (error) {
+    if (error && error.code === "auth/user-not-found") {
+      throw new Error(`No user has the email address ${email.trim()}`);
+    }
+    throw error;
+  }
+}
+
+/**
+ * @param {string|null|undefined} uid
+ * @return {Promise<string|null>}
+ */
+async function draftsUserEmailOf(uid) {
+  if (!uid) return null;
+  try {
+    return (await firebaseAuth.getUser(uid)).email || null;
+  } catch (error) {
+    console.warn("API client's linked user not found:", {uid, err: error});
+    return null;
+  }
+}
+
+/**
+ * @param {string[]} grants
+ * @param {string|null|undefined} draftsUserId
+ */
+function assertDraftsUserLinked(grants, draftsUserId) {
+  if (grants.includes(API_GRANT_EVENT_DRAFTS) && !draftsUserId) {
+    throw new Error("The event-drafts grant needs a linked user");
+  }
+}
 
 // Admin callables for API client management
 exports.getApiClients = onCall({region: "europe-west1"}, async (request) => {
@@ -13530,6 +13605,7 @@ exports.getApiClients = onCall({region: "europe-west1"}, async (request) => {
         name: d.name || "",
         active: d.active !== false,
         grants: grantsOfApiClient(d),
+        draftsUserEmail: await draftsUserEmailOf(d.draftsUserId),
         createdAt: d.createdAt?.toDate?.()?.toISOString?.() || null,
         createdBy: d.createdBy || null,
         lastUsedAt: d.lastUsedAt?.toDate?.()?.toISOString?.() || null,
@@ -13958,13 +14034,17 @@ exports.sendWebPushToUserSubscriptions = onCall(
 exports.createApiClient = onCall({region: "europe-west1"}, async (request) => {
   try {
     await ensureAdmin(request);
-    const {name, grants: rawGrants} = request.data || {};
+    const {name, grants: rawGrants, draftsUserEmail} = request.data || {};
     if (!name || typeof name !== "string" || name.trim().length === 0) {
       throw new Error("name is required");
     }
     const grants = rawGrants === undefined ?
       [...DEFAULT_API_GRANTS] :
       parseGrantsInput(rawGrants);
+    const draftsUserId = draftsUserEmail === undefined ?
+      null :
+      await draftsUserIdFromEmail(draftsUserEmail);
+    assertDraftsUserLinked(grants, draftsUserId);
     const apiKey = generateApiKey();
     const apiKeyHash = hashApiKey(apiKey);
     const clientRef = db.collection(API_CLIENTS_COLLECTION).doc();
@@ -13974,6 +14054,7 @@ exports.createApiClient = onCall({region: "europe-west1"}, async (request) => {
       apiKeyHash,
       active: true,
       grants,
+      draftsUserId,
       createdAt: FieldValue.serverTimestamp(),
       createdBy: request.auth?.uid || null,
     });
@@ -13987,6 +14068,7 @@ exports.createApiClient = onCall({region: "europe-west1"}, async (request) => {
         clientId: clientRef.id,
         name: name.trim(),
         grants,
+        draftsUserId,
       },
     });
 
@@ -14005,7 +14087,8 @@ exports.createApiClient = onCall({region: "europe-west1"}, async (request) => {
 exports.updateApiClient = onCall({region: "europe-west1"}, async (request) => {
   try {
     await ensureAdmin(request);
-    const {clientId, name, active, grants} = request.data || {};
+    const {clientId, name, active, grants, draftsUserEmail} =
+      request.data || {};
     if (!clientId || typeof clientId !== "string") {
       throw new Error("clientId is required");
     }
@@ -14025,6 +14108,15 @@ exports.updateApiClient = onCall({region: "europe-west1"}, async (request) => {
     if (grants !== undefined) {
       updateData.grants = parseGrantsInput(grants);
     }
+    if (draftsUserEmail !== undefined) {
+      updateData.draftsUserId = await draftsUserIdFromEmail(draftsUserEmail);
+    }
+    if (updateData.grants || updateData.draftsUserId !== undefined) {
+      const current = (await db.collection(API_CLIENTS_COLLECTION)
+          .doc(clientId).get()).data() || {};
+      const next = {...current, ...updateData};
+      assertDraftsUserLinked(grantsOfApiClient(next), next.draftsUserId);
+    }
     if (Object.keys(updateData).length === 0) {
       return {success: true};
     }
@@ -14039,6 +14131,8 @@ exports.updateApiClient = onCall({region: "europe-west1"}, async (request) => {
         name: updateData.name || null,
         active: updateData.active !== undefined ? updateData.active : null,
         grants: updateData.grants || null,
+        ...(updateData.draftsUserId !== undefined &&
+          {draftsUserId: updateData.draftsUserId}),
       },
     });
     return {success: true};
@@ -14061,13 +14155,8 @@ exports.deleteApiClient = onCall({region: "europe-west1"}, async (request) => {
       throw new Error("API client not found");
     }
     const clientName = clientSnap.data().name || null;
-    const usageSnap = await clientRef.collection("usage").get();
-    const batch = db.batch();
-    for (const d of usageSnap.docs) {
-      batch.delete(d.ref);
-    }
-    batch.delete(clientRef);
-    await batch.commit();
+    // Usage history and draft idempotency keys go with it.
+    await db.recursiveDelete(clientRef);
     const actor = await resolveAuditActor(db, request);
     await writeAuditLog(db, FieldValue, {
       action: "apiClientDelete",
