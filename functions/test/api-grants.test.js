@@ -1,6 +1,9 @@
 const {
   grantsOfApiClient,
+  linkedUserIdOf,
+  linkedUserSummary,
   parseGrantsInput,
+  parseLinkedUserId,
 } = require("../lib/api-grants");
 const {allowedApiMethods, matchApiRoute} = require("../lib/api-routes");
 const {requireApiGrant} = require("../lib/spot-api");
@@ -74,5 +77,46 @@ describe("matchApiRoute", () => {
     expect(matchApiRoute("/api/v1/spots/s1/events")).toBeNull();
     expect(matchApiRoute("/api/v1/spot-lists/l1")).toBeNull();
     expect(matchApiRoute("/api/v2/events")).toBeNull();
+  });
+});
+
+describe("the user linked to a key", () => {
+  const users = {
+    u1: {displayName: "Ana", username: "ana", email: "ana@example.com"},
+    u2: {username: "bo"},
+  };
+  const db = {
+    collection: () => ({
+      doc: (id) => ({
+        get: async () => ({exists: id in users, data: () => users[id]}),
+      }),
+    }),
+  };
+
+  it("falls back to the link's old name until it is changed", () => {
+    expect(linkedUserIdOf({linkedUserId: "u1"})).toBe("u1");
+    expect(linkedUserIdOf({draftsUserId: "u1"})).toBe("u1");
+    expect(linkedUserIdOf({linkedUserId: null, draftsUserId: "u1"})).toBeNull();
+    expect(linkedUserIdOf({})).toBeNull();
+  });
+  it("accepts an existing user, or null to unlink", async () => {
+    expect(await parseLinkedUserId(db, "u1")).toBe("u1");
+    expect(await parseLinkedUserId(db, null)).toBeNull();
+  });
+  it("rejects unknown and malformed ids", async () => {
+    await expect(parseLinkedUserId(db, "gone")).rejects.toThrow("No user");
+    for (const value of ["", " ", "a/b", 1, {}]) {
+      await expect(parseLinkedUserId(db, value)).rejects.toThrow("user id");
+    }
+  });
+  it("describes the user for the admin screen", async () => {
+    expect(await linkedUserSummary(db, "u1")).toEqual({
+      linkedUserId: "u1",
+      linkedUserName: "Ana",
+      linkedUserEmail: "ana@example.com",
+    });
+    expect((await linkedUserSummary(db, "u2")).linkedUserName).toBe("bo");
+    expect((await linkedUserSummary(db, "gone")).linkedUserId).toBe("gone");
+    expect((await linkedUserSummary(db, null)).linkedUserId).toBeNull();
   });
 });

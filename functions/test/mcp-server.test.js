@@ -459,7 +459,7 @@ describe("createMcpHandler", () => {
   });
 
   it("runs draft tools only with the event-drafts grant", async () => {
-    const client = {clientId: "c1", grants: ["events"], draftsUserId: "u1"};
+    const client = {clientId: "c1", grants: ["events"], linkedUserId: "u1"};
     const api = createApi({
       authenticateApiClient: jest.fn().mockResolvedValue(client),
     });

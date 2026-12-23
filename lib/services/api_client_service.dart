@@ -9,7 +9,7 @@ enum ApiGrant {
   eventDrafts(
     'event-drafts',
     'Event drafts',
-    'Write private event drafts for one linked user, who submits them in the app',
+    'Write private event drafts for the linked user, who submits them in the app',
   );
 
   const ApiGrant(this.value, this.label, this.description);
@@ -34,8 +34,10 @@ class ApiClient {
   final bool active;
   final Set<ApiGrant> grants;
 
-  /// Account that receives the drafts this key writes.
-  final String? draftsUserEmail;
+  /// Account the key belongs to. Its event drafts go there.
+  final String? linkedUserId;
+  final String? linkedUserName;
+  final String? linkedUserEmail;
   final DateTime? createdAt;
   final String? createdBy;
   final DateTime? lastUsedAt;
@@ -48,7 +50,9 @@ class ApiClient {
     required this.name,
     required this.active,
     this.grants = const <ApiGrant>{},
-    this.draftsUserEmail,
+    this.linkedUserId,
+    this.linkedUserName,
+    this.linkedUserEmail,
     this.createdAt,
     this.createdBy,
     this.lastUsedAt,
@@ -63,7 +67,9 @@ class ApiClient {
       name: data['name'] ?? '',
       active: data['active'] ?? true,
       grants: ApiGrant.parse(data['grants']),
-      draftsUserEmail: data['draftsUserEmail'] as String?,
+      linkedUserId: data['linkedUserId'] as String?,
+      linkedUserName: data['linkedUserName'] as String?,
+      linkedUserEmail: data['linkedUserEmail'] as String?,
       createdAt: data['createdAt'] != null
           ? DateTime.tryParse(data['createdAt'] as String)
           : null,
@@ -122,14 +128,14 @@ class ApiClientService extends ChangeNotifier {
   Future<Map<String, dynamic>?> createClient(
     String name, {
     Set<ApiGrant> grants = const {ApiGrant.spots},
-    String? draftsUserEmail,
+    String? linkedUserId,
   }) async {
     try {
       final callable = _functions.httpsCallable('createApiClient');
       final result = await callable.call({
         'name': name,
         'grants': [for (final grant in grants) grant.value],
-        'draftsUserEmail': ?draftsUserEmail,
+        'linkedUserId': ?linkedUserId,
       });
       await fetchClients();
       return Map<String, dynamic>.from(result.data as Map);
@@ -140,12 +146,13 @@ class ApiClientService extends ChangeNotifier {
     }
   }
 
+  /// Changes only what is given. A [linkedUser] with a null id unlinks the key.
   Future<void> updateClient({
     required String clientId,
     String? name,
     bool? active,
     Set<ApiGrant>? grants,
-    String? draftsUserEmail,
+    ({String? userId})? linkedUser,
   }) async {
     try {
       final callable = _functions.httpsCallable('updateApiClient');
@@ -155,7 +162,7 @@ class ApiClientService extends ChangeNotifier {
       if (grants != null) {
         data['grants'] = [for (final grant in grants) grant.value];
       }
-      if (draftsUserEmail != null) data['draftsUserEmail'] = draftsUserEmail;
+      if (linkedUser != null) data['linkedUserId'] = linkedUser.userId;
       await callable.call(data);
       await fetchClients();
     } on FirebaseFunctionsException catch (e) {

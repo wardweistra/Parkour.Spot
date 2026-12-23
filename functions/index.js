@@ -84,7 +84,10 @@ const {
   API_GRANT_EVENT_DRAFTS,
   DEFAULT_API_GRANTS,
   grantsOfApiClient,
+  linkedUserIdOf,
+  linkedUserSummary,
   parseGrantsInput,
+  parseLinkedUserId,
 } = require("./lib/api-grants");
 const {createMcpHandler} = require("./lib/mcp-server");
 const {
@@ -13519,45 +13522,11 @@ exports.onUserDraftDeleted = onDocumentDeleted(
 );
 
 /**
- * The user whose drafts an API key may write, from an email an admin typed.
- * @param {*} email
- * @return {Promise<string|null>} Null unlinks the key.
- */
-async function draftsUserIdFromEmail(email) {
-  if (email === null) return null;
-  if (typeof email !== "string" || !email.trim()) {
-    throw new Error("draftsUserEmail must be an email address");
-  }
-  try {
-    return (await firebaseAuth.getUserByEmail(email.trim())).uid;
-  } catch (error) {
-    if (error && error.code === "auth/user-not-found") {
-      throw new Error(`No user has the email address ${email.trim()}`);
-    }
-    throw error;
-  }
-}
-
-/**
- * @param {string|null|undefined} uid
- * @return {Promise<string|null>}
- */
-async function draftsUserEmailOf(uid) {
-  if (!uid) return null;
-  try {
-    return (await firebaseAuth.getUser(uid)).email || null;
-  } catch (error) {
-    console.warn("API client's linked user not found:", {uid, err: error});
-    return null;
-  }
-}
-
-/**
  * @param {string[]} grants
- * @param {string|null|undefined} draftsUserId
+ * @param {string|null|undefined} linkedUserId
  */
-function assertDraftsUserLinked(grants, draftsUserId) {
-  if (grants.includes(API_GRANT_EVENT_DRAFTS) && !draftsUserId) {
+function assertDraftsUserLinked(grants, linkedUserId) {
+  if (grants.includes(API_GRANT_EVENT_DRAFTS) && !linkedUserId) {
     throw new Error("The event-drafts grant needs a linked user");
   }
 }
@@ -13605,7 +13574,7 @@ exports.getApiClients = onCall({region: "europe-west1"}, async (request) => {
         name: d.name || "",
         active: d.active !== false,
         grants: grantsOfApiClient(d),
-        draftsUserEmail: await draftsUserEmailOf(d.draftsUserId),
+        ...await linkedUserSummary(db, linkedUserIdOf(d)),
         createdAt: d.createdAt?.toDate?.()?.toISOString?.() || null,
         createdBy: d.createdBy || null,
         lastUsedAt: d.lastUsedAt?.toDate?.()?.toISOString?.() || null,
@@ -14034,17 +14003,18 @@ exports.sendWebPushToUserSubscriptions = onCall(
 exports.createApiClient = onCall({region: "europe-west1"}, async (request) => {
   try {
     await ensureAdmin(request);
-    const {name, grants: rawGrants, draftsUserEmail} = request.data || {};
+    const {name, grants: rawGrants, linkedUserId: rawLinkedUserId} =
+      request.data || {};
     if (!name || typeof name !== "string" || name.trim().length === 0) {
       throw new Error("name is required");
     }
     const grants = rawGrants === undefined ?
       [...DEFAULT_API_GRANTS] :
       parseGrantsInput(rawGrants);
-    const draftsUserId = draftsUserEmail === undefined ?
+    const linkedUserId = rawLinkedUserId === undefined ?
       null :
-      await draftsUserIdFromEmail(draftsUserEmail);
-    assertDraftsUserLinked(grants, draftsUserId);
+      await parseLinkedUserId(db, rawLinkedUserId);
+    assertDraftsUserLinked(grants, linkedUserId);
     const apiKey = generateApiKey();
     const apiKeyHash = hashApiKey(apiKey);
     const clientRef = db.collection(API_CLIENTS_COLLECTION).doc();
@@ -14054,7 +14024,7 @@ exports.createApiClient = onCall({region: "europe-west1"}, async (request) => {
       apiKeyHash,
       active: true,
       grants,
-      draftsUserId,
+      linkedUserId,
       createdAt: FieldValue.serverTimestamp(),
       createdBy: request.auth?.uid || null,
     });
@@ -14068,7 +14038,7 @@ exports.createApiClient = onCall({region: "europe-west1"}, async (request) => {
         clientId: clientRef.id,
         name: name.trim(),
         grants,
-        draftsUserId,
+        linkedUserId,
       },
     });
 
@@ -14087,7 +14057,7 @@ exports.createApiClient = onCall({region: "europe-west1"}, async (request) => {
 exports.updateApiClient = onCall({region: "europe-west1"}, async (request) => {
   try {
     await ensureAdmin(request);
-    const {clientId, name, active, grants, draftsUserEmail} =
+    const {clientId, name, active, grants, linkedUserId} =
       request.data || {};
     if (!clientId || typeof clientId !== "string") {
       throw new Error("clientId is required");
@@ -14108,14 +14078,14 @@ exports.updateApiClient = onCall({region: "europe-west1"}, async (request) => {
     if (grants !== undefined) {
       updateData.grants = parseGrantsInput(grants);
     }
-    if (draftsUserEmail !== undefined) {
-      updateData.draftsUserId = await draftsUserIdFromEmail(draftsUserEmail);
+    if (linkedUserId !== undefined) {
+      updateData.linkedUserId = await parseLinkedUserId(db, linkedUserId);
     }
-    if (updateData.grants || updateData.draftsUserId !== undefined) {
+    if (updateData.grants || updateData.linkedUserId !== undefined) {
       const current = (await db.collection(API_CLIENTS_COLLECTION)
           .doc(clientId).get()).data() || {};
       const next = {...current, ...updateData};
-      assertDraftsUserLinked(grantsOfApiClient(next), next.draftsUserId);
+      assertDraftsUserLinked(grantsOfApiClient(next), linkedUserIdOf(next));
     }
     if (Object.keys(updateData).length === 0) {
       return {success: true};
@@ -14131,8 +14101,8 @@ exports.updateApiClient = onCall({region: "europe-west1"}, async (request) => {
         name: updateData.name || null,
         active: updateData.active !== undefined ? updateData.active : null,
         grants: updateData.grants || null,
-        ...(updateData.draftsUserId !== undefined &&
-          {draftsUserId: updateData.draftsUserId}),
+        ...(updateData.linkedUserId !== undefined &&
+          {linkedUserId: updateData.linkedUserId}),
       },
     });
     return {success: true};

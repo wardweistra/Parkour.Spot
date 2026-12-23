@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../services/auth_service.dart';
 import '../../services/api_client_service.dart';
 import '../../widgets/admin/api_grants_dialog.dart';
+import '../../widgets/admin/user_picker_dialog.dart';
 
 class ApiClientsScreen extends StatefulWidget {
   const ApiClientsScreen({super.key});
@@ -66,18 +67,20 @@ class _ApiClientsScreenState extends State<ApiClientsScreen> {
       builder: (ctx) => ApiGrantsDialog(
         clientName: result,
         initialGrants: const {ApiGrant.spots},
-        confirmLabel: 'Create',
+        confirmLabel: 'Next',
       ),
     );
     if (grants == null || !context.mounted) return;
-    String? draftsUserEmail;
-    if (grants.contains(ApiGrant.eventDrafts)) {
-      draftsUserEmail = await _askDraftsUserEmail(
-        context,
-        initialEmail: context.read<AuthService>().currentUser?.email,
-      );
-      if (draftsUserEmail == null || !mounted) return;
-    }
+    final needsUser = grants.contains(ApiGrant.eventDrafts);
+    final link = await _askLinkedUser(
+      context,
+      initialUserId: needsUser
+          ? context.read<AuthService>().currentUser?.uid
+          : null,
+      required: needsUser,
+      confirmLabel: 'Create',
+    );
+    if (link == null || !mounted) return;
 
     try {
       scaffoldMessenger.showSnackBar(
@@ -86,7 +89,7 @@ class _ApiClientsScreenState extends State<ApiClientsScreen> {
       final data = await apiClientService.createClient(
         result,
         grants: grants,
-        draftsUserEmail: draftsUserEmail,
+        linkedUserId: link.user?.id,
       );
       if (!context.mounted) return;
       final apiKey = data?['apiKey'] as String?;
@@ -105,39 +108,55 @@ class _ApiClientsScreenState extends State<ApiClientsScreen> {
     }
   }
 
-  /// Asks which account gets the drafts a key writes. Null when cancelled.
-  Future<String?> _askDraftsUserEmail(
+  /// Asks which account a key belongs to. Null when cancelled.
+  Future<PickedUser?> _askLinkedUser(
     BuildContext context, {
-    required String? initialEmail,
+    required String? initialUserId,
+    required bool required,
+    required String confirmLabel,
   }) {
-    var email = initialEmail ?? '';
-    return showDialog<String>(
+    return showDialog<PickedUser>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Event drafts'),
-        content: TextFormField(
-          initialValue: email,
-          onChanged: (value) => email = value,
-          decoration: const InputDecoration(
-            labelText: 'Email of the account that gets the drafts',
-          ),
-          autofocus: true,
-          keyboardType: TextInputType.emailAddress,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (email.trim().isNotEmpty) Navigator.of(ctx).pop(email.trim());
-            },
-            child: const Text('Save'),
-          ),
-        ],
+      builder: (ctx) => UserPickerDialog(
+        title: 'Linked user',
+        description: required
+            ? 'Event drafts from this key go to this user.'
+            : 'Whose key is this?',
+        confirmLabel: confirmLabel,
+        initialUserId: initialUserId,
+        allowNone: !required,
       ),
     );
+  }
+
+  Future<void> _editLinkedUser(BuildContext context, ApiClient client) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final service = context.read<ApiClientService>();
+    final link = await _askLinkedUser(
+      context,
+      initialUserId: client.linkedUserId,
+      required: client.grants.contains(ApiGrant.eventDrafts),
+      confirmLabel: 'Save',
+    );
+    if (link == null || !mounted) return;
+    try {
+      await service.updateClient(
+        clientId: client.id,
+        linkedUser: (userId: link.user?.id),
+      );
+      if (!mounted) return;
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Linked user updated'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+      );
+    }
   }
 
   Future<void> _editGrants(BuildContext context, ApiClient client) async {
@@ -152,21 +171,21 @@ class _ApiClientsScreenState extends State<ApiClientsScreen> {
       ),
     );
     if (grants == null || !context.mounted) return;
-    String? draftsUserEmail;
-    if (grants.contains(ApiGrant.eventDrafts)) {
-      draftsUserEmail = await _askDraftsUserEmail(
+    PickedUser? link;
+    if (grants.contains(ApiGrant.eventDrafts) && client.linkedUserId == null) {
+      link = await _askLinkedUser(
         context,
-        initialEmail:
-            client.draftsUserEmail ??
-            context.read<AuthService>().currentUser?.email,
+        initialUserId: context.read<AuthService>().currentUser?.uid,
+        required: true,
+        confirmLabel: 'Save',
       );
-      if (draftsUserEmail == null || !mounted) return;
+      if (link == null || !mounted) return;
     }
     try {
       await service.updateClient(
         clientId: client.id,
         grants: grants,
-        draftsUserEmail: draftsUserEmail,
+        linkedUser: link == null ? null : (userId: link.user?.id),
       );
       if (!mounted) return;
       messenger.showSnackBar(
@@ -482,9 +501,9 @@ class _ApiClientsScreenState extends State<ApiClientsScreen> {
                             : 'Grants: ${client.grants.map((g) => g.label).join(', ')}',
                         style: const TextStyle(fontSize: 12),
                       ),
-                      if (client.draftsUserEmail != null)
+                      if (client.linkedUserId != null)
                         Text(
-                          'Drafts go to: ${client.draftsUserEmail}',
+                          'Linked user: ${client.linkedUserName ?? client.linkedUserEmail ?? client.linkedUserId}',
                           style: const TextStyle(fontSize: 12),
                         ),
                       const SizedBox(height: 4),
@@ -522,6 +541,9 @@ class _ApiClientsScreenState extends State<ApiClientsScreen> {
                         case 'grants':
                           await _editGrants(context, client);
                           break;
+                        case 'linked-user':
+                          await _editLinkedUser(context, client);
+                          break;
                         case 'regenerate':
                           await _regenerateKey(context, client);
                           break;
@@ -550,6 +572,20 @@ class _ApiClientsScreenState extends State<ApiClientsScreen> {
                             Icon(Icons.tune, size: 20),
                             SizedBox(width: 8),
                             Text('Edit grants'),
+                          ],
+                        ),
+                      ),
+                      PopupMenuItem(
+                        value: 'linked-user',
+                        child: Row(
+                          children: [
+                            const Icon(Icons.person_outline, size: 20),
+                            const SizedBox(width: 8),
+                            Text(
+                              client.linkedUserId == null
+                                  ? 'Link user'
+                                  : 'Change linked user',
+                            ),
                           ],
                         ),
                       ),

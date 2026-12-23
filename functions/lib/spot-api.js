@@ -2,7 +2,7 @@
  * Spot API helpers shared by REST (/api/v1) and MCP.
  */
 
-const {grantsOfApiClient} = require("./api-grants");
+const {grantsOfApiClient, linkedUserIdOf} = require("./api-grants");
 const {hashApiKey, serializeSpotForApi} = require("./api-helpers");
 const {
   effectiveSpotIdsFromList,
@@ -172,7 +172,7 @@ function createSpotApi(deps) {
       clientId: clientDoc.id,
       grants: grantsOfApiClient(client),
       name: client.name || null,
-      draftsUserId: client.draftsUserId || null,
+      linkedUserId: linkedUserIdOf(client),
     };
   }
 

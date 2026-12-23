@@ -53,6 +53,52 @@ function parseGrantsInput(value) {
   return API_GRANTS.filter((grant) => value.includes(grant));
 }
 
+/**
+ * The user a stored API client is linked to. Keys linked before any key could
+ * be have the user in draftsUserId.
+ * @param {Object|null|undefined} clientData
+ * @return {string|null}
+ */
+function linkedUserIdOf(clientData) {
+  const {linkedUserId, draftsUserId} = clientData || {};
+  return (linkedUserId === undefined ? draftsUserId : linkedUserId) || null;
+}
+
+/**
+ * Validates the user an admin links to a key.
+ * @param {FirebaseFirestore.Firestore} db
+ * @param {*} value User id; null unlinks the key
+ * @return {Promise<string|null>}
+ */
+async function parseLinkedUserId(db, value) {
+  if (value === null) return null;
+  if (typeof value !== "string" || !value.trim() || value.includes("/")) {
+    throw new Error("linkedUserId must be a user id");
+  }
+  const uid = value.trim();
+  if (!(await db.collection("users").doc(uid).get()).exists) {
+    throw new Error(`No user has the id ${uid}`);
+  }
+  return uid;
+}
+
+/**
+ * The linked user as the admin screen shows it.
+ * @param {FirebaseFirestore.Firestore} db
+ * @param {string|null|undefined} uid
+ * @return {Promise<Object>}
+ */
+async function linkedUserSummary(db, uid) {
+  const user = uid ?
+    (await db.collection("users").doc(uid).get()).data() || {} :
+    {};
+  return {
+    linkedUserId: uid || null,
+    linkedUserName: user.displayName || user.username || null,
+    linkedUserEmail: user.email || null,
+  };
+}
+
 module.exports = {
   API_GRANT_SPOTS,
   API_GRANT_SPOT_LISTS,
@@ -62,5 +108,8 @@ module.exports = {
   DEFAULT_API_GRANTS,
   LEGACY_API_GRANTS,
   grantsOfApiClient,
+  linkedUserIdOf,
+  linkedUserSummary,
   parseGrantsInput,
+  parseLinkedUserId,
 };

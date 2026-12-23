@@ -317,9 +317,13 @@ async function deleteUserAccount(deps, uid) {
   summary.invitesSent =
     await deleteWhere(db, "spotListInvites", "inviterUid", uid);
   summary.calendarFeed = await deleteCalendarFeed(db, uid);
-  // API keys stay, but can no longer write drafts for this user.
-  summary.apiClients = await updateWhere(db, "apiClients", "draftsUserId", uid,
-      {draftsUserId: null});
+  // API keys stay, but are no longer linked to this user. draftsUserId is the
+  // link's old name.
+  summary.apiClients = 0;
+  for (const field of ["linkedUserId", "draftsUserId"]) {
+    summary.apiClients += await updateWhere(db, "apiClients", field, uid,
+        {[field]: null});
+  }
   summary.emailRecords = await deleteEmailRecipientRecords(db, uid);
   await db.collection("userStats").doc(uid).delete();
 

@@ -351,10 +351,10 @@ function createEventDraftApi({db, FieldValue}) {
    * @return {Object} The linked user's drafts collection
    */
   function draftsOf(client) {
-    if (!client || !client.draftsUserId) {
+    if (!client || !client.linkedUserId) {
       throw new SpotApiError(403, "This API key is not linked to a user");
     }
-    return db.collection("users").doc(client.draftsUserId).collection("drafts");
+    return db.collection("users").doc(client.linkedUserId).collection("drafts");
   }
 
   /**
@@ -425,7 +425,7 @@ function createEventDraftApi({db, FieldValue}) {
     const keyRef = db.collection("apiClients").doc(client.clientId)
         .collection("draftKeys")
         .doc(crypto.createHash("sha256").update(key).digest("hex"));
-    const userRef = db.collection("users").doc(client.draftsUserId);
+    const userRef = db.collection("users").doc(client.linkedUserId);
     const newRef = drafts.doc();
 
     const result = await db.runTransaction(async (tx) => {

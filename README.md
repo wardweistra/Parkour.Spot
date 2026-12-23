@@ -472,6 +472,8 @@ Each key has grants, set in **Admin → API clients → Edit grants**. A call wi
 | `events` | `/events`, `/events/:eventId` | `search_events`, `get_event` |
 | `event-drafts` | `/event-drafts`, `/event-drafts/:draftId` | `create_event_draft`, `update_event_draft`, `get_event_draft`, `list_event_drafts` |
 
+A key can be linked to a Parkour·Spot user, when it is created or later with **Link user** in its menu. The link shows whose key it is and gives no extra access, except that `event-drafts` needs it: drafts go to that user.
+
 Keys from before grants existed count as `spots` and `spot-lists`. New keys start with `spots`. Grants control the API only: events are also publicly readable in Firestore.
 
 `/events` needs at least one of `q` (2+ characters; every word must match the start of a word in the title or city), `spotId` (events linked to that spot; unknown spot is 404), or `minLat`, `maxLat`, `minLng`, `maxLng` (events on the map in that area). Every parameter given must match. Results are sorted by start time and include imports still awaiting moderator review, but never hidden events or duplicates. `limit` defaults to 50 (at most 100); `totalCount` counts all matches.
@@ -484,7 +486,7 @@ An event read by id may be a duplicate; it then has `duplicateOf`. Events includ
 
 #### Event drafts
 
-A key with the `event-drafts` grant is linked to one user (by email, in **Edit grants**). Its drafts land in that user's **Drafts** (`users/{uid}/drafts`), where only they can see them. They finish and submit the event in the app; the API cannot publish or submit. A key sees only drafts it created, and can have 50 open at a time.
+A key with the `event-drafts` grant must be linked to a user. Its drafts land in that user's **Drafts** (`users/{uid}/drafts`), where only they can see them. They finish and submit the event in the app; the API cannot publish or submit. A key sees only drafts it created, and can have 50 open at a time.
 
 ```bash
 curl -X POST https://parkour.spot/api/v1/event-drafts \

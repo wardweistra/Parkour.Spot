@@ -10,7 +10,7 @@ const FieldValue = {
   serverTimestamp: () => ({toDate: () => NOW}),
   delete: () => DELETE,
 };
-const CLIENT = {clientId: "c1", name: "Agent", draftsUserId: "u1"};
+const CLIENT = {clientId: "c1", name: "Agent", linkedUserId: "u1"};
 
 /** In-memory Firestore with the calls the draft API makes. */
 function fakeDb(seed = {}) {
@@ -175,10 +175,10 @@ describe("createEventDraft", () => {
     await expect(api.createEventDraft(CLIENT, {}, undefined))
         .rejects.toMatchObject({status: 400});
     await expect(
-        api.createEventDraft({...CLIENT, draftsUserId: null}, {}, "k"),
+        api.createEventDraft({...CLIENT, linkedUserId: null}, {}, "k"),
     ).rejects.toMatchObject({status: 403});
     await expect(
-        api.createEventDraft({...CLIENT, draftsUserId: "gone"}, {}, "k"),
+        api.createEventDraft({...CLIENT, linkedUserId: "gone"}, {}, "k"),
     ).rejects.toMatchObject({status: 403});
     for (const input of [
       {spotIds: ["nope"]}, {spotIds: ["hidden"]}, {spotListIds: ["private"]},

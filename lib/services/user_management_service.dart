@@ -297,6 +297,36 @@ class UserManagementService extends ChangeNotifier {
     }
   }
 
+  /// Users whose email, username or display name starts with [query], also
+  /// when they are not in [users] yet. Display names match case-sensitively.
+  Future<List<app_user.User>> searchUsers(String query) async {
+    final text = query.trim();
+    if (text.isEmpty) return const [];
+    final snapshots = await Future.wait([
+      for (final (field, prefix) in [
+        ('email', text.toLowerCase()),
+        ('username', text.toLowerCase()),
+        ('displayName', text),
+      ])
+        _firestore
+            .collection('users')
+            .orderBy(field)
+            .startAt([prefix])
+            .endAt(['$prefix\uf8ff'])
+            .limit(10)
+            .get(),
+    ]);
+    final byId = <String, app_user.User>{
+      for (final snapshot in snapshots)
+        for (final doc in snapshot.docs)
+          doc.id: app_user.User.fromMap(<String, dynamic>{
+            'id': doc.id,
+            ...doc.data(),
+          }),
+    };
+    return byId.values.toList();
+  }
+
   void _applyUserQueryPage(
     QuerySnapshot<Map<String, dynamic>> snapshot,
     int pageSize, {
