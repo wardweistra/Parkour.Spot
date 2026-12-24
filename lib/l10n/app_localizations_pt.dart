@@ -6635,9 +6635,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get draftsTitle => 'Rascunhos';
 
   @override
-  String get draftsSubtitle => 'Spots e eventos que ainda não enviaste';
-
-  @override
   String get draftsSignInPrompt => 'Inicia sessão para ver os teus rascunhos';
 
   @override

@@ -6625,9 +6625,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get draftsTitle => 'Borradores';
 
   @override
-  String get draftsSubtitle => 'Spots y eventos que aún no has enviado';
-
-  @override
   String get draftsSignInPrompt => 'Inicia sesión para ver tus borradores';
 
   @override

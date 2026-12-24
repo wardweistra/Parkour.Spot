@@ -1690,7 +1690,6 @@
   "deleteAccountShowPassword": "Passwort anzeigen",
   "deleteAccountHidePassword": "Passwort verbergen",
   "draftsTitle": "Entwürfe",
-  "draftsSubtitle": "Spots und Events, die du noch nicht eingereicht hast",
   "draftsSignInPrompt": "Melde dich an, um deine Entwürfe zu sehen",
   "draftsEmptyTitle": "Keine Entwürfe",
   "draftsEmptyDescription": "Noch nicht bereit, einen Spot oder ein Event einzureichen? Speichere es als Entwurf und stelle es später hier fertig. Nur du siehst deine Entwürfe.",

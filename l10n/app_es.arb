@@ -1690,7 +1690,6 @@
   "deleteAccountShowPassword": "Mostrar contraseña",
   "deleteAccountHidePassword": "Ocultar contraseña",
   "draftsTitle": "Borradores",
-  "draftsSubtitle": "Spots y eventos que aún no has enviado",
   "draftsSignInPrompt": "Inicia sesión para ver tus borradores",
   "draftsEmptyTitle": "No hay borradores",
   "draftsEmptyDescription": "¿Aún no puedes enviar un spot o un evento? Guárdalo como borrador y termínalo aquí más tarde. Solo tú ves tus borradores.",

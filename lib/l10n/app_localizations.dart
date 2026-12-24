@@ -10478,12 +10478,6 @@ abstract class AppLocalizations {
   /// **'Drafts'**
   String get draftsTitle;
 
-  /// Subtitle under Drafts in My activities
-  ///
-  /// In en, this message translates to:
-  /// **'Spots and events you haven\'t submitted yet'**
-  String get draftsSubtitle;
-
   /// Drafts screen, signed out
   ///
   /// In en, this message translates to:

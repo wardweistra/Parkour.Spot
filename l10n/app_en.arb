@@ -7045,10 +7045,6 @@
   "@draftsTitle": {
     "description": "Title of the list of unsubmitted spots and events"
   },
-  "draftsSubtitle": "Spots and events you haven't submitted yet",
-  "@draftsSubtitle": {
-    "description": "Subtitle under Drafts in My activities"
-  },
   "draftsSignInPrompt": "Log in to see your drafts",
   "@draftsSignInPrompt": {
     "description": "Drafts screen, signed out"

@@ -6568,9 +6568,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get draftsTitle => 'Drafts';
 
   @override
-  String get draftsSubtitle => 'Spots and events you haven\'t submitted yet';
-
-  @override
   String get draftsSignInPrompt => 'Log in to see your drafts';
 
   @override

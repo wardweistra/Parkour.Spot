@@ -1690,7 +1690,6 @@
   "deleteAccountShowPassword": "Afficher le mot de passe",
   "deleteAccountHidePassword": "Masquer le mot de passe",
   "draftsTitle": "Brouillons",
-  "draftsSubtitle": "Spots et événements que vous n'avez pas encore envoyés",
   "draftsSignInPrompt": "Connectez-vous pour voir vos brouillons",
   "draftsEmptyTitle": "Aucun brouillon",
   "draftsEmptyDescription": "Pas encore prêt à envoyer un spot ou un événement ? Enregistrez-le comme brouillon et terminez-le ici plus tard. Vous seul voyez vos brouillons.",

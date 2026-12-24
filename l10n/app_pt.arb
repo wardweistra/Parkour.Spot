@@ -1690,7 +1690,6 @@
   "deleteAccountShowPassword": "Mostrar palavra-passe",
   "deleteAccountHidePassword": "Ocultar palavra-passe",
   "draftsTitle": "Rascunhos",
-  "draftsSubtitle": "Spots e eventos que ainda não enviaste",
   "draftsSignInPrompt": "Inicia sessão para ver os teus rascunhos",
   "draftsEmptyTitle": "Sem rascunhos",
   "draftsEmptyDescription": "Ainda não podes enviar um spot ou evento? Guarda-o como rascunho e termina-o aqui mais tarde. Só tu vês os teus rascunhos.",

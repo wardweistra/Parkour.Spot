@@ -6608,10 +6608,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get draftsTitle => 'Concepten';
 
   @override
-  String get draftsSubtitle =>
-      'Spots en evenementen die je nog niet hebt ingediend';
-
-  @override
   String get draftsSignInPrompt => 'Log in om je concepten te zien';
 
   @override

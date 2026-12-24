@@ -6679,10 +6679,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get draftsTitle => 'Brouillons';
 
   @override
-  String get draftsSubtitle =>
-      'Spots et événements que vous n\'avez pas encore envoyés';
-
-  @override
   String get draftsSignInPrompt => 'Connectez-vous pour voir vos brouillons';
 
   @override

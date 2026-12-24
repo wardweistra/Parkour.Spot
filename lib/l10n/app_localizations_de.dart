@@ -6663,10 +6663,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get draftsTitle => 'Entwürfe';
 
   @override
-  String get draftsSubtitle =>
-      'Spots und Events, die du noch nicht eingereicht hast';
-
-  @override
   String get draftsSignInPrompt => 'Melde dich an, um deine Entwürfe zu sehen';
 
   @override
