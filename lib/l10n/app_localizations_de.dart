@@ -6663,7 +6663,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get draftsTitle => 'Entwürfe';
 
   @override
-  String get draftsSubtitle => 'Events, die du noch nicht eingereicht hast';
+  String get draftsSubtitle =>
+      'Spots und Events, die du noch nicht eingereicht hast';
 
   @override
   String get draftsSignInPrompt => 'Melde dich an, um deine Entwürfe zu sehen';
@@ -6673,13 +6674,16 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get draftsEmptyDescription =>
-      'Noch nicht bereit, ein Event einzureichen? Speichere es als Entwurf und stelle es später hier fertig. Nur du siehst deine Entwürfe.';
+      'Noch nicht bereit, einen Spot oder ein Event einzureichen? Speichere es als Entwurf und stelle es später hier fertig. Nur du siehst deine Entwürfe.';
 
   @override
   String get draftsLoadFailed => 'Deine Entwürfe konnten nicht geladen werden.';
 
   @override
   String get draftsUntitledEvent => 'Event ohne Titel';
+
+  @override
+  String get draftsUntitledSpot => 'Spot ohne Namen';
 
   @override
   String draftsMissing(String items) {
@@ -6690,10 +6694,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String get draftsMissingTitle => 'Titel';
 
   @override
+  String get draftsMissingName => 'Name';
+
+  @override
   String get draftsMissingDate => 'Datum';
 
   @override
   String get draftsMissingLocation => 'Ort';
+
+  @override
+  String get draftsMissingPhoto => 'Foto';
 
   @override
   String get draftsReady => 'Bereit zum Einreichen';

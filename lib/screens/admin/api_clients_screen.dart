@@ -71,7 +71,7 @@ class _ApiClientsScreenState extends State<ApiClientsScreen> {
       ),
     );
     if (grants == null || !context.mounted) return;
-    final needsUser = grants.contains(ApiGrant.eventDrafts);
+    final needsUser = grants.any((grant) => grant.needsLinkedUser);
     final link = await _askLinkedUser(
       context,
       initialUserId: needsUser
@@ -120,7 +120,7 @@ class _ApiClientsScreenState extends State<ApiClientsScreen> {
       builder: (ctx) => UserPickerDialog(
         title: 'Linked user',
         description: required
-            ? 'Event drafts from this key go to this user.'
+            ? 'Drafts from this key go to this user.'
             : 'Whose key is this?',
         confirmLabel: confirmLabel,
         initialUserId: initialUserId,
@@ -135,7 +135,7 @@ class _ApiClientsScreenState extends State<ApiClientsScreen> {
     final link = await _askLinkedUser(
       context,
       initialUserId: client.linkedUserId,
-      required: client.grants.contains(ApiGrant.eventDrafts),
+      required: client.grants.any((grant) => grant.needsLinkedUser),
       confirmLabel: 'Save',
     );
     if (link == null || !mounted) return;
@@ -172,7 +172,8 @@ class _ApiClientsScreenState extends State<ApiClientsScreen> {
     );
     if (grants == null || !context.mounted) return;
     PickedUser? link;
-    if (grants.contains(ApiGrant.eventDrafts) && client.linkedUserId == null) {
+    if (grants.any((grant) => grant.needsLinkedUser) &&
+        client.linkedUserId == null) {
       link = await _askLinkedUser(
         context,
         initialUserId: context.read<AuthService>().currentUser?.uid,

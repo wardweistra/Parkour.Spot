@@ -7,9 +7,18 @@ const {
   API_GRANT_EVENT_DRAFTS,
   API_GRANT_EVENTS,
   API_GRANT_SPOTS,
+  API_GRANT_SPOT_DRAFTS,
   API_GRANT_SPOT_LISTS,
+  DRAFT_GRANTS,
 } = require("./api-grants");
-const {SpotApiError, requireApiGrant} = require("./spot-api");
+const {
+  VALID_GOOD_FOR_VALUES,
+  VALID_SPOT_ACCESS_VALUES,
+  VALID_SPOT_FACILITY_KEYS,
+  VALID_SPOT_FACILITY_VALUES,
+  VALID_SPOT_FEATURE_VALUES,
+} = require("./spot-attributes");
+const {SpotApiError} = require("./spot-api");
 
 const PROTOCOL_VERSION = "2024-11-05";
 const SERVER_INFO = {
@@ -23,14 +32,15 @@ const SERVER_INSTRUCTIONS =
   "or unlisted spot list when you already have the list id. " +
   "Use search_events to find upcoming events by name, spot or map bounds " +
   "(past events only per spot), and get_event for one event. " +
-  "With the event-drafts grant, create_event_draft saves a private draft " +
-  "in the account the key belongs to. That person checks it and submits it " +
+  "With the event-drafts and spot-drafts grants, create_event_draft and " +
+  "create_spot_draft save a private draft in the account the key belongs " +
+  "to. That person checks it and submits it " +
   "in the app: nothing can be published from here. " +
   "To add photos to a draft, call create_draft_photo_upload and send each " +
   "file to its uploadUrl. " +
   "No other writes, ratings, or admin tools.";
 
-const DRAFT_INPUT_PROPERTIES = {
+const EVENT_DRAFT_PROPERTIES = {
   title: {type: ["string", "null"], maxLength: 200},
   description: {type: ["string", "null"], maxLength: 2000},
   websiteUrl: {type: ["string", "null"], description: "http(s) URL"},
@@ -77,6 +87,47 @@ const DRAFT_INPUT_PROPERTIES = {
     maxItems: 10,
     description: "Ids of the public or unlisted spot lists the event is at",
   },
+};
+
+/**
+ * @param {Set<string>} values
+ * @param {string} description
+ * @return {Object}
+ */
+function choicesSchema(values, description) {
+  return {
+    type: ["array", "null"],
+    items: {type: "string", enum: [...values]},
+    description,
+  };
+}
+
+const SPOT_DRAFT_PROPERTIES = {
+  name: {type: ["string", "null"], maxLength: 200},
+  description: {type: ["string", "null"], maxLength: 2000},
+  location: {
+    ...EVENT_DRAFT_PROPERTIES.location,
+    description: "Where the spot is. Never guess coordinates.",
+  },
+  spotAccess: {
+    type: ["string", "null"],
+    enum: [...VALID_SPOT_ACCESS_VALUES, null],
+  },
+  spotFeatures: choicesSchema(
+      VALID_SPOT_FEATURE_VALUES, "What is there. Replaced as a whole."),
+  spotFacilities: {
+    type: ["object", "null"],
+    description: "Replaced as a whole. Leave out what you don't know.",
+    properties: Object.fromEntries([...VALID_SPOT_FACILITY_KEYS].map(
+        (key) => [key, {
+          type: "string", enum: [...VALID_SPOT_FACILITY_VALUES],
+        }],
+    )),
+    additionalProperties: false,
+  },
+  goodFor: choicesSchema(
+      VALID_GOOD_FOR_VALUES,
+      "Kinds of movement it suits. Replaced as a whole."),
 };
 
 const TOOLS = [
@@ -226,7 +277,7 @@ const TOOLS = [
             "Your own unique id for this event. Repeating a call with the " +
             "same key returns the first draft instead of making another.",
         },
-        ...DRAFT_INPUT_PROPERTIES,
+        ...EVENT_DRAFT_PROPERTIES,
       },
       required: ["idempotencyKey"],
       additionalProperties: false,
@@ -235,9 +286,9 @@ const TOOLS = [
   {
     name: "update_event_draft",
     description:
-      "Change a draft this key created. Only the fields given change; null " +
-      "clears one. This can overwrite edits the person made in the app, so " +
-      "read the draft first.",
+      "Change an event draft this key created. Only the fields given change; " +
+      "null clears one. This can overwrite edits the person made in the " +
+      "app, so read the draft first.",
     annotations: {
       readOnlyHint: false,
       destructiveHint: true,
@@ -248,7 +299,7 @@ const TOOLS = [
       type: "object",
       properties: {
         draftId: {type: "string"},
-        ...DRAFT_INPUT_PROPERTIES,
+        ...EVENT_DRAFT_PROPERTIES,
       },
       required: ["draftId"],
       additionalProperties: false,
@@ -257,7 +308,8 @@ const TOOLS = [
   {
     name: "create_draft_photo_upload",
     description:
-      "Get a link to add one photo to a draft this key created. Then POST " +
+      "Get a link to add one photo to an event or spot draft this key " +
+      "created. Then POST " +
       "the image file as the raw request body to uploadUrl, for example with " +
       "the curl command in the result. Never paste image data into a tool " +
       "call. The link needs no API key, works once and expires after 10 " +
@@ -279,8 +331,8 @@ const TOOLS = [
   {
     name: "get_event_draft",
     description:
-      "Get one draft this key created. A submitted or deleted draft is not " +
-      "found.",
+      "Get one event draft this key created. A submitted or deleted draft is " +
+      "not found.",
     annotations: {readOnlyHint: true},
     inputSchema: {
       type: "object",
@@ -291,7 +343,86 @@ const TOOLS = [
   },
   {
     name: "list_event_drafts",
-    description: "List the open drafts this key created, last changed first.",
+    description:
+      "List the open event drafts this key created, last changed first.",
+    annotations: {readOnlyHint: true},
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "create_spot_draft",
+    description:
+      "Save a private draft of a new parkour spot for the person this key " +
+      "belongs to. Every spot field is optional, so leave out what you don't " +
+      "know. Search existing spots first to avoid duplicates. The draft is " +
+      "not public and not submitted: give the person its url to finish it. " +
+      "The result lists what is still missing. A spot needs at least one " +
+      "photo, see create_draft_photo_upload.",
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+    inputSchema: {
+      type: "object",
+      properties: {
+        idempotencyKey: {
+          type: "string",
+          minLength: 1,
+          maxLength: 200,
+          description:
+            "Your own unique id for this spot. Repeating a call with the " +
+            "same key returns the first draft instead of making another.",
+        },
+        ...SPOT_DRAFT_PROPERTIES,
+      },
+      required: ["idempotencyKey"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "update_spot_draft",
+    description:
+      "Change a spot draft this key created. Only the fields given change; " +
+      "null clears one. This can overwrite edits the person made in the " +
+      "app, so read the draft first.",
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: true,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
+    inputSchema: {
+      type: "object",
+      properties: {
+        draftId: {type: "string"},
+        ...SPOT_DRAFT_PROPERTIES,
+      },
+      required: ["draftId"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "get_spot_draft",
+    description:
+      "Get one spot draft this key created. A submitted or deleted draft is " +
+      "not found.",
+    annotations: {readOnlyHint: true},
+    inputSchema: {
+      type: "object",
+      properties: {draftId: {type: "string"}},
+      required: ["draftId"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "list_spot_drafts",
+    description:
+      "List the open spot drafts this key created, last changed first.",
     annotations: {readOnlyHint: true},
     inputSchema: {
       type: "object",
@@ -301,7 +432,7 @@ const TOOLS = [
   },
 ];
 
-/** Grant needed per tool. */
+/** Grant needed per tool; one of them when there are several. */
 const TOOL_GRANTS = Object.freeze({
   search_spots: API_GRANT_SPOTS,
   get_spot: API_GRANT_SPOTS,
@@ -310,10 +441,23 @@ const TOOL_GRANTS = Object.freeze({
   get_event: API_GRANT_EVENTS,
   create_event_draft: API_GRANT_EVENT_DRAFTS,
   update_event_draft: API_GRANT_EVENT_DRAFTS,
-  create_draft_photo_upload: API_GRANT_EVENT_DRAFTS,
+  create_draft_photo_upload: DRAFT_GRANTS,
   get_event_draft: API_GRANT_EVENT_DRAFTS,
   list_event_drafts: API_GRANT_EVENT_DRAFTS,
+  create_spot_draft: API_GRANT_SPOT_DRAFTS,
+  update_spot_draft: API_GRANT_SPOT_DRAFTS,
+  get_spot_draft: API_GRANT_SPOT_DRAFTS,
+  list_spot_drafts: API_GRANT_SPOT_DRAFTS,
 });
+
+/**
+ * @param {string[]} grants
+ * @param {string} tool
+ * @return {boolean}
+ */
+function mayUseTool(grants, tool) {
+  return [TOOL_GRANTS[tool]].flat().some((grant) => grants.includes(grant));
+}
 
 /**
  * Allow missing Origin (non-browser clients). When present, require http(s)
@@ -380,10 +524,10 @@ function jsonRpcError(id, code, message, data) {
 /**
  * @param {Object} spotApi createSpotApi() instance
  * @param {Object} eventApi createEventApi() instance
- * @param {Object} eventDraftApi createEventDraftApi() instance
+ * @param {Object} draftApi createDraftApi() instance
  * @return {Function}
  */
-function createMcpHandler(spotApi, eventApi, eventDraftApi) {
+function createMcpHandler(spotApi, eventApi, draftApi) {
   /**
    * @param {Object} args
    * @param {string} clientId
@@ -470,22 +614,21 @@ function createMcpHandler(spotApi, eventApi, eventDraftApi) {
    * @param {Object} client Authenticated API client
    * @return {Promise<Object>}
    */
-  async function callEventDraftTool(name, args, client) {
+  async function callDraftTool(name, args, client) {
+    const kind = name.includes("spot") ? "spot" : "event";
     let result;
-    if (name === "create_event_draft") {
+    if (name === "create_draft_photo_upload") {
+      result = await draftApi.createDraftPhotoUpload(client, args.draftId);
+    } else if (name.startsWith("create_")) {
       const {idempotencyKey, ...fields} = args;
-      result = await eventDraftApi.createEventDraft(
-          client, fields, idempotencyKey,
-      );
-    } else if (name === "update_event_draft") {
+      result = await draftApi.createDraft(kind, client, fields, idempotencyKey);
+    } else if (name.startsWith("update_")) {
       const {draftId, ...fields} = args;
-      result = await eventDraftApi.updateEventDraft(client, draftId, fields);
-    } else if (name === "create_draft_photo_upload") {
-      result = await eventDraftApi.createDraftPhotoUpload(client, args.draftId);
-    } else if (name === "get_event_draft") {
-      result = await eventDraftApi.getEventDraft(client, args.draftId);
+      result = await draftApi.updateDraft(kind, client, draftId, fields);
+    } else if (name.startsWith("get_")) {
+      result = await draftApi.getDraft(kind, client, args.draftId);
     } else {
-      result = await eventDraftApi.listEventDrafts(client);
+      result = await draftApi.listDrafts(kind, client);
     }
     await spotApi.recordApiClientUsage(client.clientId);
     return result;
@@ -530,7 +673,7 @@ function createMcpHandler(spotApi, eventApi, eventDraftApi) {
 
     if (method === "tools/list") {
       return jsonRpcResult(id, {
-        tools: TOOLS.filter((tool) => grants.includes(TOOL_GRANTS[tool.name])),
+        tools: TOOLS.filter((tool) => mayUseTool(grants, tool.name)),
       });
     }
 
@@ -541,8 +684,13 @@ function createMcpHandler(spotApi, eventApi, eventDraftApi) {
         return jsonRpcError(id, -32602, "Invalid params: name is required");
       }
       try {
-        if (Object.prototype.hasOwnProperty.call(TOOL_GRANTS, name)) {
-          requireApiGrant(grants, TOOL_GRANTS[name]);
+        const isTool = Object.prototype.hasOwnProperty.call(TOOL_GRANTS, name);
+        if (isTool && !mayUseTool(grants, name)) {
+          throw new SpotApiError(
+              403,
+              "This API key lacks the grant for this tool: " +
+              [TOOL_GRANTS[name]].flat().join(" or "),
+          );
         }
         let toolResult;
         if (name === "search_spots") {
@@ -555,8 +703,8 @@ function createMcpHandler(spotApi, eventApi, eventDraftApi) {
           toolResult = await callSearchEvents(args, clientId);
         } else if (name === "get_event") {
           toolResult = await callGetEvent(args, clientId);
-        } else if (TOOL_GRANTS[name] === API_GRANT_EVENT_DRAFTS) {
-          toolResult = await callEventDraftTool(name, args, client);
+        } else if (isTool) {
+          toolResult = await callDraftTool(name, args, client);
         } else {
           return jsonRpcResult(id, {
             content: [{type: "text", text: `Unknown tool: ${name}`}],

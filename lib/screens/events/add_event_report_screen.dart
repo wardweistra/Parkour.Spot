@@ -13,13 +13,14 @@ import '../../models/event_draft.dart';
 import '../../models/spot.dart';
 import '../../models/spot_list.dart';
 import '../../services/auth_service.dart';
-import '../../services/event_draft_service.dart';
+import '../../services/draft_service.dart';
 import '../../services/event_report_service.dart';
 import '../../services/geocoding_service.dart';
 import '../../services/search_state_service.dart';
 import '../../services/spot_list_service.dart';
 import '../../services/spot_service.dart';
 import '../../utils/browser_timezone_utils.dart';
+import '../../utils/draft_form_mixin.dart';
 import '../../utils/event_location_utils.dart';
 import '../../utils/event_schedule_utils.dart';
 import '../../utils/image_preparation.dart';
@@ -36,7 +37,6 @@ import '../../widgets/leave_draft_dialog.dart';
 import '../../widgets/draft_links.dart';
 import '../../widgets/form_submit_bar.dart';
 import '../../widgets/event_where_section.dart';
-import '../../widgets/page_scaffold.dart';
 import '../../widgets/spot_form/image_section.dart';
 import '../../widgets/spot_list_selection_dialog.dart';
 
@@ -69,7 +69,7 @@ class AddEventReportScreen extends StatefulWidget {
 }
 
 class _AddEventReportScreenState extends State<AddEventReportScreen>
-    with MapRecenteringMixin {
+    with MapRecenteringMixin, DraftFormMixin<AddEventReportScreen, EventDraft> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
@@ -122,29 +122,13 @@ class _AddEventReportScreenState extends State<AddEventReportScreen>
   String? _imageProcessingMessage;
   bool _scheduleDisplayInitialized = false;
 
-  /// Null until the form is saved as a draft for the first time.
-  String? _draftId;
-  bool _isDraftStored = false;
-  bool _isLoadingDraft = false;
-  bool _draftLoadFailed = false;
-  bool _isSavingDraft = false;
-
   /// Whether the user picked a date, rather than the form's default.
   bool _isScheduleChosen = false;
 
   /// A draft saved without a date must get one: the default would go unnoticed.
   bool _needsScheduleChoice = false;
 
-  /// Storage path of each photo that is already stored with the draft.
-  final Map<PreparedImage, String> _draftPhotoPaths = Map.identity();
-
-  /// Every stored photo this form has seen, also ones removed from it since.
-  final Set<String> _knownPhotoPaths = {};
-
-  /// Form contents when it was opened or last saved.
-  late List<Object?> _savedContents;
-
-  bool get _isBusy => _isSubmitting || _isSavingDraft;
+  bool get _isBusy => _isSubmitting || isSavingDraft;
 
   LatLng? get _gpsLatLng {
     final position = _currentPosition;
@@ -283,11 +267,9 @@ class _AddEventReportScreenState extends State<AddEventReportScreen>
         whereSpots.first.longitude,
       );
     }
-    _savedContents = _contents();
-    _draftId = widget.draftId;
-    if (_draftId != null) {
-      _isLoadingDraft = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _loadDraft());
+    initDraftForm(widget.draftId);
+    if (widget.draftId != null) {
+      // The draft brings its own location.
     } else if (_pickedLocation != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _geocodeLocation(_pickedLocation!);
@@ -324,10 +306,38 @@ class _AddEventReportScreenState extends State<AddEventReportScreen>
     });
   }
 
-  /// What the user entered. Values the form fills in by itself (the address of
-  /// a pin, a time zone that follows the location) are left out, so they do not
-  /// count as changes.
-  List<Object?> _contents() => [
+  @override
+  String get draftFormPath => '/events/add';
+
+  @override
+  bool get hasLocationToSave => _hasLocationOrLink;
+
+  @override
+  List<PreparedImage> get draftImages =>
+      _selectedImages.whereType<PreparedImage>().toList();
+
+  @override
+  int get maxDraftImages => EventReportService.maxSuggestedPhotos;
+
+  @override
+  bool get isDraftFormLocked => _isSubmitting || _isSchedulePickerOpen;
+
+  @override
+  bool get isPreparingDraftImages => _isPreparingImages;
+
+  @override
+  Future<LeaveDraftChoice?> askBeforeLeaving() async {
+    LeaveDraftChoice? choice;
+    await _withSchedulePickerLock(() async {
+      choice = await showLeaveDraftDialog(context);
+    });
+    return choice;
+  }
+
+  // The address of a pin and a time zone that follows the location are filled
+  // in by the form.
+  @override
+  List<Object?> draftFormContents() => [
     _titleController.text.trim(),
     _descriptionController.text.trim(),
     _websiteController.text.trim(),
@@ -343,127 +353,84 @@ class _AddEventReportScreenState extends State<AddEventReportScreen>
     ..._selectedImages,
   ];
 
-  bool get _hasUnsavedChanges =>
-      !_isLoadingDraft &&
-      !_draftLoadFailed &&
-      !listEquals(_contents(), _savedContents);
-
-  /// A form opened at a location can be saved right away, to keep just that.
-  bool get _canSaveDraft =>
-      _hasUnsavedChanges || (!_isDraftStored && _hasLocationOrLink);
-
   /// Typed address that was not looked up yet.
   String? get _unresolvedAddress {
     final typed = _locationAddressController.text.trim();
     return typed.isEmpty || typed == _resolvedAddressInput ? null : typed;
   }
 
-  Future<void> _loadDraft() async {
-    final userId = context.read<AuthService>().currentUser?.uid;
-    final service = context.read<EventDraftService>();
+  @override
+  Future<VoidCallback> prepareLoadedDraft(
+    EventDraft draft,
+    List<PreparedImage> images,
+  ) async {
     final spotService = context.read<SpotService>();
-    setState(() {
-      _isLoadingDraft = true;
-      _draftLoadFailed = false;
-    });
-    try {
-      if (userId == null) throw StateError('Not signed in');
-      final draft = await service.getDraft(userId, _draftId!);
-      if (!mounted) return;
-      if (draft == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context)!.draftNotFound)),
-        );
-        _leave();
-        return;
-      }
-      final photos = await service.loadPhotos(draft);
-      final spots = await Future.wait(
-        draft.spotIds.map(
-          (id) async =>
-              await spotService.getSpotById(id) ??
-              Spot(
-                id: id,
-                name: id,
-                description: '',
-                latitude: 0,
-                longitude: 0,
-              ),
-        ),
-      );
-      if (!mounted) return;
-      _showDraft(draft, photos, spots);
-    } catch (e) {
-      debugPrint('Failed to load event draft: $e');
-      if (!mounted) return;
-      setState(() {
-        _isLoadingDraft = false;
-        _draftLoadFailed = true;
-      });
-    }
+    final spots = await Future.wait(
+      draft.spotIds.map(
+        (id) async =>
+            await spotService.getSpotById(id) ??
+            Spot(id: id, name: id, description: '', latitude: 0, longitude: 0),
+      ),
+    );
+    return () => _showDraft(draft, images, spots);
   }
 
-  void _showDraft(EventDraft draft, List<DraftPhoto> photos, List<Spot> spots) {
-    setState(() {
-      _titleController.text = draft.title ?? '';
-      _descriptionController.text = draft.description ?? '';
-      _websiteController.text = draft.websiteUrl ?? '';
-      _pickedLocation = draft.hasPin
-          ? LatLng(draft.latitude!, draft.longitude!)
-          : null;
-      _address = draft.address;
-      _city = draft.city;
-      _countryCode = draft.countryCode;
-      _resolvedAddressInput = draft.hasPin ? draft.address?.trim() : null;
-      _locationAddressController.text =
-          draft.addressQuery ?? draft.address ?? '';
-      _linkedSpots = spots;
-      _linkedLists
-        ..clear()
-        ..addAll([
-          for (final id in draft.spotListIds)
-            placeholderSpotListForEvent(id: id),
-        ]);
-      _whereMode = draft.hasPin || draft.addressQuery != null
-          ? EventWhereUiMode.pin
-          : draft.spotListIds.isNotEmpty
-          ? EventWhereUiMode.lists
-          : EventWhereUiMode.spots;
-      final startAt = draft.startAt;
-      // Outside the range of the date picker counts as not chosen yet.
-      final hasUsableDate =
-          startAt != null &&
-          startAt.isAfter(DateTime.now().subtract(const Duration(days: 364))) &&
-          startAt.isBefore(DateTime.now().add(const Duration(days: 3649)));
-      _isScheduleChosen = hasUsableDate;
-      _needsScheduleChoice = !hasUsableDate;
-      if (hasUsableDate) {
-        _startAt = startAt;
-        _endAt = draft.endAt;
-        _isDateOnly = draft.isDateOnly;
+  void _showDraft(
+    EventDraft draft,
+    List<PreparedImage> images,
+    List<Spot> spots,
+  ) {
+    _titleController.text = draft.title ?? '';
+    _descriptionController.text = draft.description ?? '';
+    _websiteController.text = draft.websiteUrl ?? '';
+    _pickedLocation = draft.hasPin
+        ? LatLng(draft.latitude!, draft.longitude!)
+        : null;
+    _address = draft.address;
+    _city = draft.city;
+    _countryCode = draft.countryCode;
+    _resolvedAddressInput = draft.hasPin ? draft.address?.trim() : null;
+    _locationAddressController.text = draft.addressQuery ?? draft.address ?? '';
+    _linkedSpots = spots;
+    _linkedLists
+      ..clear()
+      ..addAll([
+        for (final id in draft.spotListIds) placeholderSpotListForEvent(id: id),
+      ]);
+    _whereMode = draft.hasPin || draft.addressQuery != null
+        ? EventWhereUiMode.pin
+        : draft.spotListIds.isNotEmpty
+        ? EventWhereUiMode.lists
+        : EventWhereUiMode.spots;
+    final startAt = draft.startAt;
+    // Outside the range of the date picker counts as not chosen yet.
+    final hasUsableDate =
+        startAt != null &&
+        startAt.isAfter(DateTime.now().subtract(const Duration(days: 364))) &&
+        startAt.isBefore(DateTime.now().add(const Duration(days: 3649)));
+    _isScheduleChosen = hasUsableDate;
+    _needsScheduleChoice = !hasUsableDate;
+    if (hasUsableDate) {
+      _startAt = startAt;
+      _endAt = draft.endAt;
+      _isDateOnly = draft.isDateOnly;
+    }
+    final timeZone = EventScheduleUtils.normalizeTimeZone(draft.timeZone);
+    if (timeZone != null) {
+      _selectedTimeZone = timeZone;
+      _timeZoneManuallySet = true;
+      if (!_timeZoneOptions.contains(timeZone)) {
+        _timeZoneOptions.insert(0, timeZone);
       }
-      final timeZone = EventScheduleUtils.normalizeTimeZone(draft.timeZone);
-      if (timeZone != null) {
-        _selectedTimeZone = timeZone;
-        _timeZoneManuallySet = true;
-        if (!_timeZoneOptions.contains(timeZone)) {
-          _timeZoneOptions.insert(0, timeZone);
-        }
-      }
-      _selectedImages
-        ..clear()
-        ..addAll([for (final photo in photos) photo.image]);
-      _draftPhotoPaths
-        ..clear()
-        ..addAll({for (final photo in photos) photo.image: photo.path!});
-      _knownPhotoPaths
-        ..clear()
-        ..addAll(draft.photoPaths);
-      _isDraftStored = true;
-      _isLoadingDraft = false;
-      _syncScheduleDisplayControllers();
-      _savedContents = _contents();
-    });
+    }
+    _selectedImages
+      ..clear()
+      ..addAll(images);
+    _syncScheduleDisplayControllers();
+  }
+
+  @override
+  void onDraftShown(EventDraft draft) {
     if (_pickedLocation != null && draft.address == null) {
       _geocodeLocation(_pickedLocation!);
     }
@@ -473,35 +440,11 @@ class _AddEventReportScreenState extends State<AddEventReportScreen>
     _ensureGpsForEmptyWhere();
   }
 
-  /// Stores the form as it is, however incomplete. True when nothing the user
-  /// entered would be lost by leaving.
-  Future<bool> _saveDraft() async {
-    if (_isBusy || _isPreparingImages) return false;
-    final l10n = AppLocalizations.of(context)!;
-    final messenger = ScaffoldMessenger.of(context);
-    final userId = context.read<AuthService>().currentUser?.uid;
-    if (userId == null) {
-      context.go('/login?redirectTo=${Uri.encodeComponent('/events/add')}');
-      return false;
-    }
-    final service = context.read<EventDraftService>();
-    final images = _selectedImages.whereType<PreparedImage>().toList();
-    if (images.length > EventReportService.maxSuggestedPhotos) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            l10n.addEventMaxPhotos(EventReportService.maxSuggestedPhotos),
-          ),
-        ),
-      );
-      return false;
-    }
-
-    final id = _draftId ??= service.newDraftId(userId);
-    final contents = _contents();
+  @override
+  EventDraft buildDraft(String id) {
     final schedule = _normalizedSchedule();
     final pin = _pickedLocation;
-    final draft = EventDraft(
+    return EventDraft(
       id: id,
       title: _titleController.text,
       description: _descriptionController.text,
@@ -521,101 +464,6 @@ class _AddEventReportScreenState extends State<AddEventReportScreen>
       spotIds: [for (final spot in _linkedSpots) ?spot.id],
       spotListIds: linkedSpotListIds(_linkedLists),
     );
-
-    setState(() {
-      _isSavingDraft = true;
-      _imageProcessingMessage = null;
-    });
-    try {
-      final result = await service.saveDraft(
-        userId,
-        draft,
-        isNew: !_isDraftStored,
-        photos: [
-          for (final image in images)
-            DraftPhoto(image, path: _draftPhotoPaths[image]),
-        ],
-        knownPhotoPaths: {..._knownPhotoPaths},
-        onPhotoStored: (image, path) {
-          _draftPhotoPaths[image] = path;
-          _knownPhotoPaths.add(path);
-        },
-      );
-      _isDraftStored = true;
-      if (result == DraftSaveResult.photosFailed) {
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(l10n.draftPhotosSaveFailed),
-            backgroundColor: Colors.red,
-          ),
-        );
-        return false;
-      }
-      if (result == DraftSaveResult.saved) {
-        final removed = _knownPhotoPaths.difference({
-          for (final image in images) ?_draftPhotoPaths[image],
-        });
-        _draftPhotoPaths.removeWhere((_, path) => removed.contains(path));
-        _knownPhotoPaths.removeAll(removed);
-        unawaited(service.deletePhotos(removed));
-      }
-      _savedContents = contents;
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            result == DraftSaveResult.savedOffline
-                ? l10n.draftSavedOffline
-                : l10n.draftSaved,
-          ),
-        ),
-      );
-      return true;
-    } catch (e) {
-      debugPrint('Failed to save event draft: $e');
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(l10n.draftSaveFailed),
-          backgroundColor: Colors.red,
-        ),
-      );
-      return false;
-    } finally {
-      if (mounted) setState(() => _isSavingDraft = false);
-    }
-  }
-
-  Future<void> _saveDraftAndLeave() async {
-    if (await _saveDraft() && mounted) _leave();
-  }
-
-  /// Back button and system back: asks first when something would be lost.
-  Future<void> _handleBack() async {
-    if (_isBusy || _isSchedulePickerOpen) return;
-    if (!_hasUnsavedChanges) {
-      _leave();
-      return;
-    }
-    LeaveDraftChoice? choice;
-    await _withSchedulePickerLock(() async {
-      choice = await showLeaveDraftDialog(context);
-    });
-    if (!mounted) return;
-    switch (choice) {
-      case LeaveDraftChoice.save:
-        await _saveDraftAndLeave();
-      case LeaveDraftChoice.discard:
-        _leave();
-      case null:
-        break;
-    }
-  }
-
-  void _leave([bool? result]) {
-    if (Navigator.canPop(context)) {
-      Navigator.of(context).pop(result);
-    } else {
-      context.go('/explore?tab=add');
-    }
   }
 
   void _onAuthChanged() {
@@ -1671,7 +1519,7 @@ class _AddEventReportScreenState extends State<AddEventReportScreen>
     if (!mounted) return;
     try {
       final eventReportService = context.read<EventReportService>();
-      final draftService = context.read<EventDraftService>();
+      final draftService = context.read<DraftService>();
       List<String> suggestedPhotoUrls = const <String>[];
 
       if (preparedPhotos.isNotEmpty) {
@@ -1765,14 +1613,7 @@ class _AddEventReportScreenState extends State<AddEventReportScreen>
         suggestedPhotoUrls: suggestedPhotoUrls,
       );
 
-      if (success && _isDraftStored) {
-        try {
-          await draftService.deleteDraft(user.uid, _draftId!);
-        } catch (e) {
-          // The event is submitted; the user can still delete the draft.
-          debugPrint('Failed to delete submitted event draft: $e');
-        }
-      }
+      if (success) await deleteSubmittedDraft(draftService, user.uid);
 
       if (!mounted) return;
       if (!success) {
@@ -1788,7 +1629,7 @@ class _AddEventReportScreenState extends State<AddEventReportScreen>
         ),
       );
 
-      _leave(true);
+      leaveDraftForm(true);
     } finally {
       if (mounted) {
         setState(() {
@@ -2054,84 +1895,52 @@ class _AddEventReportScreenState extends State<AddEventReportScreen>
     final submitBlockReason = _submitBlockReason(l10n);
     final fieldsEnabled = !_isBusy;
 
-    if (_isLoadingDraft || _draftLoadFailed) {
-      return PageScaffold(
-        title: l10n.draftEditTitle,
-        onBack: _leave,
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 48),
-            child: _isLoadingDraft
-                ? const CircularProgressIndicator()
-                : Column(
-                    children: [
-                      Text(l10n.draftLoadFailed, textAlign: TextAlign.center),
-                      const SizedBox(height: 16),
-                      FilledButton.tonal(
-                        onPressed: _loadDraft,
-                        child: Text(l10n.profileRetry),
-                      ),
-                    ],
-                  ),
-          ),
-        ),
-      );
-    }
+    final loadState = buildDraftLoadState(l10n);
+    if (loadState != null) return loadState;
 
-    final mustConfirmLeaving = _isBusy || _hasUnsavedChanges;
-    return PopScope(
-      canPop: !mustConfirmLeaving,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && mustConfirmLeaving) _handleBack();
-      },
-      child: PageScaffold(
-        title: widget.draftId == null
-            ? l10n.addEventTitle
-            : l10n.draftEditTitle,
-        onBack: _handleBack,
-        handleSystemBack: !mustConfirmLeaving,
-        body: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildWhereSection(l10n, theme),
-              const SizedBox(height: 16),
-              _buildEventBasicsSection(l10n, fieldsEnabled),
-              const SizedBox(height: 16),
-              _buildWhenSection(l10n, theme),
-              const SizedBox(height: 16),
-              SpotImageSection(
-                selectedImageBytes: _selectedImageBytes,
-                existingImageUrls: const <String>[],
-                onPickFromGallery: _pickImagesFromGallery,
-                onTakePhoto: _takePhoto,
-                onRemoveSelectedAt: _removeImageAt,
-                onRemoveExistingAt: (_) {},
-                onReorderSelected: _reorderSelectedImage,
-                sectionTitle: l10n.addEventPhotosSectionTitle,
-                showRequiredIndicator: false,
-                isProcessingImages: _isPreparingImages,
-                processingMessage: _imageProcessingMessage,
-              ),
-              const SizedBox(height: 24),
-              FormSubmitBar(
-                onPressed: _canSubmit ? _submit : null,
-                idleText: l10n.addEventSubmitButton,
-                loadingText: _submitLoadingText(l10n),
-                isLoading: _isSubmitting,
-                blockReason: submitBlockReason,
-                icon: Icons.send_outlined,
-              ),
-              SaveDraftLink(
-                visible: _canSaveDraft,
-                isSaving: _isSavingDraft,
-                onPressed: _isBusy || _isPreparingImages
-                    ? null
-                    : _saveDraftAndLeave,
-              ),
-            ],
-          ),
+    return buildDraftFormPage(
+      title: widget.draftId == null ? l10n.addEventTitle : l10n.draftEditTitle,
+      body: Form(
+        key: _formKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _buildWhereSection(l10n, theme),
+            const SizedBox(height: 16),
+            _buildEventBasicsSection(l10n, fieldsEnabled),
+            const SizedBox(height: 16),
+            _buildWhenSection(l10n, theme),
+            const SizedBox(height: 16),
+            SpotImageSection(
+              selectedImageBytes: _selectedImageBytes,
+              existingImageUrls: const <String>[],
+              onPickFromGallery: _pickImagesFromGallery,
+              onTakePhoto: _takePhoto,
+              onRemoveSelectedAt: _removeImageAt,
+              onRemoveExistingAt: (_) {},
+              onReorderSelected: _reorderSelectedImage,
+              sectionTitle: l10n.addEventPhotosSectionTitle,
+              showRequiredIndicator: false,
+              isProcessingImages: _isPreparingImages,
+              processingMessage: _imageProcessingMessage,
+            ),
+            const SizedBox(height: 24),
+            FormSubmitBar(
+              onPressed: _canSubmit ? _submit : null,
+              idleText: l10n.addEventSubmitButton,
+              loadingText: _submitLoadingText(l10n),
+              isLoading: _isSubmitting,
+              blockReason: submitBlockReason,
+              icon: Icons.send_outlined,
+            ),
+            SaveDraftLink(
+              visible: canSaveDraft,
+              isSaving: isSavingDraft,
+              onPressed: _isBusy || _isPreparingImages
+                  ? null
+                  : saveDraftAndLeave,
+            ),
+          ],
         ),
       ),
     );

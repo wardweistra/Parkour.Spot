@@ -4,9 +4,9 @@ import 'package:provider/provider.dart';
 
 import '../../constants/spot_detail_ui.dart';
 import '../../l10n/app_localizations.dart';
-import '../../models/event_draft.dart';
+import '../../models/draft.dart';
 import '../../services/auth_service.dart';
-import '../../services/event_draft_service.dart';
+import '../../services/draft_service.dart';
 import '../../widgets/draft_links.dart';
 import '../../widgets/reserved_regions.dart';
 import 'add_hub_panels.dart';
@@ -22,7 +22,7 @@ class _AddHubScreenState extends State<AddHubScreen> {
   String? _userId;
 
   /// Null while signed out.
-  Stream<List<EventDraft>>? _drafts;
+  Stream<List<Draft>>? _drafts;
 
   @override
   void didChangeDependencies() {
@@ -32,7 +32,7 @@ class _AddHubScreenState extends State<AddHubScreen> {
     _userId = userId;
     _drafts = userId == null
         ? null
-        : context.read<EventDraftService>().watchDrafts(userId);
+        : context.read<DraftService>().watchDrafts(userId);
   }
 
   @override

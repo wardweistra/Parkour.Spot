@@ -272,7 +272,7 @@ class AppRouter {
           // Redirect to login with the intended destination
           String redirectTo;
           final draftId = state.uri.queryParameters['draft'];
-          if (state.matchedLocation == '/events/add' && draftId != null) {
+          if (draftId != null) {
             redirectTo = state.uri.toString();
           } else if (state.matchedLocation == '/spots/add' ||
               state.matchedLocation == '/events/add') {
@@ -351,7 +351,10 @@ class AppRouter {
             final initialLocation = (lat != null && lng != null)
                 ? gmaps.LatLng(lat, lng)
                 : null;
-            return AddSpotScreen(initialLocation: initialLocation);
+            return AddSpotScreen(
+              initialLocation: initialLocation,
+              draftId: state.uri.queryParameters['draft'],
+            );
           },
         ),
         GoRoute(

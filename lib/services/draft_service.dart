@@ -4,7 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 
-import '../models/event_draft.dart';
+import '../models/draft.dart';
 import '../utils/image_preparation.dart';
 import '../utils/ui_yield.dart';
 
@@ -40,10 +40,10 @@ List<String> mergeDraftPhotoPaths({
     if (!known.contains(path) && !inForm.contains(path)) path,
 ];
 
-/// Private event drafts of a signed-in user (`users/{uid}/drafts`). A Cloud
+/// Private drafts of a signed-in user (`users/{uid}/drafts`). A Cloud
 /// Function deletes the photos of a deleted draft.
-class EventDraftService {
-  EventDraftService({FirebaseFirestore? firestore, FirebaseStorage? storage})
+class DraftService {
+  DraftService({FirebaseFirestore? firestore, FirebaseStorage? storage})
     : _firestoreOverride = firestore,
       _storageOverride = storage;
 
@@ -66,12 +66,10 @@ class EventDraftService {
   String newDraftId(String userId) => _drafts(userId).doc().id;
 
   /// Last changed first.
-  Stream<List<EventDraft>> watchDrafts(String userId) {
-    return _drafts(
-      userId,
-    ).where('kind', isEqualTo: EventDraft.kind).snapshots().map((snapshot) {
+  Stream<List<Draft>> watchDrafts(String userId) {
+    return _drafts(userId).snapshots().map((snapshot) {
       final drafts = [
-        for (final doc in snapshot.docs) EventDraft.fromMap(doc.id, doc.data()),
+        for (final doc in snapshot.docs) ?Draft.fromMap(doc.id, doc.data()),
       ];
       // A change still waiting for the server has no time yet: newest.
       final now = DateTime.now();
@@ -81,16 +79,15 @@ class EventDraftService {
   }
 
   /// Null when the draft no longer exists, e.g. because it was submitted.
-  Future<EventDraft?> getDraft(String userId, String draftId) async {
+  Future<Draft?> getDraft(String userId, String draftId) async {
     final doc = await _drafts(userId).doc(draftId).get();
     final data = doc.data();
-    if (data == null || data['kind'] != EventDraft.kind) return null;
-    return EventDraft.fromMap(doc.id, data);
+    return data == null ? null : Draft.fromMap(doc.id, data);
   }
 
   /// Photos of a draft in order. One that no longer exists is skipped; any
   /// other failure throws, so that saving cannot drop a photo that is there.
-  Future<List<DraftPhoto>> loadPhotos(EventDraft draft) async {
+  Future<List<DraftPhoto>> loadPhotos(Draft draft) async {
     final photos = await Future.wait(
       draft.photoPaths.map((path) async {
         try {
@@ -120,7 +117,7 @@ class EventDraftService {
   /// itself could not be stored.
   Future<DraftSaveResult> saveDraft(
     String userId,
-    EventDraft draft, {
+    Draft draft, {
     required bool isNew,
     required List<DraftPhoto> photos,
     required Set<String> knownPhotoPaths,
@@ -134,7 +131,7 @@ class EventDraftService {
     final fields = <String, dynamic>{
       for (final MapEntry(:key, :value) in draft.toEditableFields().entries)
         key: value ?? FieldValue.delete(),
-      'kind': EventDraft.kind,
+      'kind': draft.kind,
       if (isNew) 'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     };
@@ -157,8 +154,7 @@ class EventDraftService {
               'photoPaths': paths.whereType<String>().toList(),
             }, SetOptions(merge: true))
             .catchError(
-              (Object e) =>
-                  debugPrint('EventDraftService: queued save failed: $e'),
+              (Object e) => debugPrint('DraftService: queued save failed: $e'),
             ),
       );
       return newPhotoCount == 0
@@ -189,17 +185,14 @@ class EventDraftService {
         final linked = await _write(
           _setWithPhotoPaths(
             ref,
-            {
-              'kind': EventDraft.kind,
-              'updatedAt': FieldValue.serverTimestamp(),
-            },
+            {'kind': draft.kind, 'updatedAt': FieldValue.serverTimestamp()},
             paths.whereType<String>().toList(),
             knownPhotoPaths,
           ),
         );
         if (!linked) return DraftSaveResult.photosFailed;
       } catch (e) {
-        debugPrint('EventDraftService: photo upload failed: $e');
+        debugPrint('DraftService: photo upload failed: $e');
         return DraftSaveResult.photosFailed;
       }
     }
@@ -248,7 +241,7 @@ class EventDraftService {
       try {
         await _storage.ref(path).delete();
       } catch (e) {
-        debugPrint('EventDraftService: could not delete $path: $e');
+        debugPrint('DraftService: could not delete $path: $e');
       }
     }
   }

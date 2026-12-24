@@ -6679,7 +6679,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get draftsTitle => 'Brouillons';
 
   @override
-  String get draftsSubtitle => 'Événements que vous n\'avez pas encore envoyés';
+  String get draftsSubtitle =>
+      'Spots et événements que vous n\'avez pas encore envoyés';
 
   @override
   String get draftsSignInPrompt => 'Connectez-vous pour voir vos brouillons';
@@ -6689,13 +6690,16 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get draftsEmptyDescription =>
-      'Pas encore prêt à envoyer un événement ? Enregistrez-le comme brouillon et terminez-le ici plus tard. Vous seul voyez vos brouillons.';
+      'Pas encore prêt à envoyer un spot ou un événement ? Enregistrez-le comme brouillon et terminez-le ici plus tard. Vous seul voyez vos brouillons.';
 
   @override
   String get draftsLoadFailed => 'Impossible de charger vos brouillons.';
 
   @override
   String get draftsUntitledEvent => 'Événement sans titre';
+
+  @override
+  String get draftsUntitledSpot => 'Spot sans nom';
 
   @override
   String draftsMissing(String items) {
@@ -6706,10 +6710,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String get draftsMissingTitle => 'titre';
 
   @override
+  String get draftsMissingName => 'nom';
+
+  @override
   String get draftsMissingDate => 'date';
 
   @override
   String get draftsMissingLocation => 'lieu';
+
+  @override
+  String get draftsMissingPhoto => 'photo';
 
   @override
   String get draftsReady => 'Prêt à envoyer';

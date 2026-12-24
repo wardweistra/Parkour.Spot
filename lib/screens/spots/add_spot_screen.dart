@@ -6,14 +6,18 @@ import 'dart:typed_data';
 import 'dart:math';
 
 import '../../models/spot.dart';
+import '../../models/spot_draft.dart';
 import '../../services/spot_service.dart';
 import '../../services/auth_service.dart';
+import '../../services/draft_service.dart';
 import '../../services/geocoding_service.dart';
 import '../../services/search_state_service.dart';
 import '../../services/url_service.dart';
 import '../../utils/add_spot_gps_fix_guard.dart';
+import '../../utils/draft_form_mixin.dart';
 import '../../utils/location_permission_utils.dart';
 import '../../widgets/custom_text_field.dart';
+import '../../widgets/draft_links.dart';
 import '../../widgets/form_submit_bar.dart';
 import '../../widgets/spot_form/location_section.dart';
 import '../../widgets/spot_form/image_section.dart';
@@ -32,19 +36,21 @@ import '../../utils/image_picker_utils.dart';
 import '../../utils/ui_yield.dart';
 import '../../config/app_config.dart';
 import '../../l10n/app_localizations.dart';
-import '../../widgets/page_scaffold.dart';
 
 class AddSpotScreen extends StatefulWidget {
   final LatLng? initialLocation;
 
-  const AddSpotScreen({super.key, this.initialLocation});
+  /// Opens this saved draft instead of an empty form.
+  final String? draftId;
+
+  const AddSpotScreen({super.key, this.initialLocation, this.draftId});
 
   @override
   State<AddSpotScreen> createState() => _AddSpotScreenState();
 }
 
 class _AddSpotScreenState extends State<AddSpotScreen>
-    with MapRecenteringMixin {
+    with MapRecenteringMixin, DraftFormMixin<AddSpotScreen, SpotDraft> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _descriptionController = TextEditingController();
@@ -52,6 +58,14 @@ class _AddSpotScreenState extends State<AddSpotScreen>
   final List<PreparedImage?> _selectedImages = [];
   Position? _currentPosition;
   LatLng? _pickedLocation;
+
+  /// Whether [_pickedLocation] is only there to show a map: nobody chose it and
+  /// it is not where the user is.
+  bool _isPlaceholderLocation = false;
+
+  /// A draft saved without a location must get one: the placeholder would go
+  /// unnoticed.
+  bool _needsLocationChoice = false;
   String? _currentAddress;
   String? _currentCity;
   String? _currentCountryCode;
@@ -77,8 +91,9 @@ class _AddSpotScreenState extends State<AddSpotScreen>
   void initState() {
     super.initState();
 
-    // If initial location is provided, use it; otherwise get current location
-    if (widget.initialLocation != null) {
+    if (widget.draftId != null) {
+      // The draft brings its own location.
+    } else if (widget.initialLocation != null) {
       _gpsFix.markExplicit();
       setState(() {
         _pickedLocation = widget.initialLocation;
@@ -92,12 +107,7 @@ class _AddSpotScreenState extends State<AddSpotScreen>
       });
     } else {
       // Set default location so map is always visible, even if permission is denied
-      setState(() {
-        _pickedLocation = const LatLng(
-          AppConfig.defaultMapCenterLat,
-          AppConfig.defaultMapCenterLng,
-        );
-      });
+      setState(_showPlaceholderLocation);
       // Geocode the default location
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _geocodeLocation(
@@ -108,6 +118,7 @@ class _AddSpotScreenState extends State<AddSpotScreen>
       // Try to get current location, but don't block if permission is denied
       _getCurrentLocation();
     }
+    initDraftForm(widget.draftId);
 
     // Initialize satellite view from SearchStateService
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -122,6 +133,118 @@ class _AddSpotScreenState extends State<AddSpotScreen>
     });
 
     _nameController.addListener(_onFormFieldChanged);
+    _descriptionController.addListener(_onFormFieldChanged);
+  }
+
+  void _showPlaceholderLocation() {
+    _pickedLocation = const LatLng(
+      AppConfig.defaultMapCenterLat,
+      AppConfig.defaultMapCenterLng,
+    );
+    _isPlaceholderLocation = true;
+  }
+
+  /// Where the spot is: a chosen pin or the user's position.
+  LatLng? get _spotLocation =>
+      _isPlaceholderLocation ? null : _mapTargetLocation;
+
+  @override
+  String get draftFormPath => '/spots/add';
+
+  @override
+  bool get hasLocationToSave => _spotLocation != null;
+
+  @override
+  List<PreparedImage> get draftImages =>
+      _selectedImages.whereType<PreparedImage>().toList();
+
+  // As in firestore.rules.
+  @override
+  int get maxDraftImages => 50;
+
+  @override
+  bool get isDraftFormLocked => _isLoading;
+
+  @override
+  bool get isPreparingDraftImages => _isPreparingImages;
+
+  // The user's own position is filled in by the form.
+  @override
+  List<Object?> draftFormContents() => [
+    _nameController.text.trim(),
+    _descriptionController.text.trim(),
+    if (_gpsFix.hasExplicitLocation) _spotLocation,
+    _selectedAccess,
+    'features',
+    ..._selectedFeatures.toList()..sort(),
+    'good for',
+    ..._selectedGoodFor.toList()..sort(),
+    'facilities',
+    for (final key in _selectedFacilities.keys.toList()..sort())
+      if (_selectedFacilities[key] != 'unknown')
+        '$key: ${_selectedFacilities[key]}',
+    'photos',
+    ..._selectedImages,
+  ];
+
+  @override
+  SpotDraft buildDraft(String id) {
+    final location = _spotLocation;
+    return SpotDraft(
+      id: id,
+      name: _nameController.text,
+      description: _descriptionController.text,
+      latitude: location?.latitude,
+      longitude: location?.longitude,
+      address: location == null ? null : _currentAddress,
+      city: location == null ? null : _currentCity,
+      countryCode: location == null ? null : _currentCountryCode,
+      spotAccess: _selectedAccess,
+      spotFeatures: _selectedFeatures.toList(),
+      spotFacilities: {..._selectedFacilities},
+      goodFor: _selectedGoodFor.toList(),
+    );
+  }
+
+  @override
+  Future<VoidCallback> prepareLoadedDraft(
+    SpotDraft draft,
+    List<PreparedImage> images,
+  ) async => () {
+    _nameController.text = draft.name ?? '';
+    _descriptionController.text = draft.description ?? '';
+    if (draft.hasLocation) {
+      _gpsFix.markExplicit();
+      _pickedLocation = LatLng(draft.latitude!, draft.longitude!);
+      _isPlaceholderLocation = false;
+    } else {
+      _showPlaceholderLocation();
+    }
+    _needsLocationChoice = !draft.hasLocation;
+    _currentAddress = draft.address;
+    _currentCity = draft.city;
+    _currentCountryCode = draft.countryCode;
+    _selectedAccess = draft.spotAccess;
+    _selectedFeatures
+      ..clear()
+      ..addAll(draft.spotFeatures);
+    _selectedFacilities
+      ..clear()
+      ..addAll(draft.spotFacilities);
+    _selectedGoodFor
+      ..clear()
+      ..addAll(draft.goodFor);
+    _selectedImages
+      ..clear()
+      ..addAll(images);
+  };
+
+  @override
+  void onDraftShown(SpotDraft draft) {
+    // Saved before the address was known, or added through the API.
+    if (draft.hasLocation && draft.countryCode == null) {
+      _geocodeLocation(draft.latitude!, draft.longitude!);
+    }
   }
 
   void _onFormFieldChanged() {
@@ -183,6 +306,7 @@ class _AddSpotScreenState extends State<AddSpotScreen>
     _gpsFix.markExplicit();
     setState(() {
       _pickedLocation = newLocation;
+      _isPlaceholderLocation = false;
       // Ensure map centers on the explicit location and not stale device location.
       _currentPosition = null;
       _isGettingLocation = false;
@@ -225,12 +349,7 @@ class _AddSpotScreenState extends State<AddSpotScreen>
       if (mounted && _gpsFix.ownsInFlightRequest(requestGeneration)) {
         // If permission denied, ensure we still have a default location for the map
         if (_pickedLocation == null && _currentPosition == null) {
-          setState(() {
-            _pickedLocation = const LatLng(
-              AppConfig.defaultMapCenterLat,
-              AppConfig.defaultMapCenterLng,
-            );
-          });
+          setState(_showPlaceholderLocation);
           // Geocode the default location
           _geocodeLocation(
             AppConfig.defaultMapCenterLat,
@@ -264,6 +383,7 @@ class _AddSpotScreenState extends State<AddSpotScreen>
         _currentPosition = position;
         // Clear picked location so map shows current location instead
         _pickedLocation = null;
+        _isPlaceholderLocation = false;
         _isLocationPermissionDenied = false;
       });
       _gpsFix.recordApplied(requestedByUser: requestedByUser);
@@ -454,6 +574,7 @@ class _AddSpotScreenState extends State<AddSpotScreen>
       _gpsFix.markExplicit();
       setState(() {
         _pickedLocation = picked;
+        _isPlaceholderLocation = false;
         // Clear current position so map shows picked location instead
         _currentPosition = null;
         _isGettingLocation = false;
@@ -549,6 +670,7 @@ class _AddSpotScreenState extends State<AddSpotScreen>
     try {
       final authService = Provider.of<AuthService>(context, listen: false);
       final spotService = Provider.of<SpotService>(context, listen: false);
+      final draftService = context.read<DraftService>();
 
       if (!authService.isAuthenticated) {
         throw Exception('User not authenticated');
@@ -603,6 +725,10 @@ class _AddSpotScreenState extends State<AddSpotScreen>
         },
       );
 
+      if (spotId != null && uid != null) {
+        await deleteSubmittedDraft(draftService, uid);
+      }
+
       if (spotId != null && mounted) {
         // Clear form
         _nameController.clear();
@@ -654,20 +780,25 @@ class _AddSpotScreenState extends State<AddSpotScreen>
 
   bool get _hasName => _nameController.text.trim().isNotEmpty;
 
+  bool get _hasUsableLocation =>
+      _mapTargetLocation != null &&
+      !(_needsLocationChoice && _isPlaceholderLocation);
+
   bool get _canSubmit =>
       !_isLoading &&
       !_isPreparingImages &&
       !_isUploadingImages &&
-      (_currentPosition != null || _pickedLocation != null) &&
+      !isSavingDraft &&
+      _hasUsableLocation &&
       _selectedImages.isNotEmpty &&
       _hasName;
 
   String? _submitBlockReason(AppLocalizations l10n) {
-    if (_isLoading) return null;
+    if (_isLoading || isSavingDraft) return null;
     if (_isPreparingImages) {
       return l10n.publicProfileProcessingImage;
     }
-    if (_currentPosition == null && _pickedLocation == null) {
+    if (!_hasUsableLocation) {
       return l10n.addSpotNeedLocation;
     }
     if (_selectedImages.isEmpty) {
@@ -685,8 +816,13 @@ class _AddSpotScreenState extends State<AddSpotScreen>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final submitBlockReason = _submitBlockReason(l10n);
-    return PageScaffold(
-      title: l10n.exploreAddSpotTitle,
+    final loadState = buildDraftLoadState(l10n);
+    if (loadState != null) return loadState;
+
+    return buildDraftFormPage(
+      title: widget.draftId == null
+          ? l10n.exploreAddSpotTitle
+          : l10n.draftEditTitle,
       body: Form(
         key: _formKey,
         child: Column(
@@ -725,6 +861,8 @@ class _AddSpotScreenState extends State<AddSpotScreen>
                 searchState.setSatellite(value);
               },
               onMapCreated: onMapCreated,
+              showSelectedPin: _hasUsableLocation,
+              showLocationDetails: _hasUsableLocation,
             ),
 
             const SizedBox(height: 16),
@@ -816,6 +954,13 @@ class _AddSpotScreenState extends State<AddSpotScreen>
               isLoading: _isLoading,
               blockReason: submitBlockReason,
               icon: Icons.add_location,
+            ),
+            SaveDraftLink(
+              visible: canSaveDraft,
+              isSaving: isSavingDraft,
+              onPressed: _isLoading || isSavingDraft || _isPreparingImages
+                  ? null
+                  : saveDraftAndLeave,
             ),
           ],
         ),

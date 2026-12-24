@@ -571,6 +571,11 @@ function buildSpotAttributeUpdateData(spotData, updatedAt) {
 }
 
 module.exports = {
+  VALID_GOOD_FOR_VALUES,
+  VALID_SPOT_ACCESS_VALUES,
+  VALID_SPOT_FACILITY_KEYS,
+  VALID_SPOT_FACILITY_VALUES,
+  VALID_SPOT_FEATURE_VALUES,
   cleanUndefinedValues,
   buildSpotSearchWords,
   normalizeStringArray,

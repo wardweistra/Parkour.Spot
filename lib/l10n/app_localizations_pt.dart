@@ -6635,7 +6635,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get draftsTitle => 'Rascunhos';
 
   @override
-  String get draftsSubtitle => 'Eventos que ainda não enviaste';
+  String get draftsSubtitle => 'Spots e eventos que ainda não enviaste';
 
   @override
   String get draftsSignInPrompt => 'Inicia sessão para ver os teus rascunhos';
@@ -6645,13 +6645,16 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get draftsEmptyDescription =>
-      'Ainda não podes enviar um evento? Guarda-o como rascunho e termina-o aqui mais tarde. Só tu vês os teus rascunhos.';
+      'Ainda não podes enviar um spot ou evento? Guarda-o como rascunho e termina-o aqui mais tarde. Só tu vês os teus rascunhos.';
 
   @override
   String get draftsLoadFailed => 'Não foi possível carregar os teus rascunhos.';
 
   @override
   String get draftsUntitledEvent => 'Evento sem título';
+
+  @override
+  String get draftsUntitledSpot => 'Spot sem nome';
 
   @override
   String draftsMissing(String items) {
@@ -6662,10 +6665,16 @@ class AppLocalizationsPt extends AppLocalizations {
   String get draftsMissingTitle => 'título';
 
   @override
+  String get draftsMissingName => 'nome';
+
+  @override
   String get draftsMissingDate => 'data';
 
   @override
   String get draftsMissingLocation => 'localização';
+
+  @override
+  String get draftsMissingPhoto => 'foto';
 
   @override
   String get draftsReady => 'Pronto a enviar';

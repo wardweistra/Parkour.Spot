@@ -135,7 +135,9 @@ describe("createMcpHandler", () => {
     const api = createApi({
       authenticateApiClient: jest.fn().mockResolvedValue({
         clientId: "c1",
-        grants: ["spots", "spot-lists", "events", "event-drafts"],
+        grants: [
+          "spots", "spot-lists", "events", "event-drafts", "spot-drafts",
+        ],
       }),
     });
     const handler = createMcpHandler(api, api, {});
@@ -464,7 +466,7 @@ describe("createMcpHandler", () => {
       authenticateApiClient: jest.fn().mockResolvedValue(client),
     });
     const drafts = {
-      createEventDraft: jest.fn().mockResolvedValue({
+      createDraft: jest.fn().mockResolvedValue({
         draft: {id: "d1"}, created: true,
       }),
     };
@@ -482,14 +484,51 @@ describe("createMcpHandler", () => {
       return res.body.result;
     };
     expect((await call()).isError).toBe(true);
-    expect(drafts.createEventDraft).not.toHaveBeenCalled();
+    expect(drafts.createDraft).not.toHaveBeenCalled();
 
     client.grants = ["event-drafts"];
     expect(JSON.parse((await call()).content[0].text))
         .toEqual({draft: {id: "d1"}, created: true});
-    expect(drafts.createEventDraft)
-        .toHaveBeenCalledWith(client, {title: "Jam"}, "k1");
+    expect(drafts.createDraft)
+        .toHaveBeenCalledWith("event", client, {title: "Jam"}, "k1");
     expect(api.recordApiClientUsage).toHaveBeenCalledWith("c1");
+  });
+
+  it("sends each draft tool to its kind and grant", async () => {
+    const client = {clientId: "c1", grants: ["spot-drafts"]};
+    const api = createApi({
+      authenticateApiClient: jest.fn().mockResolvedValue(client),
+    });
+    const drafts = Object.fromEntries([
+      "updateDraft", "getDraft", "listDrafts", "createDraftPhotoUpload",
+    ].map((name) => [name, jest.fn().mockResolvedValue({})]));
+    const handler = createMcpHandler(api, api, drafts);
+    const rpc = async (method, params) => {
+      const res = mockRes();
+      await handler({
+        method: "POST",
+        headers: {},
+        body: {jsonrpc: "2.0", id: 1, method, params},
+      }, res);
+      return res.body.result;
+    };
+    expect((await rpc("tools/list")).tools.map((tool) => tool.name)).toEqual([
+      "create_draft_photo_upload", "create_spot_draft", "update_spot_draft",
+      "get_spot_draft", "list_spot_drafts",
+    ]);
+    const call = (name, args = {}) => rpc("tools/call", {name, arguments: args});
+    await call("update_spot_draft", {draftId: "d1", name: "Wall"});
+    expect(drafts.updateDraft)
+        .toHaveBeenCalledWith("spot", client, "d1", {name: "Wall"});
+    await call("get_spot_draft", {draftId: "d1"});
+    expect(drafts.getDraft).toHaveBeenCalledWith("spot", client, "d1");
+    await call("list_spot_drafts");
+    expect(drafts.listDrafts).toHaveBeenCalledWith("spot", client);
+    await call("create_draft_photo_upload", {draftId: "d1"});
+    expect(drafts.createDraftPhotoUpload).toHaveBeenCalledWith(client, "d1");
+    expect((await call("get_event_draft", {draftId: "d1"})).isError).toBe(true);
+    client.grants = ["spots"];
+    expect((await call("create_draft_photo_upload")).isError).toBe(true);
   });
 
   it("rejects forbidden origin", async () => {

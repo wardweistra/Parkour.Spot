@@ -3,13 +3,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../models/draft.dart';
 import '../../models/event_draft.dart';
+import '../../models/spot_draft.dart';
 import '../../services/auth_service.dart';
-import '../../services/event_draft_service.dart';
+import '../../services/draft_service.dart';
 import '../../utils/event_schedule_utils.dart';
 import '../../widgets/page_scaffold.dart';
 
-/// Events the signed-in user started but has not submitted.
+/// Spots and events the signed-in user started but has not submitted.
 class MyDraftsScreen extends StatefulWidget {
   const MyDraftsScreen({super.key});
 
@@ -19,7 +21,7 @@ class MyDraftsScreen extends StatefulWidget {
 
 class _MyDraftsScreenState extends State<MyDraftsScreen> {
   String? _userId;
-  Stream<List<EventDraft>>? _drafts;
+  Stream<List<Draft>>? _drafts;
 
   AppLocalizations get _l10n => AppLocalizations.of(context)!;
 
@@ -37,10 +39,10 @@ class _MyDraftsScreenState extends State<MyDraftsScreen> {
     final userId = _userId;
     _drafts = userId == null
         ? null
-        : context.read<EventDraftService>().watchDrafts(userId);
+        : context.read<DraftService>().watchDrafts(userId);
   }
 
-  Future<void> _delete(EventDraft draft) async {
+  Future<void> _delete(Draft draft) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -63,7 +65,7 @@ class _MyDraftsScreenState extends State<MyDraftsScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final failed = _l10n.draftsDeleteFailed;
     try {
-      await context.read<EventDraftService>().deleteDraft(userId, draft.id);
+      await context.read<DraftService>().deleteDraft(userId, draft.id);
     } catch (e) {
       debugPrint('Failed to delete draft: $e');
       messenger.showSnackBar(SnackBar(content: Text(failed)));
@@ -85,7 +87,7 @@ class _MyDraftsScreenState extends State<MyDraftsScreen> {
                 child: Text(_l10n.profileSignInButton),
               ),
             )
-          : StreamBuilder<List<EventDraft>>(
+          : StreamBuilder<List<Draft>>(
               stream: _drafts,
               builder: (context, snapshot) {
                 if (snapshot.hasError) {
@@ -110,11 +112,13 @@ class _MyDraftsScreenState extends State<MyDraftsScreen> {
                 return ListView.separated(
                   itemCount: drafts.length,
                   separatorBuilder: (_, _) => const Divider(height: 1),
-                  itemBuilder: (context, index) => EventDraftTile(
+                  itemBuilder: (context, index) => DraftTile(
                     draft: drafts[index],
                     onOpen: () => context.push(
                       Uri(
-                        path: '/events/add',
+                        path: drafts[index] is SpotDraft
+                            ? '/spots/add'
+                            : '/events/add',
                         queryParameters: {'draft': drafts[index].id},
                       ).toString(),
                     ),
@@ -128,15 +132,15 @@ class _MyDraftsScreenState extends State<MyDraftsScreen> {
 }
 
 /// One draft, with what it still needs before it can be submitted.
-class EventDraftTile extends StatelessWidget {
-  const EventDraftTile({
+class DraftTile extends StatelessWidget {
+  const DraftTile({
     super.key,
     required this.draft,
     required this.onOpen,
     required this.onDelete,
   });
 
-  final EventDraft draft;
+  final Draft draft;
   final VoidCallback onOpen;
   final VoidCallback onDelete;
 
@@ -144,41 +148,66 @@ class EventDraftTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
-    final startAt = draft.startAt;
-    final gaps = [
-      for (final gap in draft.gaps)
-        switch (gap) {
-          EventDraftGap.title => l10n.draftsMissingTitle,
-          EventDraftGap.date => l10n.draftsMissingDate,
-          EventDraftGap.location => l10n.draftsMissingLocation,
-        },
-    ];
-    final isPast = draft.isPast(DateTime.now());
+    final draft = this.draft;
+    final apiClient = draft.createdByApiClientName;
+
+    final IconData icon;
+    final String title;
+    final String? detail;
+    final List<String> gaps;
+    var isPast = false;
+    switch (draft) {
+      case SpotDraft():
+        icon = Icons.place_outlined;
+        title = draft.name ?? l10n.draftsUntitledSpot;
+        detail = draft.address ?? draft.city;
+        gaps = [
+          for (final gap in draft.gaps)
+            switch (gap) {
+              SpotDraftGap.name => l10n.draftsMissingName,
+              SpotDraftGap.location => l10n.draftsMissingLocation,
+              SpotDraftGap.photo => l10n.draftsMissingPhoto,
+            },
+        ];
+      case EventDraft(:final startAt):
+        icon = Icons.event_outlined;
+        title = draft.title ?? l10n.draftsUntitledEvent;
+        detail = startAt == null
+            ? null
+            : EventScheduleUtils.formatSummaryLine(
+                context,
+                startAt: startAt,
+                endAt: draft.endAt,
+                isDateOnly: draft.isDateOnly,
+                timeZone: draft.timeZone,
+              );
+        gaps = [
+          for (final gap in draft.gaps)
+            switch (gap) {
+              EventDraftGap.title => l10n.draftsMissingTitle,
+              EventDraftGap.date => l10n.draftsMissingDate,
+              EventDraftGap.location => l10n.draftsMissingLocation,
+            },
+        ];
+        isPast = draft.isPast(DateTime.now());
+      default:
+        throw ArgumentError.value(draft, 'draft', 'Unknown kind');
+    }
     final status = gaps.isNotEmpty
         ? l10n.draftsMissing(gaps.join(', '))
         : isPast
         ? l10n.draftsDatePassed
         : l10n.draftsReady;
     final needsWork = gaps.isNotEmpty || isPast;
-    final apiClient = draft.createdByApiClientName;
 
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-      leading: Icon(Icons.event_outlined, color: scheme.primary),
-      title: Text(draft.title ?? l10n.draftsUntitledEvent),
+      leading: Icon(icon, color: scheme.primary),
+      title: Text(title),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (startAt != null)
-            Text(
-              EventScheduleUtils.formatSummaryLine(
-                context,
-                startAt: startAt,
-                endAt: draft.endAt,
-                isDateOnly: draft.isDateOnly,
-                timeZone: draft.timeZone,
-              ),
-            ),
+          if (detail != null) Text(detail),
           Text(
             status,
             style: TextStyle(

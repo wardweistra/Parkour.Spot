@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:parkour_spot/l10n/app_localizations.dart';
+import 'package:parkour_spot/models/draft.dart';
 import 'package:parkour_spot/models/event_draft.dart';
+import 'package:parkour_spot/models/spot_draft.dart';
 import 'package:parkour_spot/screens/profile/my_drafts_screen.dart';
 import 'package:parkour_spot/widgets/draft_links.dart';
 import 'package:parkour_spot/widgets/leave_draft_dialog.dart';
@@ -21,7 +23,7 @@ void main() {
   testWidgets('the drafts link only shows to people with drafts', (
     tester,
   ) async {
-    final drafts = StreamController<List<EventDraft>>();
+    final drafts = StreamController<List<Draft>>();
     addTearDown(drafts.close);
     await tester.pumpWidget(
       _app(DraftsLink(drafts: drafts.stream, onPressed: () {})),
@@ -76,7 +78,7 @@ void main() {
     var opened = false;
     await tester.pumpWidget(
       _app(
-        EventDraftTile(
+        DraftTile(
           draft: const EventDraft(
             id: 'd1',
             spotIds: ['s1'],
@@ -93,6 +95,32 @@ void main() {
     expect(find.text('Added by Claude'), findsOneWidget);
     await tester.tap(find.text('Untitled event'));
     expect(opened, isTrue);
+  });
+
+  testWidgets('a spot draft tile shows its place and gaps', (tester) async {
+    Future<void> pump(SpotDraft draft) async {
+      await tester.pumpWidget(
+        _app(DraftTile(draft: draft, onOpen: () {}, onDelete: () {})),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await pump(
+      const SpotDraft(id: 'd1', latitude: 52, longitude: 4, address: 'Dam 1'),
+    );
+    expect(find.text('Untitled spot'), findsOneWidget);
+    expect(find.text('Dam 1'), findsOneWidget);
+    expect(find.text('Still needed: name, photo'), findsOneWidget);
+    await pump(
+      const SpotDraft(
+        id: 'd1',
+        name: 'Wall',
+        latitude: 52,
+        longitude: 4,
+        photoPaths: ['p'],
+      ),
+    );
+    expect(find.text('Ready to submit'), findsOneWidget);
   });
 
   testWidgets('leaving asks to save, discard or stay', (tester) async {

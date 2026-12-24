@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../l10n/app_localizations.dart';
-import '../models/event_draft.dart';
+import '../models/draft.dart';
 
 /// Quiet way to keep an unfinished form. Hidden until there is something to
 /// save, so most people never see it.
@@ -41,12 +41,12 @@ class SaveDraftLink extends StatelessWidget {
 class DraftsLink extends StatelessWidget {
   const DraftsLink({super.key, required this.drafts, required this.onPressed});
 
-  final Stream<List<EventDraft>> drafts;
+  final Stream<List<Draft>> drafts;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<List<EventDraft>>(
+    return StreamBuilder<List<Draft>>(
       stream: drafts,
       builder: (context, snapshot) {
         final count = snapshot.data?.length ?? 0;

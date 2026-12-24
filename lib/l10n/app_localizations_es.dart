@@ -6625,7 +6625,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get draftsTitle => 'Borradores';
 
   @override
-  String get draftsSubtitle => 'Eventos que aún no has enviado';
+  String get draftsSubtitle => 'Spots y eventos que aún no has enviado';
 
   @override
   String get draftsSignInPrompt => 'Inicia sesión para ver tus borradores';
@@ -6635,13 +6635,16 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get draftsEmptyDescription =>
-      '¿Aún no puedes enviar un evento? Guárdalo como borrador y termínalo aquí más tarde. Solo tú ves tus borradores.';
+      '¿Aún no puedes enviar un spot o un evento? Guárdalo como borrador y termínalo aquí más tarde. Solo tú ves tus borradores.';
 
   @override
   String get draftsLoadFailed => 'No se pudieron cargar tus borradores.';
 
   @override
   String get draftsUntitledEvent => 'Evento sin título';
+
+  @override
+  String get draftsUntitledSpot => 'Spot sin nombre';
 
   @override
   String draftsMissing(String items) {
@@ -6652,10 +6655,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String get draftsMissingTitle => 'título';
 
   @override
+  String get draftsMissingName => 'nombre';
+
+  @override
   String get draftsMissingDate => 'fecha';
 
   @override
   String get draftsMissingLocation => 'ubicación';
+
+  @override
+  String get draftsMissingPhoto => 'foto';
 
   @override
   String get draftsReady => 'Listo para enviar';

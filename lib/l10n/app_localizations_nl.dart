@@ -6608,7 +6608,8 @@ class AppLocalizationsNl extends AppLocalizations {
   String get draftsTitle => 'Concepten';
 
   @override
-  String get draftsSubtitle => 'Evenementen die je nog niet hebt ingediend';
+  String get draftsSubtitle =>
+      'Spots en evenementen die je nog niet hebt ingediend';
 
   @override
   String get draftsSignInPrompt => 'Log in om je concepten te zien';
@@ -6618,13 +6619,16 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get draftsEmptyDescription =>
-      'Nog niet klaar om een evenement in te dienen? Bewaar het als concept en maak het hier later af. Alleen jij ziet je concepten.';
+      'Nog niet klaar om een spot of evenement in te dienen? Bewaar het als concept en maak het hier later af. Alleen jij ziet je concepten.';
 
   @override
   String get draftsLoadFailed => 'Je concepten konden niet worden geladen.';
 
   @override
   String get draftsUntitledEvent => 'Evenement zonder titel';
+
+  @override
+  String get draftsUntitledSpot => 'Spot zonder naam';
 
   @override
   String draftsMissing(String items) {
@@ -6635,10 +6639,16 @@ class AppLocalizationsNl extends AppLocalizations {
   String get draftsMissingTitle => 'titel';
 
   @override
+  String get draftsMissingName => 'naam';
+
+  @override
   String get draftsMissingDate => 'datum';
 
   @override
   String get draftsMissingLocation => 'locatie';
+
+  @override
+  String get draftsMissingPhoto => 'foto';
 
   @override
   String get draftsReady => 'Klaar om in te dienen';

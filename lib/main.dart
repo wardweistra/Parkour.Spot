@@ -19,7 +19,7 @@ import 'package:parkour_spot/services/event_map_service.dart';
 import 'package:parkour_spot/services/community_activity_service.dart';
 import 'package:parkour_spot/services/spot_service.dart';
 import 'package:parkour_spot/services/spot_report_service.dart';
-import 'package:parkour_spot/services/event_draft_service.dart';
+import 'package:parkour_spot/services/draft_service.dart';
 import 'package:parkour_spot/services/event_report_service.dart';
 import 'package:parkour_spot/services/sync_source_service.dart';
 import 'package:parkour_spot/services/api_client_service.dart';
@@ -389,7 +389,7 @@ class _ParkourSpotAppState extends State<ParkourSpotApp> {
         ChangeNotifierProvider(create: (_) => JumpflixService()),
         Provider(create: (_) => SpotReportService()),
         Provider(create: (_) => EventReportService()),
-        Provider(create: (_) => EventDraftService()),
+        Provider(create: (_) => DraftService()),
         ChangeNotifierProxyProvider<AuthService, SpotListService>(
           create: (context) {
             final authService = Provider.of<AuthService>(

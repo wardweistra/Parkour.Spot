@@ -2,9 +2,10 @@ const sharp = require("sharp");
 const {
   MAX_OPEN_DRAFTS,
   MAX_PHOTOS,
-  createEventDraftApi,
-  parseDraftFields,
-} = require("../lib/event-draft-api");
+  createDraftApi,
+} = require("../lib/draft-api");
+const {parseEventDraft} = require("../lib/event-draft");
+const {parseSpotDraft} = require("../lib/spot-draft");
 
 const DELETE = Symbol("delete");
 const NOW = new Date("2026-12-21T12:00:00Z");
@@ -12,7 +13,12 @@ const FieldValue = {
   serverTimestamp: () => ({toDate: () => NOW}),
   delete: () => DELETE,
 };
-const CLIENT = {clientId: "c1", name: "Agent", linkedUserId: "u1"};
+const CLIENT = {
+  clientId: "c1",
+  name: "Agent",
+  linkedUserId: "u1",
+  grants: ["event-drafts", "spot-drafts"],
+};
 
 /** In-memory Firestore with the calls the draft API makes. */
 function fakeDb(seed = {}) {
@@ -84,12 +90,12 @@ function setup(seed = {}) {
       delete: async () => files.delete(path),
     }),
   };
-  return {db, files, api: createEventDraftApi({db, FieldValue, bucket})};
+  return {db, files, api: createDraftApi({db, FieldValue, bucket})};
 }
 
-describe("parseDraftFields", () => {
+describe("parseEventDraft", () => {
   it("stores an all-day event as whole days in its time zone", () => {
-    expect(parseDraftFields({schedule: {
+    expect(parseEventDraft({schedule: {
       startAt: "2027-05-29",
       endAt: "2027-05-30",
       isDateOnly: true,
@@ -103,7 +109,7 @@ describe("parseDraftFields", () => {
   });
 
   it("clears the other kinds of location when one is set", () => {
-    expect(parseDraftFields({spotIds: ["s1", "s1"]})).toEqual({
+    expect(parseEventDraft({spotIds: ["s1", "s1"]})).toEqual({
       latitude: null,
       longitude: null,
       address: null,
@@ -113,12 +119,12 @@ describe("parseDraftFields", () => {
       spotIds: ["s1"],
       spotListIds: [],
     });
-    expect(parseDraftFields({location: {latitude: 0, longitude: 0}}))
+    expect(parseEventDraft({location: {latitude: 0, longitude: 0}}))
         .toMatchObject({latitude: 0, longitude: 0, spotIds: []});
   });
 
   it("leaves everything else alone when one kind is emptied", () => {
-    expect(parseDraftFields({spotIds: []})).toEqual({spotIds: []});
+    expect(parseEventDraft({spotIds: []})).toEqual({spotIds: []});
   });
 
   it.each([
@@ -143,7 +149,7 @@ describe("parseDraftFields", () => {
     ["a latitude out of range", {location: {latitude: 91, longitude: 1}}],
     ["an id with a slash", {spotIds: ["s1/ratings"]}],
   ])("rejects %s", (_, input) => {
-    expect(() => parseDraftFields(input))
+    expect(() => parseEventDraft(input))
         .toThrow(expect.objectContaining({status: 400}));
   });
 });
@@ -152,7 +158,7 @@ describe("createEventDraft", () => {
   it("saves an incomplete draft for the linked user", async () => {
     const {db, api} = setup();
     const {draft, created} =
-      await api.createEventDraft(CLIENT, {title: " Jam "}, "k1");
+      await api.createDraft("event", CLIENT, {title: " Jam "}, "k1");
     expect(created).toBe(true);
     expect(draft).toMatchObject({
       title: "Jam",
@@ -170,35 +176,35 @@ describe("createEventDraft", () => {
 
   it("returns the first draft for a repeated key", async () => {
     const {api} = setup();
-    const first = await api.createEventDraft(CLIENT, {title: "Jam"}, "k1");
-    const again = await api.createEventDraft(CLIENT, {title: "Jam 2"}, "k1");
+    const first = await api.createDraft("event", CLIENT, {title: "Jam"}, "k1");
+    const again = await api.createDraft("event", CLIENT, {title: "Jam 2"}, "k1");
     expect(again.created).toBe(false);
     expect(again.draft).toEqual(first.draft);
-    expect((await api.listEventDrafts(CLIENT)).totalCount).toBe(1);
+    expect((await api.listDrafts("event", CLIENT)).totalCount).toBe(1);
   });
 
   it("does not bring back a submitted draft on a late retry", async () => {
     const {db, api} = setup();
-    const {draft} = await api.createEventDraft(CLIENT, {title: "Jam"}, "k1");
+    const {draft} = await api.createDraft("event", CLIENT, {title: "Jam"}, "k1");
     db.docs.delete(`users/u1/drafts/${draft.id}`);
-    await expect(api.createEventDraft(CLIENT, {title: "Jam"}, "k1"))
+    await expect(api.createDraft("event", CLIENT, {title: "Jam"}, "k1"))
         .rejects.toMatchObject({status: 409});
   });
 
   it("needs a key, a linked user and existing public links", async () => {
     const {api} = setup();
-    await expect(api.createEventDraft(CLIENT, {}, undefined))
+    await expect(api.createDraft("event", CLIENT, {}, undefined))
         .rejects.toMatchObject({status: 400});
     await expect(
-        api.createEventDraft({...CLIENT, linkedUserId: null}, {}, "k"),
+        api.createDraft("event", {...CLIENT, linkedUserId: null}, {}, "k"),
     ).rejects.toMatchObject({status: 403});
     await expect(
-        api.createEventDraft({...CLIENT, linkedUserId: "gone"}, {}, "k"),
+        api.createDraft("event", {...CLIENT, linkedUserId: "gone"}, {}, "k"),
     ).rejects.toMatchObject({status: 403});
     for (const input of [
       {spotIds: ["nope"]}, {spotIds: ["hidden"]}, {spotListIds: ["private"]},
     ]) {
-      await expect(api.createEventDraft(CLIENT, input, "k"))
+      await expect(api.createDraft("event", CLIENT, input, "k"))
           .rejects.toMatchObject({status: 400});
     }
   });
@@ -206,9 +212,9 @@ describe("createEventDraft", () => {
   it("caps open drafts per key", async () => {
     const {api} = setup();
     for (let i = 0; i < MAX_OPEN_DRAFTS; i++) {
-      await api.createEventDraft(CLIENT, {}, `k${i}`);
+      await api.createDraft("event", CLIENT, {}, `k${i}`);
     }
-    await expect(api.createEventDraft(CLIENT, {}, "one more"))
+    await expect(api.createDraft("event", CLIENT, {}, "one more"))
         .rejects.toMatchObject({status: 429});
   });
 });
@@ -216,11 +222,11 @@ describe("createEventDraft", () => {
 describe("reading and updating", () => {
   it("changes only given fields and clears nulls", async () => {
     const {db, api} = setup();
-    const {draft} = await api.createEventDraft(
-        CLIENT, {title: "Jam", description: "Bring water"}, "k1");
+    const {draft} = await api.createDraft(
+        "event", CLIENT, {title: "Jam", description: "Bring water"}, "k1");
     db.docs.get(`users/u1/drafts/${draft.id}`).photoPaths = ["p"];
-    const updated = await api.updateEventDraft(
-        CLIENT, draft.id, {description: null, spotIds: ["s1"]});
+    const updated = await api.updateDraft(
+        "event", CLIENT, draft.id, {description: null, spotIds: ["s1"]});
     expect(updated).toMatchObject({
       title: "Jam",
       description: null,
@@ -228,7 +234,7 @@ describe("reading and updating", () => {
       photoCount: 1,
       missing: ["schedule"],
     });
-    await expect(api.updateEventDraft(CLIENT, draft.id, {}))
+    await expect(api.updateDraft("event", CLIENT, draft.id, {}))
         .rejects.toMatchObject({status: 400});
   });
 
@@ -239,12 +245,12 @@ describe("reading and updating", () => {
       "users/u1/drafts/spot": {kind: "spot", createdByApiClientId: "c1"},
     });
     for (const id of ["own", "other", "spot", "nope"]) {
-      await expect(api.getEventDraft(CLIENT, id))
+      await expect(api.getDraft("event", CLIENT, id))
           .rejects.toMatchObject({status: 404});
-      await expect(api.updateEventDraft(CLIENT, id, {title: "x"}))
+      await expect(api.updateDraft("event", CLIENT, id, {title: "x"}))
           .rejects.toMatchObject({status: 404});
     }
-    expect(await api.listEventDrafts(CLIENT))
+    expect(await api.listDrafts("event", CLIENT))
         .toEqual({drafts: [], totalCount: 0});
   });
 });
@@ -266,7 +272,7 @@ describe("draft photos", () => {
 
   it("stores an upright JPEG without metadata", async () => {
     const {api, db, files} = setup(seed(["userDrafts/u1/d1/mine"]));
-    const draft = await api.addEventDraftPhoto(CLIENT, "d1", await photo());
+    const draft = await api.addDraftPhoto("event", CLIENT, "d1", await photo());
     expect(draft.photoCount).toBe(2);
     const [first, path] = db.docs.get(DRAFT).photoPaths;
     expect(first).toBe("userDrafts/u1/d1/mine");
@@ -278,14 +284,14 @@ describe("draft photos", () => {
 
   it("adds the same photo once", async () => {
     const {api} = setup(seed());
-    await api.addEventDraftPhoto(CLIENT, "d1", await photo());
-    const draft = await api.addEventDraftPhoto(CLIENT, "d1", await photo());
+    await api.addDraftPhoto("event", CLIENT, "d1", await photo());
+    const draft = await api.addDraftPhoto("event", CLIENT, "d1", await photo());
     expect(draft.photoCount).toBe(1);
   });
 
   it("refuses what is not a supported photo", async () => {
     const {api, files} = setup(seed());
-    const status = (bytes) => api.addEventDraftPhoto(CLIENT, "d1", bytes)
+    const status = (bytes) => api.addDraftPhoto("event", CLIENT, "d1", bytes)
         .then(() => 201, (error) => error.status);
     const jpeg = await photo();
     expect(await status(undefined)).toBe(400);
@@ -300,9 +306,9 @@ describe("draft photos", () => {
   it("keeps to the key's own drafts and the photo limit", async () => {
     const full = Array.from({length: MAX_PHOTOS}, (_, i) => `p${i}`);
     const {api, files} = setup(seed(full));
-    await expect(api.addEventDraftPhoto(CLIENT, "own", await photo()))
+    await expect(api.addDraftPhoto("event", CLIENT, "own", await photo()))
         .rejects.toMatchObject({status: 404});
-    await expect(api.addEventDraftPhoto(CLIENT, "d1", await photo()))
+    await expect(api.addDraftPhoto("event", CLIENT, "d1", await photo()))
         .rejects.toMatchObject({status: 409});
     await expect(api.createDraftPhotoUpload(CLIENT, "own"))
         .rejects.toMatchObject({status: 404});
@@ -366,8 +372,84 @@ describe("draft photos", () => {
       db.docs.delete(DRAFT);
       return run(fn);
     };
-    await expect(api.addEventDraftPhoto(CLIENT, "d1", await photo()))
+    await expect(api.addDraftPhoto("event", CLIENT, "d1", await photo()))
         .rejects.toMatchObject({status: 404});
     expect(files.size).toBe(0);
+  });
+});
+
+describe("spot drafts", () => {
+  const input = {
+    name: " Harbour wall ",
+    location: {latitude: 52.37, longitude: 4.9},
+    spotAccess: "public",
+    spotFeatures: ["walls_low", "walls_low"],
+    spotFacilities: {lighting: "yes"},
+    goodFor: ["vaults"],
+  };
+
+  it("saves one and lists what a spot still needs", async () => {
+    const {db, api} = setup();
+    const {draft} = await api.createDraft("spot", CLIENT, input, "k1");
+    expect(draft).toMatchObject({
+      name: "Harbour wall",
+      location: {latitude: 52.37, longitude: 4.9, address: null},
+      spotFeatures: ["walls_low"],
+      spotFacilities: {lighting: "yes"},
+      goodFor: ["vaults"],
+      missing: ["photo"],
+      url: `https://parkour.spot/spots/add?draft=${draft.id}`,
+    });
+    expect(db.docs.get(`users/u1/drafts/${draft.id}`)).toMatchObject({
+      kind: "spot", createdByApiClientId: "c1", photoPaths: [],
+    });
+    const updated = await api.updateDraft("spot", CLIENT, draft.id, {
+      name: null, spotAccess: null, spotFacilities: null, location: null,
+    });
+    expect(updated).toMatchObject({
+      spotAccess: null, spotFacilities: {}, goodFor: ["vaults"],
+      missing: ["name", "location", "photo"],
+    });
+  });
+
+  it("keeps the two kinds apart, also with the same idempotency key",
+      async () => {
+        const {api} = setup();
+        const event =
+          (await api.createDraft("event", CLIENT, {title: "Jam"}, "k1")).draft;
+        const spot = (await api.createDraft("spot", CLIENT, {}, "k1")).draft;
+        expect(spot.id).not.toBe(event.id);
+        expect((await api.createDraft("spot", CLIENT, {}, "k1")).created)
+            .toBe(false);
+        await expect(api.getDraft("event", CLIENT, spot.id))
+            .rejects.toMatchObject({status: 404});
+        await expect(api.updateDraft("spot", CLIENT, event.id, {name: "x"}))
+            .rejects.toMatchObject({status: 404});
+        expect((await api.listDrafts("spot", CLIENT)).drafts.map((d) => d.id))
+            .toEqual([spot.id]);
+      });
+
+  it("needs the grant of the draft's kind for an upload link", async () => {
+    const {api} = setup();
+    const {draft} = await api.createDraft("spot", CLIENT, {}, "k1");
+    expect((await api.createDraftPhotoUpload(CLIENT, draft.id)).uploadUrl)
+        .toContain("/draft-photo-uploads/");
+    await expect(api.createDraftPhotoUpload(
+        {...CLIENT, grants: ["event-drafts"]}, draft.id,
+    )).rejects.toMatchObject({status: 403});
+  });
+
+  it.each([
+    ["an event field", {title: "x"}],
+    ["an unknown feature", {spotFeatures: ["lava"]}],
+    ["an unknown access", {spotAccess: "secret"}],
+    ["an unknown facility", {spotFacilities: {sauna: "yes"}}],
+    ["an unknown facility value", {spotFacilities: {lighting: "maybe"}}],
+    ["features that are no list", {goodFor: "vaults"}],
+    ["impossible coordinates", {location: {latitude: 91, longitude: 0}}],
+    ["a long name", {name: "x".repeat(201)}],
+  ])("rejects %s", (_, value) => {
+    expect(() => parseSpotDraft(value))
+        .toThrow(expect.objectContaining({status: 400}));
   });
 });

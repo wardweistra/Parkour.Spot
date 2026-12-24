@@ -7043,9 +7043,9 @@
   },
   "draftsTitle": "Drafts",
   "@draftsTitle": {
-    "description": "Title of the list of unsubmitted events"
+    "description": "Title of the list of unsubmitted spots and events"
   },
-  "draftsSubtitle": "Events you haven't submitted yet",
+  "draftsSubtitle": "Spots and events you haven't submitted yet",
   "@draftsSubtitle": {
     "description": "Subtitle under Drafts in My activities"
   },
@@ -7057,7 +7057,7 @@
   "@draftsEmptyTitle": {
     "description": "Drafts screen without drafts"
   },
-  "draftsEmptyDescription": "Not ready to submit an event? Save it as a draft and finish it here later. Only you can see your drafts.",
+  "draftsEmptyDescription": "Not ready to submit a spot or event? Save it as a draft and finish it here later. Only you can see your drafts.",
   "@draftsEmptyDescription": {
     "description": "Drafts screen without drafts: explanation"
   },
@@ -7069,9 +7069,13 @@
   "@draftsUntitledEvent": {
     "description": "Name of a draft event without a title"
   },
+  "draftsUntitledSpot": "Untitled spot",
+  "@draftsUntitledSpot": {
+    "description": "Name of a draft spot without a name"
+  },
   "draftsMissing": "Still needed: {items}",
   "@draftsMissing": {
-    "description": "What a draft still needs; items is a comma-separated list of title, date and location",
+    "description": "What a draft still needs; items is a comma-separated list like title, date and location",
     "placeholders": {
       "items": {
         "type": "String"
@@ -7082,6 +7086,10 @@
   "@draftsMissingTitle": {
     "description": "Item in draftsMissing"
   },
+  "draftsMissingName": "name",
+  "@draftsMissingName": {
+    "description": "Item in draftsMissing, for a spot"
+  },
   "draftsMissingDate": "date",
   "@draftsMissingDate": {
     "description": "Item in draftsMissing"
@@ -7089,6 +7097,10 @@
   "draftsMissingLocation": "location",
   "@draftsMissingLocation": {
     "description": "Item in draftsMissing"
+  },
+  "draftsMissingPhoto": "photo",
+  "@draftsMissingPhoto": {
+    "description": "Item in draftsMissing, for a spot"
   },
   "draftsReady": "Ready to submit",
   "@draftsReady": {

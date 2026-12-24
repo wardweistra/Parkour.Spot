@@ -452,12 +452,12 @@ The project includes seed data for Firebase emulators to help new developers get
 
 ### REST API and MCP
 
-External machine clients can read spots, spot lists and events, and write private event drafts, via:
+External machine clients can read spots, spot lists and events, and write private spot and event drafts, via:
 
 - **REST:** `GET https://parkour.spot/api/v1/spots` (name search `q` or bounds), `GET https://parkour.spot/api/v1/spots/:spotId`, and `GET https://parkour.spot/api/v1/spot-lists/:listId/spots` (every spot on a public or unlisted list, in list order)
 - **REST, events:** `GET https://parkour.spot/api/v1/events` (search by `q`, `spotId` and/or bounds) and `GET https://parkour.spot/api/v1/events/:eventId`
-- **REST, event drafts:** `GET` and `POST https://parkour.spot/api/v1/event-drafts`, `GET` and `PATCH https://parkour.spot/api/v1/event-drafts/:draftId`, `POST https://parkour.spot/api/v1/event-drafts/:draftId/photos`
-- **MCP:** `POST https://parkour.spot/mcp` (Streamable HTTP JSON-RPC) with tools `search_spots`, `get_spot`, `list_spot_list_spots`, `search_events`, `get_event`, `create_event_draft`, `update_event_draft`, `create_draft_photo_upload`, `get_event_draft`, and `list_event_drafts`
+- **REST, drafts:** `GET` and `POST https://parkour.spot/api/v1/spot-drafts`, `GET` and `PATCH https://parkour.spot/api/v1/spot-drafts/:draftId`, `POST https://parkour.spot/api/v1/spot-drafts/:draftId/photos`, and the same under `/event-drafts`
+- **MCP:** `POST https://parkour.spot/mcp` (Streamable HTTP JSON-RPC) with tools `search_spots`, `get_spot`, `list_spot_list_spots`, `search_events`, `get_event`, `create_spot_draft`, `update_spot_draft`, `get_spot_draft`, `list_spot_drafts`, `create_event_draft`, `update_event_draft`, `get_event_draft`, `list_event_drafts`, and `create_draft_photo_upload`
 
 `list_spot_list_spots` takes `listId`. Private lists and unknown ids both return not found. Spots keep list order; a section entry note is returned as `listNote`. Missing spot documents are omitted.
 
@@ -470,9 +470,10 @@ Each key has grants, set in **Admin → API clients → Edit grants**. A call wi
 | `spots` | `/spots`, `/spots/:spotId` | `search_spots`, `get_spot` |
 | `spot-lists` | `/spot-lists/:listId/spots` | `list_spot_list_spots` |
 | `events` | `/events`, `/events/:eventId` | `search_events`, `get_event` |
+| `spot-drafts` | `/spot-drafts`, `/spot-drafts/:draftId`, `/spot-drafts/:draftId/photos` | `create_spot_draft`, `update_spot_draft`, `create_draft_photo_upload`, `get_spot_draft`, `list_spot_drafts` |
 | `event-drafts` | `/event-drafts`, `/event-drafts/:draftId`, `/event-drafts/:draftId/photos` | `create_event_draft`, `update_event_draft`, `create_draft_photo_upload`, `get_event_draft`, `list_event_drafts` |
 
-A key can be linked to a Parkour·Spot user, when it is created or later with **Link user** in its menu. The link shows whose key it is and gives no extra access, except that `event-drafts` needs it: drafts go to that user.
+A key can be linked to a Parkour·Spot user, when it is created or later with **Link user** in its menu. The link shows whose key it is and gives no extra access, except that `spot-drafts` and `event-drafts` need it: drafts go to that user.
 
 Keys from before grants existed count as `spots` and `spot-lists`. New keys start with `spots`. Grants control the API only: events are also publicly readable in Firestore.
 
@@ -484,9 +485,9 @@ The MCP tools `search_events` and `get_event` return the same data. `search_even
 
 An event read by id may be a duplicate; it then has `duplicateOf`. Events include their `spotIds`, `spotListIds` and `parkourScoreEventIds`; a private list stays unreadable through `/spot-lists/:listId/spots`. `supaTakeoverId` is the SUPA Takeover the event stands for: its own, or for an original that has none, that of a takeover import marked as its duplicate (hidden duplicates don't count; with several, the lowest event id wins), as the event page shows it. It is null otherwise.
 
-#### Event drafts
+#### Spot and event drafts
 
-A key with the `event-drafts` grant must be linked to a user. Its drafts land in that user's **Drafts** (`users/{uid}/drafts`), where only they can see them. They finish and submit the event in the app; the API cannot publish or submit. A key sees only drafts it created, and can have 50 open at a time.
+A key with the `spot-drafts` or `event-drafts` grant must be linked to a user. Its drafts land in that user's **Drafts** (`users/{uid}/drafts`), where only they can see them. They finish and submit the spot or event in the app; the API cannot publish or submit. A key sees only drafts it created, and can have 50 open at a time, spots and events together.
 
 ```bash
 curl -X POST https://parkour.spot/api/v1/event-drafts \
@@ -494,13 +495,20 @@ curl -X POST https://parkour.spot/api/v1/event-drafts \
   -H "Idempotency-Key: spring-jam-2027" \
   -H "Content-Type: application/json" \
   -d '{"title": "Spring Jam", "schedule": {"startAt": "2027-05-30T14:00:00+02:00"}, "spotIds": ["…"]}'
+
+curl -X POST https://parkour.spot/api/v1/spot-drafts \
+  -H "Authorization: Bearer ps_…" \
+  -H "Idempotency-Key: harbour-wall" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Harbour wall", "location": {"latitude": 51.5, "longitude": -0.11}, "goodFor": ["vaults"]}'
 ```
 
+- Every spot field is optional: `name`, `description`, `location` (`latitude`, `longitude`, optional `address`), `spotAccess`, `spotFeatures`, `spotFacilities` and `goodFor`. The response has `missing` and `url` as below.
 - Every event field is optional: `title`, `description`, `websiteUrl`, `schedule`, and one of `location` (`latitude`, `longitude`, optional `address`), `spotIds` or `spotListIds`. The response lists what is `missing` and has the `url` that opens the draft.
 - `schedule` is `startAt`, `endAt`, `isDateOnly` and `timeZone`, replaced as a whole. All-day events take dates (`2027-05-30`) and need a `timeZone`; others take date-times with an offset.
 - `Idempotency-Key` (`idempotencyKey` in MCP) is required. Repeating it returns the first draft (200 instead of 201). After that draft is submitted or deleted, it returns 409.
 - `PATCH` changes only the given fields; `null` clears one. It can overwrite edits the user made in the app.
-- Photos: over REST, `POST` the image file as the raw body to `/event-drafts/:draftId/photos` with the key and a `Content-Type` like `image/jpeg` (`curl --data-binary @photo.jpg`). In MCP, `create_draft_photo_upload` returns a link that takes one photo the same way without a key, once, within 10 minutes; a refused photo leaves the link usable. The client must be able to send HTTP requests itself.
+- Photos: over REST, `POST` the image file as the raw body to `/spot-drafts/:draftId/photos` or `/event-drafts/:draftId/photos` with the key and a `Content-Type` like `image/jpeg` (`curl --data-binary @photo.jpg`). In MCP, `create_draft_photo_upload` returns a link that takes one photo the same way without a key, once, within 10 minutes; a refused photo leaves the link usable. The client must be able to send HTTP requests itself.
 - JPEG, PNG, WebP or GIF, at most 20 MB, 64 megapixels and 20 photos per draft. A photo is stored as a JPEG of at most 1920 px without metadata such as GPS. Sending the same file twice adds it once.
 - Links are kept as token hashes in `draftPhotoUploads`; a TTL policy in `firestore.indexes.json` clears expired ones.
 - Photos are stored in `userDrafts/{uid}/{draftId}/`, readable by the owner only, and deleted with the draft.

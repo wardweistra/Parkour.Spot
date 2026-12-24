@@ -10472,7 +10472,7 @@ abstract class AppLocalizations {
   /// **'Hide password'**
   String get deleteAccountHidePassword;
 
-  /// Title of the list of unsubmitted events
+  /// Title of the list of unsubmitted spots and events
   ///
   /// In en, this message translates to:
   /// **'Drafts'**
@@ -10481,7 +10481,7 @@ abstract class AppLocalizations {
   /// Subtitle under Drafts in My activities
   ///
   /// In en, this message translates to:
-  /// **'Events you haven\'t submitted yet'**
+  /// **'Spots and events you haven\'t submitted yet'**
   String get draftsSubtitle;
 
   /// Drafts screen, signed out
@@ -10499,7 +10499,7 @@ abstract class AppLocalizations {
   /// Drafts screen without drafts: explanation
   ///
   /// In en, this message translates to:
-  /// **'Not ready to submit an event? Save it as a draft and finish it here later. Only you can see your drafts.'**
+  /// **'Not ready to submit a spot or event? Save it as a draft and finish it here later. Only you can see your drafts.'**
   String get draftsEmptyDescription;
 
   /// Drafts screen: loading failed
@@ -10514,7 +10514,13 @@ abstract class AppLocalizations {
   /// **'Untitled event'**
   String get draftsUntitledEvent;
 
-  /// What a draft still needs; items is a comma-separated list of title, date and location
+  /// Name of a draft spot without a name
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled spot'**
+  String get draftsUntitledSpot;
+
+  /// What a draft still needs; items is a comma-separated list like title, date and location
   ///
   /// In en, this message translates to:
   /// **'Still needed: {items}'**
@@ -10525,6 +10531,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'title'**
   String get draftsMissingTitle;
+
+  /// Item in draftsMissing, for a spot
+  ///
+  /// In en, this message translates to:
+  /// **'name'**
+  String get draftsMissingName;
 
   /// Item in draftsMissing
   ///
@@ -10537,6 +10549,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'location'**
   String get draftsMissingLocation;
+
+  /// Item in draftsMissing, for a spot
+  ///
+  /// In en, this message translates to:
+  /// **'photo'**
+  String get draftsMissingPhoto;
 
   /// Draft has everything it needs
   ///

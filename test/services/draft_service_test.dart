@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:parkour_spot/services/event_draft_service.dart';
+import 'package:parkour_spot/services/draft_service.dart';
 
 void main() {
   test('keeps the order of the form and photos it has not seen', () {

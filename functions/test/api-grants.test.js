@@ -57,16 +57,19 @@ describe("matchApiRoute", () => {
   });
   it("separates draft reads and writes by method", () => {
     const grant = "event-drafts";
+    const kind = "event";
     expect(matchApiRoute("/api/v1/event-drafts"))
-        .toEqual({name: "listEventDrafts", grant, id: null});
+        .toEqual({name: "listDrafts", grant, id: null, kind});
     expect(matchApiRoute("/api/v1/event-drafts", "POST"))
-        .toEqual({name: "createEventDraft", grant, id: null});
+        .toEqual({name: "createDraft", grant, id: null, kind});
     expect(matchApiRoute("/api/v1/event-drafts/d1", "PATCH"))
-        .toEqual({name: "updateEventDraft", grant, id: "d1"});
+        .toEqual({name: "updateDraft", grant, id: "d1", kind});
     expect(matchApiRoute("/api/v1/event-drafts/d1/photos", "POST"))
-        .toEqual({name: "addEventDraftPhoto", grant, id: "d1"});
+        .toEqual({name: "addDraftPhoto", grant, id: "d1", kind});
     expect(matchApiRoute("/api/v1/draft-photo-uploads/t1", "POST"))
         .toEqual({name: "receiveDraftPhotoUpload", grant: null, id: "t1"});
+    expect(matchApiRoute("/api/v1/spot-drafts/d1")).toEqual(
+        {name: "getDraft", grant: "spot-drafts", id: "d1", kind: "spot"});
     expect(allowedApiMethods("/api/v1/event-drafts/d1"))
         .toEqual(["GET", "PATCH"]);
   });

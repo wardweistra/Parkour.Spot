@@ -6,8 +6,27 @@ const {
   API_GRANT_EVENT_DRAFTS,
   API_GRANT_EVENTS,
   API_GRANT_SPOTS,
+  API_GRANT_SPOT_DRAFTS,
   API_GRANT_SPOT_LISTS,
 } = require("./api-grants");
+
+/**
+ * @param {string} kind
+ * @param {string} grant
+ * @return {Object[]}
+ */
+function draftRoutes(kind, grant) {
+  const all = new RegExp(`^/api/v1/${kind}-drafts/?$`);
+  const one = new RegExp(`^/api/v1/${kind}-drafts/([^/]+)$`);
+  const photos = new RegExp(`^/api/v1/${kind}-drafts/([^/]+)/photos$`);
+  return [
+    {name: "getDraft", kind, grant, pattern: one},
+    {name: "updateDraft", kind, grant, pattern: one, method: "PATCH"},
+    {name: "listDrafts", kind, grant, pattern: all},
+    {name: "createDraft", kind, grant, pattern: all, method: "POST"},
+    {name: "addDraftPhoto", kind, grant, pattern: photos, method: "POST"},
+  ];
+}
 
 const ROUTES = [
   {
@@ -35,34 +54,8 @@ const ROUTES = [
     pattern: /^\/api\/v1\/events\/?$/,
     grant: API_GRANT_EVENTS,
   },
-  {
-    name: "getEventDraft",
-    pattern: /^\/api\/v1\/event-drafts\/([^/]+)$/,
-    grant: API_GRANT_EVENT_DRAFTS,
-  },
-  {
-    name: "updateEventDraft",
-    method: "PATCH",
-    pattern: /^\/api\/v1\/event-drafts\/([^/]+)$/,
-    grant: API_GRANT_EVENT_DRAFTS,
-  },
-  {
-    name: "listEventDrafts",
-    pattern: /^\/api\/v1\/event-drafts\/?$/,
-    grant: API_GRANT_EVENT_DRAFTS,
-  },
-  {
-    name: "createEventDraft",
-    method: "POST",
-    pattern: /^\/api\/v1\/event-drafts\/?$/,
-    grant: API_GRANT_EVENT_DRAFTS,
-  },
-  {
-    name: "addEventDraftPhoto",
-    method: "POST",
-    pattern: /^\/api\/v1\/event-drafts\/([^/]+)\/photos$/,
-    grant: API_GRANT_EVENT_DRAFTS,
-  },
+  ...draftRoutes("event", API_GRANT_EVENT_DRAFTS),
+  ...draftRoutes("spot", API_GRANT_SPOT_DRAFTS),
   {
     // The token in the path stands in for an API key.
     name: "receiveDraftPhotoUpload",
@@ -75,14 +68,17 @@ const ROUTES = [
 /**
  * @param {string} path Without query string
  * @param {string=} method
- * @return {{name: string, grant: string|null, id: string|null}|null} Without a
- *   grant, the route takes no API key
+ * @return {{name: string, grant: string|null, id: string|null,
+ *   kind: (string|undefined)}|null} Without a grant, the route takes no API
+ *   key. Draft routes have a kind
  */
 function matchApiRoute(path, method = "GET") {
-  for (const {name, pattern, grant, method: routeMethod = "GET"} of ROUTES) {
-    if (routeMethod !== method) continue;
-    const match = pattern.exec(path);
-    if (match) return {name, grant, id: match[1] || null};
+  for (const route of ROUTES) {
+    if ((route.method || "GET") !== method) continue;
+    const match = route.pattern.exec(path);
+    if (!match) continue;
+    const {name, grant, kind} = route;
+    return {name, grant, id: match[1] || null, ...(kind && {kind})};
   }
   return null;
 }

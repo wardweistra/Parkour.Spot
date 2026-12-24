@@ -517,7 +517,7 @@ service cloud.firestore {
         );
       }
 
-      // Private drafts of events (later also spots). Every field may be
+      // Private drafts of events and spots. Every field may be
       // missing; the form checks a draft when it is submitted. Only the owner
       // has access, admins included. API clients write through Cloud Functions,
       // which own the createdByApiClient fields.
@@ -530,29 +530,48 @@ service cloud.firestore {
           return !(field in data) ||
             (data[field] is list && data[field].size() <= max);
         }
-        function draftShape(data) {
-          return data.keys().hasOnly([
-              'kind', 'title', 'description', 'websiteUrl', 'startAt', 'endAt',
-              'isDateOnly', 'timeZone', 'latitude', 'longitude', 'address',
-              'city', 'countryCode', 'addressQuery', 'spotIds', 'spotListIds',
-              'photoPaths', 'createdAt', 'updatedAt', 'createdByApiClientId',
-              'createdByApiClientName'
+        function draftKeysOk(data, own) {
+          return data.keys().hasOnly(own.concat([
+              'kind', 'description', 'latitude', 'longitude', 'address',
+              'city', 'countryCode', 'photoPaths', 'createdAt', 'updatedAt',
+              'createdByApiClientId', 'createdByApiClientName'
+            ]));
+        }
+        function eventDraftOk(data) {
+          return data.kind == 'event' &&
+            draftKeysOk(data, [
+              'title', 'websiteUrl', 'startAt', 'endAt', 'isDateOnly',
+              'timeZone', 'addressQuery', 'spotIds', 'spotListIds'
             ]) &&
-            data.kind == 'event' &&
             draftTextOk(data, 'title', 1000) &&
-            draftTextOk(data, 'description', 10000) &&
             draftTextOk(data, 'websiteUrl', 2048) &&
             draftTextOk(data, 'timeZone', 100) &&
-            draftTextOk(data, 'address', 1000) &&
             draftTextOk(data, 'addressQuery', 1000) &&
-            draftTextOk(data, 'city', 200) &&
-            draftTextOk(data, 'countryCode', 10) &&
             draftListOk(data, 'spotIds', 50) &&
             draftListOk(data, 'spotListIds', 10) &&
-            draftListOk(data, 'photoPaths', 50) &&
             (!('startAt' in data) || data.startAt is timestamp) &&
             (!('endAt' in data) || data.endAt is timestamp) &&
-            (!('isDateOnly' in data) || data.isDateOnly is bool) &&
+            (!('isDateOnly' in data) || data.isDateOnly is bool);
+        }
+        function spotDraftOk(data) {
+          return data.kind == 'spot' &&
+            draftKeysOk(data, [
+              'name', 'spotAccess', 'spotFeatures', 'spotFacilities', 'goodFor'
+            ]) &&
+            draftTextOk(data, 'name', 1000) &&
+            draftTextOk(data, 'spotAccess', 50) &&
+            draftListOk(data, 'spotFeatures', 50) &&
+            draftListOk(data, 'goodFor', 50) &&
+            (!('spotFacilities' in data) ||
+              (data.spotFacilities is map && data.spotFacilities.size() <= 50));
+        }
+        function draftShape(data) {
+          return (eventDraftOk(data) || spotDraftOk(data)) &&
+            draftTextOk(data, 'description', 10000) &&
+            draftTextOk(data, 'address', 1000) &&
+            draftTextOk(data, 'city', 200) &&
+            draftTextOk(data, 'countryCode', 10) &&
+            draftListOk(data, 'photoPaths', 50) &&
             (!('latitude' in data) || data.latitude is number) &&
             (!('longitude' in data) || data.longitude is number) &&
             data.updatedAt == request.time;
@@ -568,6 +587,7 @@ service cloud.firestore {
         allow update: if request.auth != null &&
           request.auth.uid == userId &&
           draftShape(request.resource.data) &&
+          request.resource.data.kind == resource.data.kind &&
           // A create that is retried after a timeout may arrive as an update.
           (request.resource.data.createdAt == resource.data.createdAt ||
             request.resource.data.createdAt == request.time) &&

@@ -78,11 +78,11 @@ const {
   requireApiGrant,
 } = require("./lib/spot-api");
 const {createEventApi} = require("./lib/event-api");
-const {createEventDraftApi} = require("./lib/event-draft-api");
+const {createDraftApi} = require("./lib/draft-api");
 const {allowedApiMethods, matchApiRoute} = require("./lib/api-routes");
 const {
-  API_GRANT_EVENT_DRAFTS,
   DEFAULT_API_GRANTS,
+  DRAFT_GRANTS,
   grantsOfApiClient,
   linkedUserIdOf,
   linkedUserSummary,
@@ -13410,10 +13410,10 @@ const spotApi = createSpotApi({
 });
 
 const eventApi = createEventApi({db, bucket});
-const eventDraftApi = createEventDraftApi({db, FieldValue, bucket});
+const draftApi = createDraftApi({db, FieldValue, bucket});
 
 /**
- * Public API - spots, spot lists, events and event drafts under /api/v1.
+ * Public API - spots, spot lists, events and private drafts under /api/v1.
  * Only drafts can be written. Routes and the
  * grant each one needs are in lib/api-routes.js.
  * Requires X-API-Key or Authorization: Bearer, except for photo upload links.
@@ -13441,7 +13441,7 @@ exports.getSpotByApi = onRequest(
         }
 
         if (route.name === "receiveDraftPhotoUpload") {
-          const {clientId, result} = await eventDraftApi
+          const {clientId, result} = await draftApi
               .receiveDraftPhotoUpload(route.id, req.rawBody);
           await spotApi.recordApiClientUsage(clientId);
           res.status(201).json(result);
@@ -13461,25 +13461,25 @@ exports.getSpotByApi = onRequest(
           result = await eventApi.getEventForApi(route.id);
         } else if (route.name === "searchEvents") {
           result = await eventApi.searchEventsForApi(q);
-        } else if (route.name === "createEventDraft") {
-          const {draft, created} = await eventDraftApi.createEventDraft(
-              client, req.body, req.get("Idempotency-Key"),
+        } else if (route.name === "createDraft") {
+          const {draft, created} = await draftApi.createDraft(
+              route.kind, client, req.body, req.get("Idempotency-Key"),
           );
           result = draft;
           status = created ? 201 : 200;
-        } else if (route.name === "updateEventDraft") {
-          result = await eventDraftApi.updateEventDraft(
-              client, route.id, req.body,
+        } else if (route.name === "updateDraft") {
+          result = await draftApi.updateDraft(
+              route.kind, client, route.id, req.body,
           );
-        } else if (route.name === "addEventDraftPhoto") {
-          result = await eventDraftApi.addEventDraftPhoto(
-              client, route.id, req.rawBody,
+        } else if (route.name === "addDraftPhoto") {
+          result = await draftApi.addDraftPhoto(
+              route.kind, client, route.id, req.rawBody,
           );
           status = 201;
-        } else if (route.name === "getEventDraft") {
-          result = await eventDraftApi.getEventDraft(client, route.id);
-        } else if (route.name === "listEventDrafts") {
-          result = await eventDraftApi.listEventDrafts(client);
+        } else if (route.name === "getDraft") {
+          result = await draftApi.getDraft(route.kind, client, route.id);
+        } else if (route.name === "listDrafts") {
+          result = await draftApi.listDrafts(route.kind, client);
         } else if (route.name === "searchSpots") {
           const searchQ = typeof q.q === "string" ? q.q.trim() : "";
           const minLat = typeof q.minLat === "string" ? parseFloat(q.minLat) : NaN;
@@ -13523,7 +13523,7 @@ exports.mcpServer = onRequest(
       region: "europe-west1",
       cors: true,
     },
-    createMcpHandler(spotApi, eventApi, eventDraftApi),
+    createMcpHandler(spotApi, eventApi, draftApi),
 );
 
 // A draft's photos go when the draft does: submitted, deleted, or removed with
@@ -13541,8 +13541,9 @@ exports.onUserDraftDeleted = onDocumentDeleted(
  * @param {string|null|undefined} linkedUserId
  */
 function assertDraftsUserLinked(grants, linkedUserId) {
-  if (grants.includes(API_GRANT_EVENT_DRAFTS) && !linkedUserId) {
-    throw new Error("The event-drafts grant needs a linked user");
+  const draftGrant = grants.find((grant) => DRAFT_GRANTS.includes(grant));
+  if (draftGrant && !linkedUserId) {
+    throw new Error(`The ${draftGrant} grant needs a linked user`);
   }
 }
 

@@ -10,13 +10,26 @@ enum ApiGrant {
     'event-drafts',
     'Event drafts',
     'Write private event drafts for the linked user, who submits them in the app',
+    needsLinkedUser: true,
+  ),
+  spotDrafts(
+    'spot-drafts',
+    'Spot drafts',
+    'Write private spot drafts for the linked user, who submits them in the app',
+    needsLinkedUser: true,
   );
 
-  const ApiGrant(this.value, this.label, this.description);
+  const ApiGrant(
+    this.value,
+    this.label,
+    this.description, {
+    this.needsLinkedUser = false,
+  });
 
   final String value;
   final String label;
   final String description;
+  final bool needsLinkedUser;
 
   /// Known grants in [raw], in display order. Unknown values are ignored.
   static Set<ApiGrant> parse(Object? raw) {
@@ -34,7 +47,7 @@ class ApiClient {
   final bool active;
   final Set<ApiGrant> grants;
 
-  /// Account the key belongs to. Its event drafts go there.
+  /// Account the key belongs to. Its drafts go there.
   final String? linkedUserId;
   final String? linkedUserName;
   final String? linkedUserEmail;
