@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/app_localizations.dart';
 import '../models/parkour_event.dart';
 import 'duplicate_field_comparison.dart';
+import 'event_schedule_utils.dart';
 
 /// Transferable field groups used when reviewing post-link duplicate changes.
 enum EventDuplicateFieldGroup {
@@ -257,13 +258,13 @@ String formatEventDuplicateFieldGroupValue({
       }
       return l10n.eventDuplicateChangesNoValue;
     case EventDuplicateFieldGroup.schedule:
-      if (context == null) return event.startAt.toUtc().toIso8601String();
-      final material = MaterialLocalizations.of(context);
-      final start = event.startAt.toLocal();
-      final date = material.formatMediumDate(start);
-      if (event.isDateOnly) return date;
-      final time = material.formatTimeOfDay(TimeOfDay.fromDateTime(start));
-      return '$date $time';
+      return _formatInstant(
+        context: context,
+        instant: event.startAt,
+        isDateOnly: event.isDateOnly,
+        timeZone: event.timeZone,
+        l10n: l10n,
+      );
     case EventDuplicateFieldGroup.website:
       final website = event.websiteUrl?.trim() ?? '';
       return website.isEmpty ? l10n.eventDuplicateChangesNoValue : website;
@@ -463,16 +464,25 @@ String _formatInstant({
   required BuildContext? context,
   required DateTime? instant,
   required bool isDateOnly,
+  required String? timeZone,
   required AppLocalizations l10n,
 }) {
   if (instant == null) return l10n.eventDuplicateChangesNoValue;
   if (context == null) return instant.toUtc().toIso8601String();
   final material = MaterialLocalizations.of(context);
-  final local = instant.toLocal();
-  final date = material.formatMediumDate(local);
+  // The event's own time zone, not the reviewer's: an evening session abroad
+  // must not read as the middle of the night.
+  final zoned = EventScheduleUtils.toDisplayDateTime(
+    instant,
+    timeZone: timeZone,
+  );
+  final date = material.formatMediumDate(zoned);
   if (isDateOnly) return date;
-  final time = material.formatTimeOfDay(TimeOfDay.fromDateTime(local));
-  return '$date $time';
+  final time = material.formatTimeOfDay(TimeOfDay.fromDateTime(zoned));
+  final zone = EventScheduleUtils.normalizeTimeZone(timeZone) == null
+      ? ''
+      : ' ${zoned.timeZoneName}';
+  return '$date $time$zone';
 }
 
 DuplicateChangeLine _countLine({
@@ -700,12 +710,14 @@ List<DuplicateChangeLine> _scheduleLines(
     context: context,
     instant: previous.startAt,
     isDateOnly: previous.isDateOnly,
+    timeZone: previous.timeZone,
     l10n: l10n,
   );
   final currentStart = _formatInstant(
     context: context,
     instant: current.startAt,
     isDateOnly: current.isDateOnly,
+    timeZone: current.timeZone,
     l10n: l10n,
   );
   _addLine(
@@ -723,6 +735,7 @@ List<DuplicateChangeLine> _scheduleLines(
               context: context,
               instant: native.startAt,
               isDateOnly: native.isDateOnly,
+              timeZone: native.timeZone,
               l10n: l10n,
             ),
     ),
@@ -735,12 +748,14 @@ List<DuplicateChangeLine> _scheduleLines(
       context: context,
       instant: previous.endAt,
       isDateOnly: previous.isDateOnly,
+      timeZone: previous.timeZone,
       l10n: l10n,
     ),
     to: _formatInstant(
       context: context,
       instant: current.endAt,
       isDateOnly: current.isDateOnly,
+      timeZone: current.timeZone,
       l10n: l10n,
     ),
     native: _nativeText(
@@ -750,6 +765,7 @@ List<DuplicateChangeLine> _scheduleLines(
               context: context,
               instant: native.endAt,
               isDateOnly: native.isDateOnly,
+              timeZone: native.timeZone,
               l10n: l10n,
             ),
     ),

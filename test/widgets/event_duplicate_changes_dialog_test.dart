@@ -271,4 +271,25 @@ void main() {
     expect(find.text('Spot: Museum Steps'), findsOneWidget);
     expect(find.text('(empty)'), findsNothing);
   });
+
+  testWidgets('shows times in the event time zone', (tester) async {
+    await pumpDialog(
+      tester,
+      changedGroups: const [EventDuplicateFieldGroup.schedule],
+      duplicateReviewBaseline: {
+        'startAt': DateTime.utc(2026, 7, 1, 22),
+        'timeZone': 'America/New_York',
+      },
+      originalEvent: ParkourEvent(
+        id: 'orig-1',
+        title: 'Original Jam',
+        startAt: DateTime.utc(2026, 7, 2, 1),
+        timeZone: 'America/Los_Angeles',
+      ),
+      interact: (tester) async {},
+    );
+
+    expect(find.textContaining('6:00 PM EDT'), findsWidgets);
+    expect(find.textContaining('6:00 PM PDT'), findsOneWidget);
+  });
 }
