@@ -6,7 +6,7 @@ import '../../l10n/app_localizations.dart';
 import '../../models/parkour_event.dart';
 import '../../services/admin_events_service.dart';
 import '../../services/auth_service.dart';
-import '../../widgets/event_duplicate_changes_dialog.dart';
+import '../../widgets/event_duplicate_changes.dart';
 import '../../widgets/events_overview.dart';
 import '../../widgets/page_scaffold.dart';
 
@@ -21,16 +21,12 @@ class ModeratorDuplicateEventUpdatesScreen extends StatelessWidget {
     }
   }
 
-  Future<void> _review(BuildContext context, ParkourEvent event) async {
-    await reviewEventDuplicateChanges(context: context, duplicateEvent: event);
+  Future<void> _resolve(BuildContext context, ParkourEvent event) async {
+    await context.push('/moderator/events/${event.id}/resolve');
   }
 
   Future<void> _dismiss(BuildContext context, ParkourEvent event) async {
-    await reviewEventDuplicateChanges(
-      context: context,
-      duplicateEvent: event,
-      dismissWithoutDialog: true,
-    );
+    await dismissEventDuplicateChanges(context: context, duplicateEvent: event);
   }
 
   @override
@@ -120,7 +116,7 @@ class ModeratorDuplicateEventUpdatesScreen extends StatelessWidget {
               return EventsOverviewCard(
                 event: event,
                 showDuplicatePendingActions: true,
-                onReviewDuplicateChanges: () => _review(context, event),
+                onReviewDuplicateChanges: () => _resolve(context, event),
                 onDismissDuplicateChanges: () => _dismiss(context, event),
               );
             },

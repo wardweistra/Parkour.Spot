@@ -55,7 +55,7 @@ import '../../widgets/event_interest_panel.dart';
 import '../../widgets/event_duplicate_report_dialog.dart';
 import '../../widgets/event_selection_dialog.dart';
 import '../../widgets/event_duplicate_transfer_dialog.dart';
-import '../../widgets/event_duplicate_changes_dialog.dart';
+import '../../widgets/event_duplicate_changes.dart';
 import '../../widgets/moderator_action_fields.dart';
 import '../../services/url_service.dart';
 import '../../widgets/detail_duplicate_relationship.dart';
@@ -278,14 +278,19 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     await _loadEvent();
   }
 
-  Future<void> _reviewDuplicateChanges(
-    ParkourEvent event, {
-    bool dismissWithoutDialog = false,
-  }) async {
-    final ok = await reviewEventDuplicateChanges(
+  Future<void> _resolveDuplicateChanges(ParkourEvent event) async {
+    final applied = await context.push<bool>(
+      '/moderator/events/${event.id}/resolve',
+    );
+    if (applied == true && mounted) {
+      await _reloadAfterMutation();
+    }
+  }
+
+  Future<void> _dismissDuplicateChanges(ParkourEvent event) async {
+    final ok = await dismissEventDuplicateChanges(
       context: context,
       duplicateEvent: event,
-      dismissWithoutDialog: dismissWithoutDialog,
     );
     if (ok && mounted) {
       await _reloadAfterMutation();
@@ -645,7 +650,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 PopupMenuItem<_EventEditMenuAction>(
                   value: _EventEditMenuAction.reviewDuplicateChanges,
                   child: DetailActionMenuItem(
-                    icon: Icons.flag_outlined,
+                    icon: Icons.merge_type,
                     title: l10n.eventDuplicateChangesMenuItem,
                     subtitle: l10n.eventDuplicateChangesMenuSubtitle,
                   ),
@@ -763,7 +768,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         );
         return;
       case _EventEditMenuAction.reviewDuplicateChanges:
-        await _reviewDuplicateChanges(event);
+        await _resolveDuplicateChanges(event);
         return;
       case _EventEditMenuAction.toggleHide:
         final result = await _showHideEventConfirmationDialog(event);
@@ -1079,11 +1084,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                             changedGroups: parseDuplicateChangedFieldGroups(
                               event.duplicateChangedFields,
                             ),
-                            onReview: () => _reviewDuplicateChanges(event),
-                            onDismiss: () => _reviewDuplicateChanges(
-                              event,
-                              dismissWithoutDialog: true,
-                            ),
+                            onReview: () => _resolveDuplicateChanges(event),
+                            onDismiss: () => _dismissDuplicateChanges(event),
                           ),
                         ],
                         if (showDuplicateCallout) ...[

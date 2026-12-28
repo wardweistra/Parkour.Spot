@@ -5659,34 +5659,9 @@
   "@eventDetailMarkDuplicateSuccess": {
     "description": "Snackbar after duplicate link saved"
   },
-  "eventDuplicateChangesTitle": "Duplicate updated",
-  "@eventDuplicateChangesTitle": {
-    "description": "Dialog title when a linked duplicate’s fields changed"
-  },
-  "eventDuplicateChangesBody": "This duplicate changed after it was marked. Select values to copy to “{title}”. Apply selected copies those and dismisses any unchecked ones. Dismiss all clears every change without copying.",
-  "@eventDuplicateChangesBody": {
-    "description": "Dialog body for reviewing post-link duplicate changes",
-    "placeholders": {
-      "title": {
-        "type": "String"
-      }
-    }
-  },
-  "eventDuplicateChangesReview": "Review changes",
-  "@eventDuplicateChangesReview": {
-    "description": "Button to open the duplicate-changes dialog"
-  },
-  "eventDuplicateChangesApply": "Apply selected",
-  "@eventDuplicateChangesApply": {
-    "description": "Apply selected duplicate field values to the original; unchecked changes are dismissed"
-  },
   "eventDuplicateChangesDismiss": "Dismiss all",
   "@eventDuplicateChangesDismiss": {
     "description": "Dismiss pending duplicate field changes without copying"
-  },
-  "eventDuplicateChangesApplySuccess": "Original event updated.",
-  "@eventDuplicateChangesApplySuccess": {
-    "description": "Snackbar after applying duplicate field changes"
   },
   "eventDuplicateChangesDismissSuccess": "Duplicate changes dismissed.",
   "@eventDuplicateChangesDismissSuccess": {
@@ -5716,44 +5691,17 @@
   "@eventDuplicateChangesBannerBody": {
     "description": "Event detail banner body for pending duplicate changes"
   },
-  "eventDuplicateChangesMenuItem": "Review duplicate changes",
+  "eventDuplicateChangesMenuItem": "Resolve duplicate changes",
   "@eventDuplicateChangesMenuItem": {
     "description": "Staff menu item to review post-link duplicate changes"
   },
-  "eventDuplicateChangesMenuSubtitle": "Copy selected fields to the original, or dismiss all",
+  "eventDuplicateChangesMenuSubtitle": "Compare with the original and choose what to keep",
   "@eventDuplicateChangesMenuSubtitle": {
     "description": "Staff menu subtitle for reviewing duplicate changes"
   },
   "eventDuplicateChangesFailed": "Failed to update duplicate changes",
   "@eventDuplicateChangesFailed": {
     "description": "Error snackbar when apply/dismiss of duplicate changes fails"
-  },
-  "eventDuplicateChangesPhotosValue": "{count} photos",
-  "@eventDuplicateChangesPhotosValue": {
-    "description": "Subtitle showing how many photos changed on a duplicate",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "eventDuplicateChangesParkourScoreIdsValue": "{count, plural, =1{1 ParkourScore ID} other{{count} ParkourScore IDs}}",
-  "@eventDuplicateChangesParkourScoreIdsValue": {
-    "description": "How many ParkourScore event ids an event carries. ParkourScore is a product name.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "eventDuplicateChangesLinkedSpotsValue": "{count} linked spots",
-  "@eventDuplicateChangesLinkedSpotsValue": {
-    "description": "Subtitle showing how many linked spots/lists changed",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
   },
   "eventDuplicateChangesNoValue": "(empty)",
   "@eventDuplicateChangesNoValue": {
@@ -5858,10 +5806,6 @@
   "@duplicateChangesNativeSpot": {
     "description": "Label for the current original spot value in the duplicate review dialog"
   },
-  "duplicateChangesNativeEvent": "Current on original",
-  "@duplicateChangesNativeEvent": {
-    "description": "Label for the current original event value in the duplicate review dialog"
-  },
   "duplicateChangesSameAsPrevious": "Same as previous on duplicate",
   "@duplicateChangesSameAsPrevious": {
     "description": "Original value still matches the previous duplicate value"
@@ -5877,10 +5821,6 @@
   "duplicateChangesNativeSpotUnavailable": "Original spot unavailable",
   "@duplicateChangesNativeSpotUnavailable": {
     "description": "Shown when the original spot could not be loaded"
-  },
-  "duplicateChangesNativeEventUnavailable": "Original event unavailable",
-  "@duplicateChangesNativeEventUnavailable": {
-    "description": "Shown when the original event could not be loaded"
   },
   "duplicateChangesContentsChanged": "Contents changed",
   "@duplicateChangesContentsChanged": {
@@ -5902,33 +5842,6 @@
   "@duplicateChangesCoordinates": {
     "description": "Location sub-field in the duplicate review dialog"
   },
-  "duplicateChangesPlaceSpot": "Spot: {name}",
-  "@duplicateChangesPlaceSpot": {
-    "description": "Location value naming a linked spot",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "duplicateChangesPlaceSpotList": "Spot list: {name}",
-  "@duplicateChangesPlaceSpotList": {
-    "description": "Location value naming a linked spot list",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "duplicateChangesPlaceMap": "Map location: {location}",
-  "@duplicateChangesPlaceMap": {
-    "description": "Location value for an address or coordinates picked on the map",
-    "placeholders": {
-      "location": {
-        "type": "String"
-      }
-    }
-  },
   "duplicateChangesAccess": "Access",
   "@duplicateChangesAccess": {
     "description": "Spot attribute sub-field in the duplicate review dialog"
@@ -5944,26 +5857,6 @@
   "duplicateChangesGoodFor": "Good for",
   "@duplicateChangesGoodFor": {
     "description": "Spot attribute sub-field in the duplicate review dialog"
-  },
-  "duplicateChangesStart": "Start",
-  "@duplicateChangesStart": {
-    "description": "Schedule sub-field in the duplicate review dialog"
-  },
-  "duplicateChangesEnd": "End",
-  "@duplicateChangesEnd": {
-    "description": "Schedule sub-field in the duplicate review dialog"
-  },
-  "duplicateChangesDateOnly": "Date only",
-  "@duplicateChangesDateOnly": {
-    "description": "Schedule sub-field in the duplicate review dialog"
-  },
-  "duplicateChangesTimeZone": "Time zone",
-  "@duplicateChangesTimeZone": {
-    "description": "Schedule sub-field in the duplicate review dialog"
-  },
-  "duplicateChangesTimeZoneSource": "Time zone source",
-  "@duplicateChangesTimeZoneSource": {
-    "description": "Schedule sub-field in the duplicate review dialog"
   },
   "duplicateChangesYes": "Yes",
   "@duplicateChangesYes": {
@@ -6483,6 +6376,47 @@
         "type": "int"
       }
     }
+  },
+  "eventClusterUpdateHint": "Choose what the original keeps. Values the duplicate changed are marked Updated.",
+  "@eventClusterUpdateHint": {
+    "description": "Duplicate update mode of the event resolve screen"
+  },
+  "eventClusterUpdatedBadge": "Updated",
+  "@eventClusterUpdatedBadge": {
+    "description": "Duplicate update mode of the event resolve screen"
+  },
+  "eventClusterPreviously": "Previously: {value}",
+  "@eventClusterPreviously": {
+    "description": "Duplicate update mode of the event resolve screen",
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "eventClusterOriginalBadge": "Original",
+  "@eventClusterOriginalBadge": {
+    "description": "Duplicate update mode of the event resolve screen"
+  },
+  "eventClusterOtherDuplicatesHeading": "Other duplicates of this event",
+  "@eventClusterOtherDuplicatesHeading": {
+    "description": "Duplicate update mode of the event resolve screen"
+  },
+  "eventClusterHasUpdatesBadge": "Has updates",
+  "@eventClusterHasUpdatesBadge": {
+    "description": "Duplicate update mode of the event resolve screen"
+  },
+  "eventClusterPlanClearUpdates": "Clears the pending updates on the duplicate.",
+  "@eventClusterPlanClearUpdates": {
+    "description": "Duplicate update mode of the event resolve screen"
+  },
+  "eventClusterPlanScoreIds": "Adds the duplicate’s ParkourScore IDs to the original.",
+  "@eventClusterPlanScoreIds": {
+    "description": "Duplicate update mode of the event resolve screen"
+  },
+  "eventClusterApplyUpdates": "Apply and clear updates",
+  "@eventClusterApplyUpdates": {
+    "description": "Duplicate update mode of the event resolve screen"
   },
   "eventClusterResolveAction": "Resolve",
   "@eventClusterResolveAction": {

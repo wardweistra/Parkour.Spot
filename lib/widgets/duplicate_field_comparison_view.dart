@@ -69,9 +69,7 @@ class DuplicateFieldComparisonView extends StatelessWidget {
             Text(nativeUnavailableLabel, style: noteStyle),
           ] else if (matches != true) ...[
             const SizedBox(height: 2),
-            if (comparison.nativePlace case final place?)
-              Text(place, style: valueStyle)
-            else if (comparison.previousUnavailable)
+            if (comparison.previousUnavailable)
               Text(comparison.nativeSummary ?? '', style: valueStyle)
             else
               ..._nativeLines(

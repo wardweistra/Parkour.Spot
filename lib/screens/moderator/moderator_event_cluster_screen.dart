@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -6,6 +7,7 @@ import '../../models/parkour_event.dart';
 import '../../services/admin_events_service.dart';
 import '../../services/auth_service.dart';
 import '../../utils/event_duplicate_cluster.dart';
+import '../../utils/event_duplicate_merge.dart';
 import '../../utils/event_duplicate_review.dart';
 import '../../utils/event_schedule_utils.dart';
 import '../../widgets/custom_button.dart';
@@ -44,6 +46,17 @@ class _ModeratorEventClusterScreenState
   final Set<String> _photoEventIds = <String>{};
   ParkourEvent? _editedResult;
 
+  /// Set when the event is a duplicate with updates to work through: only it
+  /// and this original are resolved.
+  ParkourEvent? _original;
+  List<ParkourEvent> _otherDuplicates = const [];
+
+  bool get _isUpdateMode => _original != null;
+
+  /// The duplicate as it was last reviewed.
+  ParkourEvent? get _previous =>
+      eventFromDuplicateReviewBaseline(_seed?.duplicateReviewBaseline);
+
   @override
   void initState() {
     super.initState();
@@ -63,6 +76,11 @@ class _ModeratorEventClusterScreenState
         _isLoading = false;
         _loadFailed = true;
       });
+      return;
+    }
+
+    if (seed.hasDuplicatePendingChanges) {
+      await _loadUpdates(service, seed);
       return;
     }
 
@@ -89,6 +107,7 @@ class _ModeratorEventClusterScreenState
     final previousIncluded = Set<String>.of(_includedIds);
     setState(() {
       _seed = seed;
+      _original = null;
       _matches = matches;
       _includedIds
         ..clear()
@@ -100,6 +119,42 @@ class _ModeratorEventClusterScreenState
             : (match.likely || id == nativeId);
         if (keep) _includedIds.add(id);
       }
+      _isLoading = false;
+      _resetChoices();
+    });
+  }
+
+  Future<void> _loadUpdates(
+    AdminEventsService service,
+    ParkourEvent seed,
+  ) async {
+    final originalId = seed.duplicateOf!.trim();
+    final original = await service.getEventById(originalId);
+    if (!mounted) return;
+    if (original == null || !original.isNativeEvent || original.isDuplicate) {
+      setState(() {
+        _isLoading = false;
+        _loadFailed = true;
+        _seed = null;
+      });
+      return;
+    }
+    final duplicates = await service.getEventsDuplicating(originalId);
+    if (!mounted) return;
+    setState(() {
+      _seed = seed;
+      _original = original;
+      _otherDuplicates = [
+        for (final event in duplicates)
+          if (event.id != seed.id) event,
+      ];
+      _matches = [
+        EventClusterMatch(event: original, likely: true, reasons: const []),
+      ];
+      _includedIds
+        ..clear()
+        ..addAll([seed.id!, originalId]);
+      _editedResult = null;
       _isLoading = false;
       _resetChoices();
     });
@@ -122,6 +177,25 @@ class _ModeratorEventClusterScreenState
   void _resetChoices() {
     final included = _includedEvents;
     if (included.isEmpty) return;
+    final original = _original;
+    if (original != null) {
+      _baseId = original.id;
+      _fieldSources = eventClusterUpdateFieldSources(
+        original: original,
+        duplicate: _seed!,
+        previous: _previous,
+      );
+      _photoEventIds
+        ..clear()
+        ..addAll(
+          eventClusterUpdatePhotoIds(
+            original: original,
+            duplicate: _seed!,
+            previous: _previous,
+          ),
+        );
+      return;
+    }
     final natives = _includedNatives;
     if (_baseId == null || !natives.any((event) => event.id == _baseId)) {
       _baseId = pickEventClusterBaseId(included);
@@ -282,7 +356,10 @@ class _ModeratorEventClusterScreenState
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          _buildCandidates(l10n),
+          if (_isUpdateMode)
+            _buildUpdateEvents(l10n)
+          else
+            _buildCandidates(l10n),
           if (_includedNatives.length >= 2) ...[
             const SizedBox(height: 40),
             _buildBaseChoice(l10n),
@@ -346,20 +423,66 @@ class _ModeratorEventClusterScreenState
     );
   }
 
+  Widget _buildUpdateEvents(AppLocalizations l10n) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _SectionHeading(l10n.eventClusterCandidatesHeading),
+        const SizedBox(height: 4),
+        Text(
+          l10n.eventClusterUpdateHint,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 12),
+        _OutlinedList(
+          children: [
+            _buildCandidateRow(l10n, _original!, null, locked: true),
+            _buildCandidateRow(l10n, _seed!, null, isSeed: true),
+          ],
+        ),
+        if (_otherDuplicates.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          Text(
+            l10n.eventClusterOtherDuplicatesHeading,
+            style: theme.textTheme.titleSmall,
+          ),
+          const SizedBox(height: 8),
+          Opacity(
+            opacity: 0.55,
+            child: _OutlinedList(
+              children: [
+                for (final event in _otherDuplicates)
+                  _buildCandidateRow(l10n, event, null, locked: true),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
   Widget _buildCandidateRow(
     AppLocalizations l10n,
     ParkourEvent event,
     EventClusterMatch? match, {
     bool isSeed = false,
+    bool locked = false,
   }) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final id = event.id!;
     final included = _includedIds.contains(id);
-    final enabled = !isSeed && !_isApplying;
+    final enabled = !isSeed && !locked && !_isApplying;
     final badges = <Widget>[
       if (isSeed) _Badge(l10n.eventClusterThisEvent, emphasized: true),
+      if (event.id == _original?.id)
+        _Badge(l10n.eventClusterOriginalBadge, emphasized: true),
       _Badge(_sourceLabel(event, l10n)),
+      if (!isSeed && _isUpdateMode && event.hasDuplicatePendingChanges)
+        _Badge(l10n.eventClusterHasUpdatesBadge),
       if (event.hidden) _Badge(l10n.eventClusterHiddenBadge),
       if (eventClusterIsPast(event)) _Badge(l10n.eventClusterPastBadge),
     ];
@@ -497,9 +620,17 @@ class _ModeratorEventClusterScreenState
   }) {
     final theme = Theme.of(context);
     final options = eventClusterFieldOptions(events, field);
-    final label = Text(
+    final updated =
+        _isUpdateMode &&
+        eventClusterUpdatedFields(
+          duplicate: _seed!,
+          previous: _previous,
+        ).contains(field);
+    final label = _fieldHeading(
+      l10n,
       _fieldLabel(field, l10n),
-      style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+      updated: updated,
+      previously: updated ? _previousValue(field, l10n) : null,
     );
 
     if (options.length == 1) {
@@ -556,6 +687,11 @@ class _ModeratorEventClusterScreenState
                         .map((event) => _eventShortLabel(event, l10n))
                         .join(' · '),
                   ),
+                  secondary:
+                      updated &&
+                          option.events.any((event) => event.id == _seed!.id)
+                      ? _Badge(l10n.eventClusterUpdatedBadge, emphasized: true)
+                      : null,
                 ),
             ],
           ),
@@ -569,18 +705,24 @@ class _ModeratorEventClusterScreenState
     List<ParkourEvent> events, {
     required bool locked,
   }) {
-    final theme = Theme.of(context);
     final withPhotos = events
         .where((event) => event.imageUrls.isNotEmpty)
         .toList(growable: false);
+    final photosUpdated =
+        _isUpdateMode &&
+        (_previous == null
+            ? _seed!.duplicateChangedFields.contains('photos')
+            : !listEquals(_previous!.imageUrls, _seed!.imageUrls));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
+        _fieldHeading(
+          l10n,
           EventDuplicateFieldGroup.photos.label(l10n),
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontWeight: FontWeight.w600,
-          ),
+          updated: photosUpdated,
+          previously: photosUpdated && _previous != null
+              ? l10n.eventClusterPhotoCount(_previous!.imageUrls.length)
+              : null,
         ),
         const SizedBox(height: 6),
         if (withPhotos.isEmpty)
@@ -707,6 +849,15 @@ class _ModeratorEventClusterScreenState
     final lines = <String>[];
     if (kind == _ApplyKind.markReviewed) {
       lines.add(l10n.eventClusterPlanReviewOnly);
+    } else if (_isUpdateMode) {
+      lines.add(l10n.eventClusterPlanUpdate(base!.title));
+      lines.add(l10n.eventClusterPlanClearUpdates);
+      if (parkourScoreIdsMissingFromOriginal(
+        original: _original!,
+        duplicate: _seed!,
+      ).isNotEmpty) {
+        lines.add(l10n.eventClusterPlanScoreIds);
+      }
     } else {
       lines.add(
         base != null
@@ -737,11 +888,14 @@ class _ModeratorEventClusterScreenState
       notifyIcon = Icons.notifications_active_outlined;
     }
 
+    final mergeLabel = _isUpdateMode
+        ? l10n.eventClusterApplyUpdates
+        : l10n.eventClusterApplyMerge(_includedIds.length);
     final label = switch (kind) {
       _ApplyKind.markReviewed => l10n.eventClusterApplyReviewed,
       _ApplyKind.createNative => l10n.eventClusterApplyCreate,
       _ApplyKind.updateNative => l10n.eventClusterApplyUpdate,
-      _ApplyKind.merge => l10n.eventClusterApplyMerge(_includedIds.length),
+      _ApplyKind.merge => mergeLabel,
     };
 
     return DecoratedBox(
@@ -795,6 +949,9 @@ class _ModeratorEventClusterScreenState
 
   String _eventShortLabel(ParkourEvent event, AppLocalizations l10n) {
     final source = _sourceLabel(event, l10n);
+    if (event.id == _original?.id) {
+      return '${l10n.eventClusterOriginalBadge} ($source)';
+    }
     if (event.id == _seed?.id) return '${l10n.eventClusterThisEvent} ($source)';
     return source;
   }
@@ -876,6 +1033,61 @@ class _ModeratorEventClusterScreenState
       EventClusterField.where => _whereText(event, l10n),
       EventClusterField.website => orNone(event.websiteUrl),
     };
+  }
+
+  Widget _fieldHeading(
+    AppLocalizations l10n,
+    String text, {
+    required bool updated,
+    String? previously,
+  }) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              text,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            if (updated)
+              _Badge(l10n.eventClusterUpdatedBadge, emphasized: true),
+          ],
+        ),
+        if (previously != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            l10n.eventClusterPreviously(previously),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  String? _previousValue(EventClusterField field, AppLocalizations l10n) {
+    final previous = _previous;
+    if (previous == null) return null;
+    // The stored state has no spot or list names, so borrow them from an
+    // event at the same place.
+    final named = field != EventClusterField.where
+        ? null
+        : _includedEvents
+              .where(
+                (event) =>
+                    eventClusterFieldKey(event, field) ==
+                    eventClusterFieldKey(previous, field),
+              )
+              .firstOrNull;
+    return _fieldValue(named ?? previous, field, l10n);
   }
 
   /// The option's value, plus coordinates when another option reads the

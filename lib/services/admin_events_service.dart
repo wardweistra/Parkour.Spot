@@ -1365,62 +1365,9 @@ class AdminEventsService extends ChangeNotifier {
     }
   }
 
-  /// Copies selected changed fields from a duplicate onto its native original,
-  /// then acknowledges the remaining changes (same as dismiss).
-  Future<bool> applyDuplicatePendingChanges({
-    required String duplicateEventId,
-    bool transferPhotos = false,
-    bool transferLinkedSpots = false,
-    bool overwriteTitle = false,
-    bool overwriteDescription = false,
-    bool overwriteLocation = false,
-    bool overwriteSchedule = false,
-    bool overwriteWebsite = false,
-    bool transferParkourScoreIds = false,
-    String? userId,
-    String? userName,
-  }) {
-    return _reviewDuplicatePendingChanges(
-      duplicateEventId: duplicateEventId,
-      applySelected: true,
-      transferPhotos: transferPhotos,
-      transferLinkedSpots: transferLinkedSpots,
-      overwriteTitle: overwriteTitle,
-      overwriteDescription: overwriteDescription,
-      overwriteLocation: overwriteLocation,
-      overwriteSchedule: overwriteSchedule,
-      overwriteWebsite: overwriteWebsite,
-      transferParkourScoreIds: transferParkourScoreIds,
-      userId: userId,
-      userName: userName,
-    );
-  }
-
   /// Acknowledges pending duplicate field changes without updating the original.
   Future<bool> dismissDuplicatePendingChanges({
     required String duplicateEventId,
-    String? userId,
-    String? userName,
-  }) {
-    return _reviewDuplicatePendingChanges(
-      duplicateEventId: duplicateEventId,
-      applySelected: false,
-      userId: userId,
-      userName: userName,
-    );
-  }
-
-  Future<bool> _reviewDuplicatePendingChanges({
-    required String duplicateEventId,
-    required bool applySelected,
-    bool transferPhotos = false,
-    bool transferLinkedSpots = false,
-    bool overwriteTitle = false,
-    bool overwriteDescription = false,
-    bool overwriteLocation = false,
-    bool overwriteSchedule = false,
-    bool overwriteWebsite = false,
-    bool transferParkourScoreIds = false,
     String? userId,
     String? userName,
   }) async {
@@ -1467,35 +1414,6 @@ class AdminEventsService extends ChangeNotifier {
         return false;
       }
 
-      var parkourScoreIdsAdded = const <String>[];
-      if (applySelected) {
-        parkourScoreIdsAdded = transferParkourScoreIds
-            ? parkourScoreIdsMissingFromOriginal(
-                original: original,
-                duplicate: duplicate,
-              )
-            : const <String>[];
-        final originalUpdates = buildEventDuplicateMergeUpdates(
-          original: original,
-          duplicate: duplicate,
-          transferPhotos: transferPhotos,
-          transferLinkedSpots: transferLinkedSpots,
-          overwriteTitle: overwriteTitle,
-          overwriteDescription: overwriteDescription,
-          overwriteLocation: overwriteLocation,
-          overwriteSchedule: overwriteSchedule,
-          overwriteWebsite: overwriteWebsite,
-          transferParkourScoreIds: transferParkourScoreIds,
-        );
-        if (originalUpdates.isNotEmpty) {
-          originalUpdates['updatedAt'] = FieldValue.serverTimestamp();
-          await _firestore
-              .collection('events')
-              .doc(originalId)
-              .update(originalUpdates);
-        }
-      }
-
       await _firestore
           .collection('events')
           .doc(trimmedDup)
@@ -1513,29 +1431,18 @@ class AdminEventsService extends ChangeNotifier {
         await _auditLogService.logEventDuplicateChangesReviewed(
           eventId: trimmedDup,
           originalEventId: originalId,
-          applied: applySelected,
+          applied: false,
           userId: userId,
           userName: userName,
-          transferPhotos: transferPhotos,
-          transferLinkedSpots: transferLinkedSpots,
-          overwriteTitle: overwriteTitle,
-          overwriteDescription: overwriteDescription,
-          overwriteLocation: overwriteLocation,
-          overwriteSchedule: overwriteSchedule,
-          overwriteWebsite: overwriteWebsite,
-          transferParkourScoreIds: transferParkourScoreIds,
-          parkourScoreEventIdsAdded: parkourScoreIdsAdded,
         );
       }
 
       notifyListeners();
       return true;
     } catch (e, st) {
-      _error = applySelected
-          ? 'Failed to apply duplicate changes'
-          : 'Failed to dismiss duplicate changes';
+      _error = 'Failed to dismiss duplicate changes';
       debugPrint(
-        'AdminEventsService._reviewDuplicatePendingChanges error: $e\n$st',
+        'AdminEventsService.dismissDuplicatePendingChanges error: $e\n$st',
       );
       notifyListeners();
       return false;

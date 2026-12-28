@@ -8708,41 +8708,11 @@ abstract class AppLocalizations {
   /// **'Event marked as duplicate.'**
   String get eventDetailMarkDuplicateSuccess;
 
-  /// Dialog title when a linked duplicate’s fields changed
-  ///
-  /// In en, this message translates to:
-  /// **'Duplicate updated'**
-  String get eventDuplicateChangesTitle;
-
-  /// Dialog body for reviewing post-link duplicate changes
-  ///
-  /// In en, this message translates to:
-  /// **'This duplicate changed after it was marked. Select values to copy to “{title}”. Apply selected copies those and dismisses any unchecked ones. Dismiss all clears every change without copying.'**
-  String eventDuplicateChangesBody(String title);
-
-  /// Button to open the duplicate-changes dialog
-  ///
-  /// In en, this message translates to:
-  /// **'Review changes'**
-  String get eventDuplicateChangesReview;
-
-  /// Apply selected duplicate field values to the original; unchecked changes are dismissed
-  ///
-  /// In en, this message translates to:
-  /// **'Apply selected'**
-  String get eventDuplicateChangesApply;
-
   /// Dismiss pending duplicate field changes without copying
   ///
   /// In en, this message translates to:
   /// **'Dismiss all'**
   String get eventDuplicateChangesDismiss;
-
-  /// Snackbar after applying duplicate field changes
-  ///
-  /// In en, this message translates to:
-  /// **'Original event updated.'**
-  String get eventDuplicateChangesApplySuccess;
 
   /// Snackbar after dismissing duplicate field changes
   ///
@@ -8789,13 +8759,13 @@ abstract class AppLocalizations {
   /// Staff menu item to review post-link duplicate changes
   ///
   /// In en, this message translates to:
-  /// **'Review duplicate changes'**
+  /// **'Resolve duplicate changes'**
   String get eventDuplicateChangesMenuItem;
 
   /// Staff menu subtitle for reviewing duplicate changes
   ///
   /// In en, this message translates to:
-  /// **'Copy selected fields to the original, or dismiss all'**
+  /// **'Compare with the original and choose what to keep'**
   String get eventDuplicateChangesMenuSubtitle;
 
   /// Error snackbar when apply/dismiss of duplicate changes fails
@@ -8803,24 +8773,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Failed to update duplicate changes'**
   String get eventDuplicateChangesFailed;
-
-  /// Subtitle showing how many photos changed on a duplicate
-  ///
-  /// In en, this message translates to:
-  /// **'{count} photos'**
-  String eventDuplicateChangesPhotosValue(int count);
-
-  /// How many ParkourScore event ids an event carries. ParkourScore is a product name.
-  ///
-  /// In en, this message translates to:
-  /// **'{count, plural, =1{1 ParkourScore ID} other{{count} ParkourScore IDs}}'**
-  String eventDuplicateChangesParkourScoreIdsValue(int count);
-
-  /// Subtitle showing how many linked spots/lists changed
-  ///
-  /// In en, this message translates to:
-  /// **'{count} linked spots'**
-  String eventDuplicateChangesLinkedSpotsValue(int count);
 
   /// Fallback when a changed duplicate field has no value
   ///
@@ -8954,12 +8906,6 @@ abstract class AppLocalizations {
   /// **'Current on original'**
   String get duplicateChangesNativeSpot;
 
-  /// Label for the current original event value in the duplicate review dialog
-  ///
-  /// In en, this message translates to:
-  /// **'Current on original'**
-  String get duplicateChangesNativeEvent;
-
   /// Original value still matches the previous duplicate value
   ///
   /// In en, this message translates to:
@@ -8983,12 +8929,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Original spot unavailable'**
   String get duplicateChangesNativeSpotUnavailable;
-
-  /// Shown when the original event could not be loaded
-  ///
-  /// In en, this message translates to:
-  /// **'Original event unavailable'**
-  String get duplicateChangesNativeEventUnavailable;
 
   /// Count is unchanged but the photos, links, or linked spots differ
   ///
@@ -9020,24 +8960,6 @@ abstract class AppLocalizations {
   /// **'Coordinates'**
   String get duplicateChangesCoordinates;
 
-  /// Location value naming a linked spot
-  ///
-  /// In en, this message translates to:
-  /// **'Spot: {name}'**
-  String duplicateChangesPlaceSpot(String name);
-
-  /// Location value naming a linked spot list
-  ///
-  /// In en, this message translates to:
-  /// **'Spot list: {name}'**
-  String duplicateChangesPlaceSpotList(String name);
-
-  /// Location value for an address or coordinates picked on the map
-  ///
-  /// In en, this message translates to:
-  /// **'Map location: {location}'**
-  String duplicateChangesPlaceMap(String location);
-
   /// Spot attribute sub-field in the duplicate review dialog
   ///
   /// In en, this message translates to:
@@ -9061,36 +8983,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Good for'**
   String get duplicateChangesGoodFor;
-
-  /// Schedule sub-field in the duplicate review dialog
-  ///
-  /// In en, this message translates to:
-  /// **'Start'**
-  String get duplicateChangesStart;
-
-  /// Schedule sub-field in the duplicate review dialog
-  ///
-  /// In en, this message translates to:
-  /// **'End'**
-  String get duplicateChangesEnd;
-
-  /// Schedule sub-field in the duplicate review dialog
-  ///
-  /// In en, this message translates to:
-  /// **'Date only'**
-  String get duplicateChangesDateOnly;
-
-  /// Schedule sub-field in the duplicate review dialog
-  ///
-  /// In en, this message translates to:
-  /// **'Time zone'**
-  String get duplicateChangesTimeZone;
-
-  /// Schedule sub-field in the duplicate review dialog
-  ///
-  /// In en, this message translates to:
-  /// **'Time zone source'**
-  String get duplicateChangesTimeZoneSource;
 
   /// Affirmative value for a yes or no schedule field
   ///
@@ -9745,6 +9637,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =0{See the challenges on SUPA Takeover} =1{See the challenge on SUPA Takeover} other{See the {count} challenges on SUPA Takeover}}'**
   String supaTakeoverCardFinished(int count);
+
+  /// Duplicate update mode of the event resolve screen
+  ///
+  /// In en, this message translates to:
+  /// **'Choose what the original keeps. Values the duplicate changed are marked Updated.'**
+  String get eventClusterUpdateHint;
+
+  /// Duplicate update mode of the event resolve screen
+  ///
+  /// In en, this message translates to:
+  /// **'Updated'**
+  String get eventClusterUpdatedBadge;
+
+  /// Duplicate update mode of the event resolve screen
+  ///
+  /// In en, this message translates to:
+  /// **'Previously: {value}'**
+  String eventClusterPreviously(String value);
+
+  /// Duplicate update mode of the event resolve screen
+  ///
+  /// In en, this message translates to:
+  /// **'Original'**
+  String get eventClusterOriginalBadge;
+
+  /// Duplicate update mode of the event resolve screen
+  ///
+  /// In en, this message translates to:
+  /// **'Other duplicates of this event'**
+  String get eventClusterOtherDuplicatesHeading;
+
+  /// Duplicate update mode of the event resolve screen
+  ///
+  /// In en, this message translates to:
+  /// **'Has updates'**
+  String get eventClusterHasUpdatesBadge;
+
+  /// Duplicate update mode of the event resolve screen
+  ///
+  /// In en, this message translates to:
+  /// **'Clears the pending updates on the duplicate.'**
+  String get eventClusterPlanClearUpdates;
+
+  /// Duplicate update mode of the event resolve screen
+  ///
+  /// In en, this message translates to:
+  /// **'Adds the duplicate’s ParkourScore IDs to the original.'**
+  String get eventClusterPlanScoreIds;
+
+  /// Duplicate update mode of the event resolve screen
+  ///
+  /// In en, this message translates to:
+  /// **'Apply and clear updates'**
+  String get eventClusterApplyUpdates;
 
   /// Review-queue card button that opens duplicate resolution
   ///

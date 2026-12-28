@@ -252,4 +252,77 @@ void main() {
     expect(eventTitleSimilarity('Jam', 'Amsterdam Jam 2027'), lessThan(0.6));
     expect(eventTitleSimilarity('', 'x'), 0);
   });
+
+  group('duplicate updates', () {
+    final previous = _event(id: 'dup', title: 'Jam', address: 'Old Street');
+    final duplicate = _event(
+      id: 'dup',
+      title: 'Summer Jam',
+      address: 'New Street',
+    );
+    ParkourEvent original({
+      String title = 'Jam',
+      List<String> spots = const [],
+    }) => _event(
+      id: 'orig',
+      title: title,
+      address: spots.isEmpty ? 'Old Street' : null,
+      latitude: spots.isEmpty ? 52.37 : null,
+      longitude: spots.isEmpty ? 4.89 : null,
+      spotIds: spots,
+      eventSourceId: null,
+    );
+
+    test('marks only the fields the duplicate changed', () {
+      expect(
+        eventClusterUpdatedFields(duplicate: duplicate, previous: previous),
+        {EventClusterField.title, EventClusterField.where},
+      );
+    });
+
+    test('takes new values where the original was not edited', () {
+      final sources = eventClusterUpdateFieldSources(
+        original: original(),
+        duplicate: duplicate,
+        previous: previous,
+      );
+      expect(sources[EventClusterField.title], 'dup');
+      expect(sources[EventClusterField.where], 'dup');
+      expect(sources[EventClusterField.schedule], 'orig');
+    });
+
+    test('keeps what was edited or linked on the original', () {
+      final sources = eventClusterUpdateFieldSources(
+        original: original(title: 'Our Jam', spots: ['hub']),
+        duplicate: duplicate,
+        previous: previous,
+      );
+      expect(sources[EventClusterField.title], 'orig');
+      expect(sources[EventClusterField.where], 'orig');
+    });
+
+    test('preselects nothing without a previous state', () {
+      final sources = eventClusterUpdateFieldSources(
+        original: original(),
+        duplicate: duplicate,
+        previous: null,
+      );
+      expect(sources.values.toSet(), {'orig'});
+    });
+
+    test('ticks duplicate photos only when added to unchanged photos', () {
+      Set<String> ticked(List<String> originalPhotos) =>
+          eventClusterUpdatePhotoIds(
+            original: _event(
+              id: 'orig',
+              imageUrls: originalPhotos,
+              eventSourceId: null,
+            ),
+            duplicate: _event(id: 'dup', imageUrls: ['a', 'b']),
+            previous: _event(id: 'dup', imageUrls: ['a']),
+          );
+      expect(ticked(['a']), {'orig', 'dup'});
+      expect(ticked(['c']), {'orig'});
+    });
+  });
 }

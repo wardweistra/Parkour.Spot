@@ -25,7 +25,6 @@ class DuplicateFieldComparison {
     required this.lines,
     required this.currentSummary,
     this.nativeSummary,
-    this.nativePlace,
     required this.previousUnavailable,
     required this.nativeUnavailable,
     this.nativeMatchesPrevious,
@@ -39,9 +38,6 @@ class DuplicateFieldComparison {
 
   /// Current native value, used when no baseline is stored.
   final String? nativeSummary;
-
-  /// The original's whole location, shown instead of per-field native values.
-  final String? nativePlace;
 
   final bool previousUnavailable;
   final bool nativeUnavailable;

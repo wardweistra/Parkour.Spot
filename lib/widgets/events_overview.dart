@@ -438,8 +438,8 @@ class EventsOverviewCard extends StatelessWidget {
                         onReviewDuplicateChanges != null)
                       FilledButton.icon(
                         onPressed: onReviewDuplicateChanges,
-                        icon: const Icon(Icons.flag_outlined),
-                        label: Text(l10n.eventDuplicateChangesReview),
+                        icon: const Icon(Icons.merge_type),
+                        label: Text(l10n.eventClusterResolveAction),
                       ),
                     if (showDuplicatePendingActions &&
                         event.hasDuplicatePendingChanges &&

@@ -5541,25 +5541,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Événement marqué comme doublon.';
 
   @override
-  String get eventDuplicateChangesTitle => 'Doublon mis à jour';
-
-  @override
-  String eventDuplicateChangesBody(String title) {
-    return 'Ce doublon a changé après avoir été marqué. Sélectionnez les valeurs à copier vers « $title ». Appliquer la sélection copie celles-ci et ignore les non sélectionnées. Tout ignorer efface chaque modification sans copier.';
-  }
-
-  @override
-  String get eventDuplicateChangesReview => 'Examiner les modifications';
-
-  @override
-  String get eventDuplicateChangesApply => 'Appliquer la sélection';
-
-  @override
   String get eventDuplicateChangesDismiss => 'Tout ignorer';
-
-  @override
-  String get eventDuplicateChangesApplySuccess =>
-      'Événement original mis à jour.';
 
   @override
   String get eventDuplicateChangesDismissSuccess =>
@@ -5588,36 +5570,15 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get eventDuplicateChangesMenuItem =>
-      'Examiner les modifications du doublon';
+      'Résoudre les modifications du doublon';
 
   @override
   String get eventDuplicateChangesMenuSubtitle =>
-      'Copier les champs sélectionnés vers l’original, ou tout ignorer';
+      'Comparer avec l’original et choisir quoi conserver';
 
   @override
   String get eventDuplicateChangesFailed =>
       'Impossible de mettre à jour les modifications du doublon';
-
-  @override
-  String eventDuplicateChangesPhotosValue(int count) {
-    return '$count photos';
-  }
-
-  @override
-  String eventDuplicateChangesParkourScoreIdsValue(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count ID ParkourScore',
-      one: '1 ID ParkourScore',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String eventDuplicateChangesLinkedSpotsValue(int count) {
-    return '$count spots liés';
-  }
 
   @override
   String get eventDuplicateChangesNoValue => '(vide)';
@@ -5699,9 +5660,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get duplicateChangesNativeSpot => 'Actuel sur l’original';
 
   @override
-  String get duplicateChangesNativeEvent => 'Actuel sur l’original';
-
-  @override
   String get duplicateChangesSameAsPrevious =>
       'Identique au précédent sur le doublon';
 
@@ -5716,10 +5674,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get duplicateChangesNativeSpotUnavailable =>
       'Spot original indisponible';
-
-  @override
-  String get duplicateChangesNativeEventUnavailable =>
-      'Événement original indisponible';
 
   @override
   String get duplicateChangesContentsChanged => 'Contenu modifié';
@@ -5737,21 +5691,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get duplicateChangesCoordinates => 'Coordonnées';
 
   @override
-  String duplicateChangesPlaceSpot(String name) {
-    return 'Spot : $name';
-  }
-
-  @override
-  String duplicateChangesPlaceSpotList(String name) {
-    return 'Liste de spots : $name';
-  }
-
-  @override
-  String duplicateChangesPlaceMap(String location) {
-    return 'Emplacement sur la carte : $location';
-  }
-
-  @override
   String get duplicateChangesAccess => 'Accès';
 
   @override
@@ -5762,21 +5701,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get duplicateChangesGoodFor => 'Adapté à';
-
-  @override
-  String get duplicateChangesStart => 'Début';
-
-  @override
-  String get duplicateChangesEnd => 'Fin';
-
-  @override
-  String get duplicateChangesDateOnly => 'Date seule';
-
-  @override
-  String get duplicateChangesTimeZone => 'Fuseau horaire';
-
-  @override
-  String get duplicateChangesTimeZoneSource => 'Source du fuseau horaire';
 
   @override
   String get duplicateChangesYes => 'Oui';
@@ -6206,6 +6130,40 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get eventClusterUpdateHint =>
+      'Choisissez ce que l’original conserve. Les valeurs modifiées par le doublon sont marquées Mis à jour.';
+
+  @override
+  String get eventClusterUpdatedBadge => 'Mis à jour';
+
+  @override
+  String eventClusterPreviously(String value) {
+    return 'Avant : $value';
+  }
+
+  @override
+  String get eventClusterOriginalBadge => 'Original';
+
+  @override
+  String get eventClusterOtherDuplicatesHeading =>
+      'Autres doublons de cet événement';
+
+  @override
+  String get eventClusterHasUpdatesBadge => 'Modifications en attente';
+
+  @override
+  String get eventClusterPlanClearUpdates =>
+      'Efface les modifications en attente sur le doublon.';
+
+  @override
+  String get eventClusterPlanScoreIds =>
+      'Ajoute à l’original les identifiants ParkourScore du doublon.';
+
+  @override
+  String get eventClusterApplyUpdates =>
+      'Appliquer et effacer les modifications';
 
   @override
   String get eventClusterResolveAction => 'Résoudre';

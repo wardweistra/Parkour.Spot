@@ -290,7 +290,8 @@ String eventClusterFieldKey(ParkourEvent event, EventClusterField field) {
       }
       if (event.latitude != null && event.longitude != null) {
         return 'pin:${event.latitude!.toStringAsFixed(5)},'
-            '${event.longitude!.toStringAsFixed(5)}';
+            '${event.longitude!.toStringAsFixed(5)},'
+            '${event.address?.trim() ?? ''}';
       }
       return '';
     case EventClusterField.website:
@@ -352,6 +353,79 @@ Map<EventClusterField, String> defaultEventClusterFieldSources({
     sources[field] = pick.id!;
   }
   return sources;
+}
+
+/// Fields [duplicate] changed since [previous], its last reviewed state.
+/// Without a stored state, falls back to the duplicate's recorded changes.
+Set<EventClusterField> eventClusterUpdatedFields({
+  required ParkourEvent duplicate,
+  required ParkourEvent? previous,
+}) {
+  if (previous != null) {
+    return {
+      for (final field in EventClusterField.values)
+        if (eventClusterFieldKey(previous, field) !=
+            eventClusterFieldKey(duplicate, field))
+          field,
+    };
+  }
+  return {
+    for (final name in duplicate.duplicateChangedFields)
+      ?switch (name) {
+        'title' => EventClusterField.title,
+        'description' => EventClusterField.description,
+        'schedule' => EventClusterField.schedule,
+        'location' || 'linkedSpots' => EventClusterField.where,
+        'website' => EventClusterField.website,
+        _ => null,
+      },
+  };
+}
+
+/// Default source per field when working through a duplicate's updates: the
+/// duplicate's new value only where [original] still has its previous one, so
+/// an edit made on the original is never replaced unasked. An emptied value is
+/// never preselected.
+Map<EventClusterField, String> eventClusterUpdateFieldSources({
+  required ParkourEvent original,
+  required ParkourEvent duplicate,
+  required ParkourEvent? previous,
+}) {
+  final updated = eventClusterUpdatedFields(
+    duplicate: duplicate,
+    previous: previous,
+  );
+  return {
+    for (final field in EventClusterField.values)
+      field:
+          previous != null &&
+              updated.contains(field) &&
+              eventClusterFieldHasValue(duplicate, field) &&
+              eventClusterFieldKey(original, field) ==
+                  eventClusterFieldKey(previous, field)
+          ? duplicate.id!
+          : original.id!,
+  };
+}
+
+/// Events whose photos are preselected when working through updates. Photos
+/// are merged, so the duplicate's are ticked only when it added some and the
+/// original's photos are still the ones it had before.
+Set<String> eventClusterUpdatePhotoIds({
+  required ParkourEvent original,
+  required ParkourEvent duplicate,
+  required ParkourEvent? previous,
+}) {
+  final before = previous?.imageUrls.toSet();
+  final added =
+      before != null &&
+      duplicate.imageUrls.any((url) => !before.contains(url)) &&
+      before.length == original.imageUrls.toSet().length &&
+      before.containsAll(original.imageUrls);
+  return {
+    if (original.imageUrls.isNotEmpty) original.id!,
+    if (added) duplicate.id!,
+  };
 }
 
 /// The event that results from the chosen sources. Photos are the union of

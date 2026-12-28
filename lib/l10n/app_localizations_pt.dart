@@ -5509,24 +5509,7 @@ class AppLocalizationsPt extends AppLocalizations {
       'Evento marcado como duplicado.';
 
   @override
-  String get eventDuplicateChangesTitle => 'Duplicado atualizado';
-
-  @override
-  String eventDuplicateChangesBody(String title) {
-    return 'Este duplicado mudou depois de ser marcado como tal. Seleciona valores para copiar para «$title». Aplicar seleção copia esses e ignora os não selecionados. Ignorar tudo limpa todas as alterações sem copiar.';
-  }
-
-  @override
-  String get eventDuplicateChangesReview => 'Rever alterações';
-
-  @override
-  String get eventDuplicateChangesApply => 'Aplicar seleção';
-
-  @override
   String get eventDuplicateChangesDismiss => 'Ignorar tudo';
-
-  @override
-  String get eventDuplicateChangesApplySuccess => 'Evento original atualizado.';
 
   @override
   String get eventDuplicateChangesDismissSuccess =>
@@ -5554,36 +5537,16 @@ class AppLocalizationsPt extends AppLocalizations {
       'Os campos mudaram depois de este evento ter sido marcado como duplicado.';
 
   @override
-  String get eventDuplicateChangesMenuItem => 'Rever alterações do duplicado';
+  String get eventDuplicateChangesMenuItem =>
+      'Resolver alterações do duplicado';
 
   @override
   String get eventDuplicateChangesMenuSubtitle =>
-      'Copiar campos selecionados para o original, ou ignorar tudo';
+      'Compare com o original e escolha o que manter';
 
   @override
   String get eventDuplicateChangesFailed =>
       'Falha ao atualizar as alterações do duplicado';
-
-  @override
-  String eventDuplicateChangesPhotosValue(int count) {
-    return '$count fotos';
-  }
-
-  @override
-  String eventDuplicateChangesParkourScoreIdsValue(int count) {
-    String _temp0 = intl.Intl.pluralLogic(
-      count,
-      locale: localeName,
-      other: '$count IDs do ParkourScore',
-      one: '1 ID do ParkourScore',
-    );
-    return '$_temp0';
-  }
-
-  @override
-  String eventDuplicateChangesLinkedSpotsValue(int count) {
-    return '$count spots ligados';
-  }
 
   @override
   String get eventDuplicateChangesNoValue => '(vazio)';
@@ -5664,9 +5627,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get duplicateChangesNativeSpot => 'Atual no original';
 
   @override
-  String get duplicateChangesNativeEvent => 'Atual no original';
-
-  @override
   String get duplicateChangesSameAsPrevious => 'Igual ao anterior no duplicado';
 
   @override
@@ -5680,10 +5640,6 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get duplicateChangesNativeSpotUnavailable =>
       'Spot original indisponível';
-
-  @override
-  String get duplicateChangesNativeEventUnavailable =>
-      'Evento original indisponível';
 
   @override
   String get duplicateChangesContentsChanged => 'Conteúdo alterado';
@@ -5701,21 +5657,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get duplicateChangesCoordinates => 'Coordenadas';
 
   @override
-  String duplicateChangesPlaceSpot(String name) {
-    return 'Spot: $name';
-  }
-
-  @override
-  String duplicateChangesPlaceSpotList(String name) {
-    return 'Lista de spots: $name';
-  }
-
-  @override
-  String duplicateChangesPlaceMap(String location) {
-    return 'Localização no mapa: $location';
-  }
-
-  @override
   String get duplicateChangesAccess => 'Acesso';
 
   @override
@@ -5726,21 +5667,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get duplicateChangesGoodFor => 'Bom para';
-
-  @override
-  String get duplicateChangesStart => 'Início';
-
-  @override
-  String get duplicateChangesEnd => 'Fim';
-
-  @override
-  String get duplicateChangesDateOnly => 'Apenas data';
-
-  @override
-  String get duplicateChangesTimeZone => 'Fuso horário';
-
-  @override
-  String get duplicateChangesTimeZoneSource => 'Origem do fuso horário';
 
   @override
   String get duplicateChangesYes => 'Sim';
@@ -6166,6 +6092,39 @@ class AppLocalizationsPt extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get eventClusterUpdateHint =>
+      'Escolha o que o original mantém. Os valores alterados no duplicado estão marcados como Atualizado.';
+
+  @override
+  String get eventClusterUpdatedBadge => 'Atualizado';
+
+  @override
+  String eventClusterPreviously(String value) {
+    return 'Antes: $value';
+  }
+
+  @override
+  String get eventClusterOriginalBadge => 'Original';
+
+  @override
+  String get eventClusterOtherDuplicatesHeading =>
+      'Outros duplicados deste evento';
+
+  @override
+  String get eventClusterHasUpdatesBadge => 'Tem alterações';
+
+  @override
+  String get eventClusterPlanClearUpdates =>
+      'Limpa as alterações pendentes do duplicado.';
+
+  @override
+  String get eventClusterPlanScoreIds =>
+      'Adiciona ao original os IDs ParkourScore do duplicado.';
+
+  @override
+  String get eventClusterApplyUpdates => 'Aplicar e limpar alterações';
 
   @override
   String get eventClusterResolveAction => 'Resolver';
