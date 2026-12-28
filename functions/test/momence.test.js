@@ -47,7 +47,7 @@ const PARENTS_NIGHT_OUT = {
  */
 function momenceDownload({metadata, sessionsBody, pageHtml}) {
   return async (url) => {
-    if (pageHtml && !url.includes("readonly-api.momence.com")) {
+    if (pageHtml && new URL(url).hostname !== "readonly-api.momence.com") {
       return pageHtml;
     }
     if (url.includes("/sessions")) {

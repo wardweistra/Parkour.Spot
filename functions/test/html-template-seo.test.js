@@ -100,7 +100,9 @@ describe("generatePageTypeJsonLd enrichment", () => {
         type: "Movie",
       }],
     });
-    const json = JSON.parse(script.replace(/<\/?script[^>]*>/g, "").trim());
+    const json = JSON.parse(
+        script.slice(script.indexOf(">") + 1, script.lastIndexOf("</")),
+    );
     expect(json.geo).toEqual({
       "@type": "GeoCoordinates",
       "latitude": 51.5,
@@ -222,7 +224,9 @@ describe("event SEO HTML / JSON-LD", () => {
       locationName: "Eindhoven, NL",
       image: "https://example.com/e.jpg",
     });
-    const json = JSON.parse(script.replace(/<\/?script[^>]*>/g, "").trim());
+    const json = JSON.parse(
+        script.slice(script.indexOf(">") + 1, script.lastIndexOf("</")),
+    );
     expect(json["@type"]).toBe("Event");
     expect(json.startDate).toBe("2026-11-01T10:00:00.000Z");
     expect(json.endDate).toBe("2026-11-01T14:00:00.000Z");
