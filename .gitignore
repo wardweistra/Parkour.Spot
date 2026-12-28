@@ -122,7 +122,13 @@ web/firebase-messaging-sw.js
 
 #  Agents and skills
 skills-lock.json
-.agents/
+.agents/*
+!.agents/skills/
+.agents/skills/*
+# Shared so the Codex hooks and agents in .codex/ work for everyone
+!.agents/skills/impeccable/
+!.agents/skills/impeccable/scripts/VERSION
+.agents/skills/impeccable/scripts/bin/
 .impeccable/
 
 # Temp files
