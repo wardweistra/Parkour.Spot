@@ -1193,7 +1193,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get exploreNoSpotsAddSuggestion =>
-      'Mis je een spot die je verwachtte? Voeg hem toe voor de community.';
+      'Mis je een spot? Voeg hem toe voor de community.';
 
   @override
   String get exploreRefreshMapTooltip => 'Spots in huidig beeld vernieuwen';
@@ -1273,7 +1273,7 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get exploreNoEventsAddSuggestion =>
-      'Mis je een event dat je verwachtte? Voeg het toe voor de community.';
+      'Mis je een event? Voeg het toe voor de community.';
 
   @override
   String get communityStreamFilterAll => 'Alles';

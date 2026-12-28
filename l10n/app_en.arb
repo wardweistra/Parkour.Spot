@@ -1502,7 +1502,7 @@
   "@exploreNoSpotsMapHint": {
     "description": "Empty state hint for map"
   },
-  "exploreNoSpotsAddSuggestion": "Missing a spot you expected? Add it for the community.",
+  "exploreNoSpotsAddSuggestion": "Missing a spot? Add it for the community.",
   "@exploreNoSpotsAddSuggestion": {
     "description": "Empty state and end-of-list suggestion to add a spot"
   },
@@ -1589,7 +1589,7 @@
   "@exploreNoCommunityAreaHint": {
     "description": "Explore activities stream: empty state hint"
   },
-  "exploreNoEventsAddSuggestion": "Missing an event you expected? Add it for the community.",
+  "exploreNoEventsAddSuggestion": "Missing an event? Add it for the community.",
   "@exploreNoEventsAddSuggestion": {
     "description": "Empty upcoming and end-of-upcoming suggestion to add an event"
   },

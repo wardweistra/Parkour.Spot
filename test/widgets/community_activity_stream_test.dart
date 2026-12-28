@@ -194,7 +194,7 @@ void main() {
     );
     await _pump(tester, feed, onAddEvent: () => tapped = true);
     expect(
-      find.textContaining('Missing an event you expected'),
+      find.textContaining('Missing an event?'),
       findsOneWidget,
     );
     expect(find.text('Add new event'), findsOneWidget);
@@ -220,7 +220,7 @@ void main() {
     );
     await _pump(tester, feed, onAddEvent: () {});
     expect(
-      find.textContaining('Missing an event you expected'),
+      find.textContaining('Missing an event?'),
       findsOneWidget,
     );
     expect(find.text('Add new event'), findsOneWidget);
@@ -242,7 +242,7 @@ void main() {
     );
 
     expect(find.text('Show 4 more upcoming'), findsOneWidget);
-    expect(find.textContaining('Missing an event you expected'), findsNothing);
+    expect(find.textContaining('Missing an event?'), findsNothing);
     expect(find.text('Add new event'), findsNothing);
   });
 
@@ -269,7 +269,7 @@ void main() {
 
       expect(find.text('Show 3 more upcoming'), findsOneWidget);
       expect(
-        find.textContaining('Missing an event you expected'),
+        find.textContaining('Missing an event?'),
         findsNothing,
       );
     },

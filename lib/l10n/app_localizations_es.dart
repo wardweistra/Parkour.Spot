@@ -1201,7 +1201,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get exploreNoSpotsAddSuggestion =>
-      '¿Falta un spot que esperabas? Añádelo para la comunidad.';
+      '¿Falta un spot? Añádelo para la comunidad.';
 
   @override
   String get exploreRefreshMapTooltip => 'Actualizar spots en la vista actual';
@@ -1282,7 +1282,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get exploreNoEventsAddSuggestion =>
-      '¿Falta un evento que esperabas? Añádelo para la comunidad.';
+      '¿Falta un evento? Añádelo para la comunidad.';
 
   @override
   String get communityStreamFilterAll => 'Todo';

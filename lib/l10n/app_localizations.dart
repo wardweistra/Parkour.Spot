@@ -2023,7 +2023,7 @@ abstract class AppLocalizations {
   /// Empty state and end-of-list suggestion to add a spot
   ///
   /// In en, this message translates to:
-  /// **'Missing a spot you expected? Add it for the community.'**
+  /// **'Missing a spot? Add it for the community.'**
   String get exploreNoSpotsAddSuggestion;
 
   /// FAB: reload spots
@@ -2131,7 +2131,7 @@ abstract class AppLocalizations {
   /// Empty upcoming and end-of-upcoming suggestion to add an event
   ///
   /// In en, this message translates to:
-  /// **'Missing an event you expected? Add it for the community.'**
+  /// **'Missing an event? Add it for the community.'**
   String get exploreNoEventsAddSuggestion;
 
   /// Explore activities kind lens: show every activity type
