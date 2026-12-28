@@ -5,10 +5,12 @@ import '../models/parkour_event.dart';
 /// Builds Firestore field updates to apply to [original] when merging data from
 /// [duplicate] during mark-as-duplicate. Returns an empty map when nothing changes.
 ///
-/// Adding linked spots or lists to an original with a map pin replaces the
-/// pin: an event's location is its lists, else its spots, else its pin, and
-/// the server would otherwise keep showing the pin. Overwriting the location
-/// with the duplicate's pin keeps that pin.
+/// An event's location is one of spot lists, spots or a map location, so
+/// choosing one kind removes the others from [original].
+///
+/// [transferLinkedSpots] adds to spots or lists of the same kind and replaces
+/// anything else. [overwriteLocation] replaces the original's location with the
+/// duplicate's, whichever kind it is.
 Map<String, dynamic> buildEventDuplicateMergeUpdates({
   required ParkourEvent original,
   required ParkourEvent duplicate,
@@ -33,29 +35,6 @@ Map<String, dynamic> buildEventDuplicateMergeUpdates({
     }
   }
 
-  if (transferLinkedSpots) {
-    if (duplicate.spotIds.isNotEmpty) {
-      final existing = List<String>.from(original.spotIds);
-      final added = duplicate.spotIds
-          .where((id) => !existing.contains(id))
-          .toList();
-      if (added.isNotEmpty) {
-        updates['spotIds'] = [...existing, ...added];
-      }
-    }
-    if (duplicate.spotListIds.isNotEmpty) {
-      final existing = List<String>.from(original.spotListIds);
-      final added = duplicate.spotListIds
-          .where((id) => !existing.contains(id))
-          .toList();
-      if (added.isNotEmpty) {
-        updates['spotListIds'] = [...existing, ...added];
-      }
-    }
-  }
-  final addedSpotsOrLists =
-      updates.containsKey('spotIds') || updates.containsKey('spotListIds');
-
   if (overwriteTitle && duplicate.title.trim().isNotEmpty) {
     updates['title'] = duplicate.title;
   }
@@ -67,36 +46,69 @@ Map<String, dynamic> buildEventDuplicateMergeUpdates({
     }
   }
 
-  if (overwriteLocation) {
-    if (duplicate.latitude != null &&
+  // Spot lists win over spots, and either wins over a map location.
+  final usesLists = duplicate.spotListIds.isNotEmpty;
+  if (usesLists || duplicate.spotIds.isNotEmpty) {
+    if (transferLinkedSpots || overwriteLocation) {
+      final sameKind = usesLists
+          ? original.spotListIds.isNotEmpty
+          : original.spotListIds.isEmpty && original.spotIds.isNotEmpty;
+      final keep = sameKind && !overwriteLocation;
+      final spotIds = usesLists
+          ? const <String>[]
+          : <String>{
+              if (keep) ...original.spotIds,
+              ...duplicate.spotIds,
+            }.toList();
+      final spotListIds = usesLists
+          ? <String>{
+              if (keep) ...original.spotListIds,
+              ...duplicate.spotListIds,
+            }.toList()
+          : const <String>[];
+      if (!_sameIds(spotIds, original.spotIds)) updates['spotIds'] = spotIds;
+      if (!_sameIds(spotListIds, original.spotListIds)) {
+        updates['spotListIds'] = spotListIds;
+      }
+      if (_hasPin(original)) {
+        for (final field in const [
+          'latitude',
+          'longitude',
+          'address',
+          'city',
+          'countryCode',
+        ]) {
+          updates[field] = FieldValue.delete();
+        }
+      }
+    }
+  } else if (overwriteLocation) {
+    final hasCoordinates =
+        duplicate.latitude != null &&
         duplicate.longitude != null &&
-        (duplicate.latitude != 0.0 || duplicate.longitude != 0.0)) {
+        (duplicate.latitude != 0.0 || duplicate.longitude != 0.0);
+    final originalLinked =
+        original.spotIds.isNotEmpty || original.spotListIds.isNotEmpty;
+    if (hasCoordinates) {
       updates['latitude'] = duplicate.latitude;
       updates['longitude'] = duplicate.longitude;
+      if (original.spotIds.isNotEmpty) updates['spotIds'] = const <String>[];
+      if (original.spotListIds.isNotEmpty) {
+        updates['spotListIds'] = const <String>[];
+      }
     }
-    if (duplicate.address != null && duplicate.address!.trim().isNotEmpty) {
-      updates['address'] = duplicate.address;
-    }
-    if (duplicate.city != null && duplicate.city!.trim().isNotEmpty) {
-      updates['city'] = duplicate.city;
-    }
-    if (duplicate.countryCode != null &&
-        duplicate.countryCode!.trim().isNotEmpty) {
-      updates['countryCode'] = duplicate.countryCode;
-    }
-  }
-
-  if (addedSpotsOrLists &&
-      !updates.containsKey('latitude') &&
-      _hasPin(original)) {
-    for (final field in const [
-      'latitude',
-      'longitude',
-      'address',
-      'city',
-      'countryCode',
-    ]) {
-      updates[field] = FieldValue.delete();
+    // Address text alone is not a map location, so it cannot replace links.
+    if (hasCoordinates || !originalLinked) {
+      if (duplicate.address != null && duplicate.address!.trim().isNotEmpty) {
+        updates['address'] = duplicate.address;
+      }
+      if (duplicate.city != null && duplicate.city!.trim().isNotEmpty) {
+        updates['city'] = duplicate.city;
+      }
+      if (duplicate.countryCode != null &&
+          duplicate.countryCode!.trim().isNotEmpty) {
+        updates['countryCode'] = duplicate.countryCode;
+      }
     }
   }
 
@@ -132,6 +144,9 @@ Map<String, dynamic> buildEventDuplicateMergeUpdates({
 
   return updates;
 }
+
+bool _sameIds(List<String> left, List<String> right) =>
+    left.length == right.length && left.toSet().containsAll(right);
 
 bool _hasPin(ParkourEvent event) =>
     event.latitude != null && event.longitude != null;

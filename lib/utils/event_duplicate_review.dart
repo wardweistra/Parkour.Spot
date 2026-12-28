@@ -90,7 +90,11 @@ List<EventDuplicateFieldGroup> parseDuplicateChangedFieldGroups(
   final result = <EventDuplicateFieldGroup>[];
   final seen = <EventDuplicateFieldGroup>{};
   for (final value in values) {
-    final group = eventDuplicateFieldGroupFromString(value);
+    var group = eventDuplicateFieldGroupFromString(value);
+    // Linked spots are one of the kinds of location, so review them as one.
+    if (group == EventDuplicateFieldGroup.linkedSpots) {
+      group = EventDuplicateFieldGroup.location;
+    }
     if (group == null || seen.contains(group)) continue;
     seen.add(group);
     result.add(group);
@@ -242,6 +246,7 @@ String formatEventDuplicateFieldGroupValue({
       if (description.isEmpty) return l10n.eventDuplicateChangesNoValue;
       return description;
     case EventDuplicateFieldGroup.location:
+      if (_hasLinkedPlace(event)) return _placeText(event, l10n);
       final city = event.city?.trim();
       if (city != null && city.isNotEmpty) return city;
       final address = event.address?.trim();
@@ -283,10 +288,97 @@ bool? eventDuplicateNativeMatchesPrevious({
   required EventDuplicateFieldGroup group,
 }) {
   if (previous == null || native == null) return null;
+  if (group == EventDuplicateFieldGroup.location &&
+      (_hasLinkedPlace(previous) || _hasLinkedPlace(native))) {
+    return _samePlace(previous, native);
+  }
   return !changedEventDuplicateFieldGroups(
     previous: previous,
     current: native,
   ).contains(group);
+}
+
+/// An event sits at linked spots or lists, or else at a map location. The map
+/// fields of a linked event are empty, so they do not describe where it is.
+bool _hasLinkedPlace(ParkourEvent event) =>
+    event.spotIds.isNotEmpty || event.spotListIds.isNotEmpty;
+
+bool _hasPin(ParkourEvent event) =>
+    event.latitude != null && event.longitude != null;
+
+bool _samePlace(ParkourEvent left, ParkourEvent right) {
+  if (_hasLinkedPlace(left) || _hasLinkedPlace(right)) {
+    return _stringSetsEqual(left.spotIds, right.spotIds) &&
+        _stringSetsEqual(left.spotListIds, right.spotListIds);
+  }
+  return left.latitude == right.latitude &&
+      left.longitude == right.longitude &&
+      _nullableStringsEqual(left.address, right.address);
+}
+
+/// Where [event] is, naming the kind of location. Spot and list names come
+/// from the server-resolved location of [event] or of another event in
+/// [namedBy] that links the same id; the stored baseline carries ids only.
+String _placeText(
+  ParkourEvent event,
+  AppLocalizations l10n, [
+  List<ParkourEvent?> namedBy = const [],
+]) {
+  final resolved = [
+    event,
+    ...namedBy,
+  ].map((source) => source?.resolvedLocation).nonNulls;
+  if (event.spotListIds.isNotEmpty) {
+    final name = resolved
+        .where((place) => event.spotListIds.contains(place.spotListId))
+        .map((place) => place.spotListName)
+        .nonNulls
+        .firstOrNull;
+    return name != null && event.spotListIds.length == 1
+        ? l10n.duplicateChangesPlaceSpotList(name)
+        : l10n.eventClusterWhereLists(event.spotListIds.length);
+  }
+  if (event.spotIds.isNotEmpty) {
+    final name = resolved
+        .where((place) => event.spotIds.contains(place.spotId))
+        .map((place) => place.spotName)
+        .nonNulls
+        .firstOrNull;
+    if (name == null) {
+      return l10n.eventClusterWhereSpots(event.spotIds.length);
+    }
+    final more = event.spotIds.length - 1;
+    return l10n.duplicateChangesPlaceSpot(
+      more > 0 ? l10n.eventClusterWhereSpotsNamed(name, more) : name,
+    );
+  }
+  final address = event.address?.trim() ?? '';
+  final city = event.city?.trim() ?? '';
+  final label = [
+    if (address.isNotEmpty) address,
+    if (city.isNotEmpty && !address.contains(city)) city,
+  ].join(', ');
+  if (label.isNotEmpty) return l10n.duplicateChangesPlaceMap(label);
+  if (_hasPin(event)) {
+    return l10n.duplicateChangesPlaceMap(_eventCoordinates(event, l10n));
+  }
+  return l10n.eventDuplicateChangesNoValue;
+}
+
+/// The original's whole location when it links spots or lists, since its map
+/// fields are then empty.
+String? _nativePlaceOverride(
+  ParkourEvent? native,
+  ParkourEvent current,
+  EventDuplicateFieldGroup group,
+  AppLocalizations l10n,
+) {
+  if (native == null ||
+      group != EventDuplicateFieldGroup.location ||
+      !_hasLinkedPlace(native)) {
+    return null;
+  }
+  return _placeText(native, l10n, [current]);
 }
 
 /// External from/to lines and the native match for one changed group.
@@ -307,6 +399,7 @@ DuplicateFieldComparison buildEventDuplicateFieldComparison({
       lines: const [],
       currentSummary: summary,
       nativeSummary: nativeSummary,
+      nativePlace: _nativePlaceOverride(native, current, group, l10n),
       previousUnavailable: true,
       nativeUnavailable: native == null,
     );
@@ -322,6 +415,7 @@ DuplicateFieldComparison buildEventDuplicateFieldComparison({
     ),
     currentSummary: summary,
     nativeSummary: nativeSummary,
+    nativePlace: _nativePlaceOverride(native, current, group, l10n),
     previousUnavailable: false,
     nativeUnavailable: native == null,
     nativeMatchesPrevious: eventDuplicateNativeMatchesPrevious(
@@ -512,6 +606,21 @@ List<DuplicateChangeLine> _eventLocationLines(
   ParkourEvent? native,
   AppLocalizations l10n,
 ) {
+  // A change to or from linked spots or lists reads as one line; field by
+  // field it would look like the location was emptied.
+  if ((_hasLinkedPlace(previous) || _hasLinkedPlace(current)) &&
+      !_samePlace(previous, current)) {
+    final from = _placeText(previous, l10n, [current, native]);
+    final to = _placeText(current, l10n, [native]);
+    return [
+      DuplicateChangeLine(
+        from: from,
+        to: to,
+        native: native == null ? '' : _placeText(native, l10n, [current]),
+        contentsChanged: from == to,
+      ),
+    ];
+  }
   final lines = <DuplicateChangeLine>[];
   _addLine(
     lines: lines,

@@ -94,18 +94,27 @@ void main() {
       );
     });
 
-    test('unions linked spots and spot lists', () {
-      final original = _event(spotIds: ['s1'], spotListIds: ['l1']);
-      final duplicate = _event(spotIds: ['s1', 's2'], spotListIds: ['l2']);
-
-      final updates = buildEventDuplicateMergeUpdates(
-        original: original,
-        duplicate: duplicate,
-        transferLinkedSpots: true,
+    test('adds spots or lists of the same kind', () {
+      expect(
+        buildEventDuplicateMergeUpdates(
+          original: _event(spotIds: ['s1']),
+          duplicate: _event(spotIds: ['s1', 's2']),
+          transferLinkedSpots: true,
+        ),
+        {
+          'spotIds': ['s1', 's2'],
+        },
       );
-
-      expect(updates['spotIds'], ['s1', 's2']);
-      expect(updates['spotListIds'], ['l1', 'l2']);
+      expect(
+        buildEventDuplicateMergeUpdates(
+          original: _event(spotListIds: ['l1']),
+          duplicate: _event(spotListIds: ['l2']),
+          transferLinkedSpots: true,
+        ),
+        {
+          'spotListIds': ['l1', 'l2'],
+        },
+      );
     });
 
     test(
@@ -248,24 +257,68 @@ void main() {
       expect(updates['latitude'], FieldValue.delete());
     });
 
-    test('keeps the pin when no spot is new', () {
-      final updates = buildEventDuplicateMergeUpdates(
-        original: pinned.copyWith(spotIds: ['hub']),
-        duplicate: _event(spotIds: ['hub']),
-        transferLinkedSpots: true,
-      );
-      expect(updates, isEmpty);
-    });
-
-    test('keeps the duplicate pin chosen with overwrite location', () {
+    test('overwrite location takes a linked duplicate over the pin', () {
       final updates = buildEventDuplicateMergeUpdates(
         original: pinned,
-        duplicate: _event(spotIds: ['hub'], latitude: 1, longitude: 2),
-        transferLinkedSpots: true,
+        duplicate: _event(spotIds: ['hub']),
         overwriteLocation: true,
       );
-      expect(updates['latitude'], 1);
-      expect(updates['longitude'], 2);
+      expect(updates['spotIds'], ['hub']);
+      expect(updates['latitude'], FieldValue.delete());
+    });
+
+    test('a map location replaces linked spots and lists', () {
+      for (final original in [
+        _event(spotIds: ['hub']),
+        _event(spotListIds: ['l1']),
+      ]) {
+        final updates = buildEventDuplicateMergeUpdates(
+          original: original,
+          duplicate: _event(latitude: 1, longitude: 2),
+          overwriteLocation: true,
+        );
+        expect(updates['latitude'], 1);
+        expect(
+          updates[original.spotIds.isEmpty ? 'spotListIds' : 'spotIds'],
+          isEmpty,
+        );
+      }
+    });
+
+    test('an address without coordinates leaves linked spots alone', () {
+      expect(
+        buildEventDuplicateMergeUpdates(
+          original: _event(spotIds: ['hub']),
+          duplicate: _event(city: 'Sudbury'),
+          overwriteLocation: true,
+        ),
+        isEmpty,
+      );
+    });
+
+    test('a spot replaces a list and a list replaces spots', () {
+      expect(
+        buildEventDuplicateMergeUpdates(
+          original: _event(spotListIds: ['l1']),
+          duplicate: _event(spotIds: ['hub']),
+          transferLinkedSpots: true,
+        ),
+        {
+          'spotIds': ['hub'],
+          'spotListIds': <String>[],
+        },
+      );
+      expect(
+        buildEventDuplicateMergeUpdates(
+          original: _event(spotIds: ['hub']),
+          duplicate: _event(spotListIds: ['l1']),
+          transferLinkedSpots: true,
+        ),
+        {
+          'spotIds': <String>[],
+          'spotListIds': ['l1'],
+        },
+      );
     });
 
     test('leaves an original without a pin alone', () {

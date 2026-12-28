@@ -5674,6 +5674,21 @@ class AppLocalizationsNl extends AppLocalizations {
   String get duplicateChangesCoordinates => 'Coördinaten';
 
   @override
+  String duplicateChangesPlaceSpot(String name) {
+    return 'Spot: $name';
+  }
+
+  @override
+  String duplicateChangesPlaceSpotList(String name) {
+    return 'Spotlijst: $name';
+  }
+
+  @override
+  String duplicateChangesPlaceMap(String location) {
+    return 'Kaartlocatie: $location';
+  }
+
+  @override
   String get duplicateChangesAccess => 'Toegang';
 
   @override

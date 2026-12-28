@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:parkour_spot/l10n/app_localizations.dart';
+import 'package:parkour_spot/models/event_resolved_location.dart';
 import 'package:parkour_spot/models/parkour_event.dart';
 import 'package:parkour_spot/utils/event_duplicate_review.dart';
 import 'package:parkour_spot/widgets/event_duplicate_changes_dialog.dart';
@@ -12,6 +13,7 @@ void main() {
     ParkourEvent? originalEvent,
     Map<String, dynamic>? duplicateReviewBaseline,
     List<String> duplicateParkourScoreEventIds = const [],
+    String? duplicateAddress,
     required Future<void> Function(WidgetTester tester) interact,
   }) async {
     EventDuplicateChangesResult? result;
@@ -36,6 +38,7 @@ void main() {
                       websiteUrl: 'https://example.com/new',
                       startAt: DateTime.utc(2026, 7, 2),
                       duplicateOf: 'orig-1',
+                      address: duplicateAddress,
                       duplicateHasPendingChanges: true,
                       duplicateChangedFields: changedGroups
                           .map((group) => group.firestoreValue)
@@ -236,5 +239,36 @@ void main() {
     );
     final tile = find.widgetWithText(CheckboxListTile, 'ParkourScore IDs');
     expect(tester.widget<CheckboxListTile>(tile).value, isFalse);
+  });
+
+  testWidgets('names a linked spot on the original instead of empty fields', (
+    tester,
+  ) async {
+    await pumpDialog(
+      tester,
+      changedGroups: const [EventDuplicateFieldGroup.location],
+      duplicateReviewBaseline: {
+        'startAt': DateTime.utc(2026, 7, 2),
+        'address': 'Old Street 1',
+      },
+      originalEvent: ParkourEvent(
+        id: 'orig-1',
+        title: 'Original Jam',
+        startAt: DateTime.utc(2026, 7, 2),
+        spotIds: const ['spot-1'],
+        resolvedLocation: const EventResolvedLocation(
+          source: EventResolvedLocationSource.spot,
+          latitude: 52.0,
+          longitude: 4.0,
+          spotId: 'spot-1',
+          spotName: 'Museum Steps',
+        ),
+      ),
+      duplicateAddress: 'New Street 2',
+      interact: (tester) async {},
+    );
+
+    expect(find.text('Spot: Museum Steps'), findsOneWidget);
+    expect(find.text('(empty)'), findsNothing);
   });
 }

@@ -5902,6 +5902,33 @@
   "@duplicateChangesCoordinates": {
     "description": "Location sub-field in the duplicate review dialog"
   },
+  "duplicateChangesPlaceSpot": "Spot: {name}",
+  "@duplicateChangesPlaceSpot": {
+    "description": "Location value naming a linked spot",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "duplicateChangesPlaceSpotList": "Spot list: {name}",
+  "@duplicateChangesPlaceSpotList": {
+    "description": "Location value naming a linked spot list",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "duplicateChangesPlaceMap": "Map location: {location}",
+  "@duplicateChangesPlaceMap": {
+    "description": "Location value for an address or coordinates picked on the map",
+    "placeholders": {
+      "location": {
+        "type": "String"
+      }
+    }
+  },
   "duplicateChangesAccess": "Access",
   "@duplicateChangesAccess": {
     "description": "Spot attribute sub-field in the duplicate review dialog"

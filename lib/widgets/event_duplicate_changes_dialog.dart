@@ -14,7 +14,6 @@ class EventDuplicateChangesResult {
   const EventDuplicateChangesResult({
     this.dismissed = false,
     this.transferPhotos = false,
-    this.transferLinkedSpots = false,
     this.overwriteTitle = false,
     this.overwriteDescription = false,
     this.overwriteLocation = false,
@@ -25,7 +24,6 @@ class EventDuplicateChangesResult {
 
   final bool dismissed;
   final bool transferPhotos;
-  final bool transferLinkedSpots;
   final bool overwriteTitle;
   final bool overwriteDescription;
   final bool overwriteLocation;
@@ -151,9 +149,6 @@ class _EventDuplicateChangesDialogState
                   EventDuplicateChangesResult(
                     transferPhotos: _isSelected(
                       EventDuplicateFieldGroup.photos,
-                    ),
-                    transferLinkedSpots: _isSelected(
-                      EventDuplicateFieldGroup.linkedSpots,
                     ),
                     overwriteTitle: _isSelected(EventDuplicateFieldGroup.title),
                     overwriteDescription: _isSelected(
@@ -349,7 +344,6 @@ Future<bool> reviewEventDuplicateChanges({
     ok = await admin.applyDuplicatePendingChanges(
       duplicateEventId: duplicateEvent.id ?? '',
       transferPhotos: result.transferPhotos,
-      transferLinkedSpots: result.transferLinkedSpots,
       overwriteTitle: result.overwriteTitle,
       overwriteDescription: result.overwriteDescription,
       overwriteLocation: result.overwriteLocation,

@@ -9020,6 +9020,24 @@ abstract class AppLocalizations {
   /// **'Coordinates'**
   String get duplicateChangesCoordinates;
 
+  /// Location value naming a linked spot
+  ///
+  /// In en, this message translates to:
+  /// **'Spot: {name}'**
+  String duplicateChangesPlaceSpot(String name);
+
+  /// Location value naming a linked spot list
+  ///
+  /// In en, this message translates to:
+  /// **'Spot list: {name}'**
+  String duplicateChangesPlaceSpotList(String name);
+
+  /// Location value for an address or coordinates picked on the map
+  ///
+  /// In en, this message translates to:
+  /// **'Map location: {location}'**
+  String duplicateChangesPlaceMap(String location);
+
   /// Spot attribute sub-field in the duplicate review dialog
   ///
   /// In en, this message translates to:

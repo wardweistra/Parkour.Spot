@@ -5722,6 +5722,21 @@ class AppLocalizationsDe extends AppLocalizations {
   String get duplicateChangesCoordinates => 'Koordinaten';
 
   @override
+  String duplicateChangesPlaceSpot(String name) {
+    return 'Spot: $name';
+  }
+
+  @override
+  String duplicateChangesPlaceSpotList(String name) {
+    return 'Spotliste: $name';
+  }
+
+  @override
+  String duplicateChangesPlaceMap(String location) {
+    return 'Kartenstandort: $location';
+  }
+
+  @override
   String get duplicateChangesAccess => 'Zugang';
 
   @override

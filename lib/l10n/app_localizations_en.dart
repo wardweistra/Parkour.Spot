@@ -5639,6 +5639,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get duplicateChangesCoordinates => 'Coordinates';
 
   @override
+  String duplicateChangesPlaceSpot(String name) {
+    return 'Spot: $name';
+  }
+
+  @override
+  String duplicateChangesPlaceSpotList(String name) {
+    return 'Spot list: $name';
+  }
+
+  @override
+  String duplicateChangesPlaceMap(String location) {
+    return 'Map location: $location';
+  }
+
+  @override
   String get duplicateChangesAccess => 'Access';
 
   @override

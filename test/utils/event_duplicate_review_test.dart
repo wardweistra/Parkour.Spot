@@ -62,6 +62,13 @@ void main() {
     });
   });
 
+  test('linked spots are reviewed as part of the location', () {
+    expect(
+      parseDuplicateChangedFieldGroups(const ['linkedSpots', 'location']),
+      [EventDuplicateFieldGroup.location],
+    );
+  });
+
   group('changedEventDuplicateFieldGroups', () {
     test('returns empty when transferable fields match', () {
       expect(
