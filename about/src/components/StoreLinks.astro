@@ -2,11 +2,56 @@
 import {APP_STORE_URL, PLAY_STORE_URL} from "../lib/urls";
 ---
 
-<div class="hero__actions">
-  <a class="btn btn--outlined" href={APP_STORE_URL} rel="noopener">
-    Download on the App Store
+<div class="store-badges">
+  <a href={APP_STORE_URL} rel="noopener">
+    <img
+      src="/badges/app-store.svg"
+      alt="Download on the App Store"
+      width="144"
+      height="48"
+    />
   </a>
-  <a class="btn btn--outlined" href={PLAY_STORE_URL} rel="noopener">
-    Get it on Google Play
+  <a href={PLAY_STORE_URL} rel="noopener">
+    <img
+      src="/badges/google-play.png"
+      alt="Get it on Google Play"
+      width="185"
+      height="72"
+    />
   </a>
 </div>
+<p class="muted store-badges__legal">
+  Apple, the Apple logo, iPhone, and iPad are trademarks of Apple Inc. App Store
+  is a service mark of Apple Inc. Google Play and the Google Play logo are
+  trademarks of Google LLC.
+</p>
+
+<style>
+  /* The Google artwork has 12px of clear space built in at this size, which is
+     also the space the Apple badge needs, so no gap is added between them. */
+  .store-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .store-badges a {
+    display: block;
+    border-radius: 8px;
+  }
+
+  /* Both badges show 48px tall; the Google file is taller by its clear space. */
+  .store-badges img {
+    display: block;
+    width: auto;
+    height: 48px;
+  }
+
+  .store-badges img[src$=".png"] {
+    height: 72px;
+  }
+
+  .store-badges__legal {
+    font-size: 0.8rem;
+  }
+</style>
