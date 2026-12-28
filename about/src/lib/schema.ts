@@ -24,6 +24,8 @@ import {
   aboutListPath,
   aboutListsPath,
   appSpotUrl,
+  APP_STORE_URL,
+  PLAY_STORE_URL,
 } from "./urls";
 
 function geoCoordinates(
@@ -128,8 +130,9 @@ export function buildSiteGraph(stats: AboutStats): Record<string, unknown> {
         name: SITE_NAME,
         url: APP_ORIGIN,
         applicationCategory: "SportsApplication",
-        operatingSystem: "Web",
-        browserRequirements: "Requires a web browser",
+        operatingSystem: "Web, Android, iOS",
+        browserRequirements: "Requires a web browser for the web app",
+        installUrl: [APP_STORE_URL, PLAY_STORE_URL],
         isAccessibleForFree: true,
         description: live ? `${APP_DEFINITION} ${live}` : APP_DEFINITION,
         featureList: [
@@ -143,6 +146,7 @@ export function buildSiteGraph(stats: AboutStats): Record<string, unknown> {
           "Training plans",
           "Check-ins",
           "Spot sources from local communities",
+          "Android and iOS apps",
           "Install as app (PWA)",
           "Report and suggest improvements",
         ],

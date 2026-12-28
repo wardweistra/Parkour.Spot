@@ -13,6 +13,8 @@ import {
   aboutContactPath,
   appHomeUrl,
   appPath,
+  APP_STORE_URL,
+  PLAY_STORE_URL,
 } from "./urls";
 
 /**
@@ -495,12 +497,16 @@ export function howItWorksGroups(stats: AboutStats): HowItWorksGroup[] {
         question: `Can I install ${SITE_NAME} as an app?`,
         paragraphs: [
           [
-            "Yes. Open ",
-            {href: appHomeUrl(), label: "parkour.spot"},
-            " in your browser and choose Install app or Add to home screen from the browser menu. On iPhone, tap Share and then Add to Home Screen.",
+            "Yes. Get it for iPhone and iPad from the ",
+            {href: APP_STORE_URL, label: "App Store"},
+            ", or for Android from ",
+            {href: PLAY_STORE_URL, label: "Google Play"},
+            ".",
           ],
           [
-            "It then opens from your home screen like any other app, on Android, iPhone, and computers.",
+            "You can also use it without a store: open ",
+            {href: appHomeUrl(), label: "parkour.spot"},
+            " in your browser and choose Install app or Add to home screen from the browser menu. On iPhone, tap Share and then Add to Home Screen.",
           ],
         ],
       },

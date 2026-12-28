@@ -107,6 +107,8 @@ The system explicitly rejects cold corporate product aesthetics, extractive payw
 - 1200px max content width, 16px page padding, centered on wide viewports
 - Semantic color from `Theme.of(context).colorScheme`; one-off colors only for true semantics (error, access states)
 
+**Platforms:** The web PWA and the Android and iOS apps are one Flutter codebase sharing this theme and these components. Each native app follows its platform's conventions where they differ from the web: keep controls clear of safe areas and system cutouts, and leave the Android back gesture and iOS edge swipe working. PWA install prompts are web-only. The About site is web-only.
+
 ## 2. Colors
 
 A restrained coastal teal palette: one seed accent on a cool neutral surface family, with Material 3 generating light and dark tonal ramps automatically.

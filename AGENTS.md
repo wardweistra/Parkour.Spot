@@ -4,7 +4,7 @@
 
 ### Project overview
 
-Parkour Spot is a Flutter web PWA with a Firebase backend (Cloud Functions in `functions/`). See `README.md` for full details.
+Parkour Spot is a Flutter app shipped as a web PWA and as native Android and iOS apps (Google Play, App Store), with a Firebase backend (Cloud Functions in `functions/`). Changes to `lib/` reach all three, so keep web-only code behind `kIsWeb` or conditional imports. The local services below run the web app; `scripts/run_android_with_emulators.sh` and `scripts/run_ios_with_emulators.sh` run the native ones. See `README.md` for full details.
 
 ### Prerequisites
 

@@ -9,7 +9,13 @@ import {
 import {APP_DEFINITION, formatUpdatedAt} from "../lib/citation";
 import {loadAboutIndex, useFixtures} from "../lib/snapshots";
 import {escapeHtmlAttr} from "../lib/html";
-import {aboutContactPath, aboutPrivacyPath, aboutTermsPath} from "../lib/urls";
+import {
+  aboutContactPath,
+  aboutPrivacyPath,
+  aboutTermsPath,
+  APP_STORE_URL,
+  PLAY_STORE_URL,
+} from "../lib/urls";
 
 interface Props {
   title: string;
@@ -191,6 +197,10 @@ const analyticsEnabled = import.meta.env.PROD && !useFixtures();
             <a href={aboutTermsPath()}>Terms</a>
             ·
             <a href="https://parkour.spot">Open the app</a>
+            ·
+            <a href={APP_STORE_URL}>App Store</a>
+            ·
+            <a href={PLAY_STORE_URL}>Google Play</a>
           </p>
           <p class="muted">
             about.parkour.spot{

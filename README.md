@@ -2,7 +2,9 @@
 
 A cross-platform Flutter application for discovering, reporting, and rating parkour spots. Built with Firebase backend services and modern Flutter architecture.
 
-**🌐 Live App**: [https://Parkour.Spot](https://Parkour.Spot)
+**🌐 Web app**: [https://Parkour.Spot](https://Parkour.Spot)
+
+**📱 Native apps**: [App Store](https://apps.apple.com/us/app/parkour-spot/id6846769050) (iPhone and iPad) · [Google Play](https://play.google.com/store/apps/details?id=parkour.spot) (Android)
 
 ## ✨ Features
 
@@ -11,7 +13,7 @@ A cross-platform Flutter application for discovering, reporting, and rating park
 - **🗺️ Interactive Maps** - View spots on maps with location data
 - **📱 Add New Spots** - Report new parkour locations with photos
 - **⭐ Rating System** - Rate and review spots
-- **📱 Progressive Web App** - Works on Web, Mobile, and Desktop via Progressive Web App
+- **📱 Web, Android and iOS** - One Flutter codebase: an installable web app, plus native apps from Google Play and the App Store
 - **☁️ Cloud Backend** - Firebase-powered with real-time data sync
 
 ## 🚀 Development
@@ -652,8 +654,8 @@ flutter upgrade
 | **Web** | ✅ Ready | Firebase Hosting + PWA |
 | **Mobile Web** | ✅ Ready | Works on iOS Safari, Android Chrome |
 | **PWA** | ✅ Ready | Installable on mobile devices |
-| **Android** | ✅ Ready | Google Play (`parkour.spot`) |
-| **iOS** | 🚧 In progress | Builds and runs; needs Apple Developer setup before TestFlight (see "iOS app") |
+| **Android** | ✅ Ready | [Google Play](https://play.google.com/store/apps/details?id=parkour.spot) (`parkour.spot`) |
+| **iOS** | ✅ Ready | [App Store](https://apps.apple.com/us/app/parkour-spot/id6846769050), iPhone and iPad (see "iOS app") |
 
 ## 🤝 Contributing
 

@@ -4,6 +4,7 @@ import CountryFlag from "../components/CountryFlag.astro";
 import OpenInApp from "../components/OpenInApp.astro";
 import Screenshot from "../components/Screenshot.astro";
 import StatGrid from "../components/StatGrid.astro";
+import StoreLinks from "../components/StoreLinks.astro";
 import {ABOUT_SITE_TITLE, SITE_NAME} from "../lib/brand";
 import {
   APP_DEFINITION,
@@ -19,9 +20,11 @@ import {
 import {buildSiteGraph} from "../lib/schema";
 import {loadCoverage, loadStats} from "../lib/snapshots";
 import {
+  APP_STORE_URL,
   CONTACT_EMAIL,
   INSTAGRAM_HANDLE,
   OPEN_SOURCE_URL,
+  PLAY_STORE_URL,
   aboutCountryPath,
   appHomeUrl,
   instagramUrl,
@@ -70,7 +73,9 @@ const description = headline
         <a class="btn btn--outlined" href="/events">Browse events</a>
       </div>
       <p class="muted hero__note">
-        Free and open source. No account needed to explore.
+        Free and open source. No account needed to explore. Also on the{" "}
+        <a href={APP_STORE_URL}>App Store</a> and{" "}
+        <a href={PLAY_STORE_URL}>Google Play</a>.
       </p>
     </div>
     <Screenshot id="mapDesktop" eager />
@@ -190,12 +195,13 @@ const description = headline
   </section>
 
   <section class="section prose" aria-labelledby="install-title">
-    <h2 class="section__title" id="install-title">Use it like an app</h2>
+    <h2 class="section__title" id="install-title">Get the app</h2>
     <p>
-      Open <a href={appHomeUrl()}>parkour.spot</a> in any browser on your phone
-      or computer. From there you can install it to your home screen, and it
-      works just like a native app.
+      {SITE_NAME} is an app for iPhone, iPad and Android. You can also open{" "}
+      <a href={appHomeUrl()}>parkour.spot</a> in any browser on your phone or
+      computer, and install it from there to your home screen.
     </p>
+    <StoreLinks />
     <p>
       Create a free account when you want to add spots and events, save them
       for later, and find a crew for your next session.

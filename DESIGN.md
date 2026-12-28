@@ -94,6 +94,7 @@ Fonts: Fredoka (display, headline, title, body, label)
 Spacing: xs 8px, sm 12px, md 16px, lg 24px, xl 28px
 Radius: sm 8px, md 12px
 North Star: "The Community Atlas"
+Platforms: web PWA, Android and iOS from one Flutter codebase; see Overview in the full file
 Rules:
 - The One Accent Rule. Primary teal appears on actions, selection, and wayfinding only.
 - The Scheme-Only Rule. Extend `Theme.of(context).colorScheme` and shared widgets (`CustomButton`, `CustomTextField`).

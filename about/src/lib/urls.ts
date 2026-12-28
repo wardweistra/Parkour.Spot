@@ -1,5 +1,9 @@
 export const APP_ORIGIN = "https://parkour.spot";
 export const ABOUT_ORIGIN = "https://about.parkour.spot";
+export const APP_STORE_URL =
+  "https://apps.apple.com/us/app/parkour-spot/id6846769050";
+export const PLAY_STORE_URL =
+  "https://play.google.com/store/apps/details?id=parkour.spot";
 export const OPEN_SOURCE_URL = "https://github.com/wardweistra/Parkour.Spot";
 export const JUMPFLIX_URL = "https://www.jumpflix.tv";
 export const PARKOUR_SCORE_URL = "https://parkourscore.com";
