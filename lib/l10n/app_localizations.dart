@@ -4782,6 +4782,12 @@ abstract class AppLocalizations {
   /// **'Also based on'**
   String get spotDetailAlsoBasedOn;
 
+  /// Spot and event forms: accessibility label for a photo thumbnail that opens the photo full screen
+  ///
+  /// In en, this message translates to:
+  /// **'View photo'**
+  String get imageSectionViewPhoto;
+
   /// No description provided for @spotDetailGalleryPageIndicator.
   ///
   /// In en, this message translates to:

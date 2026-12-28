@@ -760,6 +760,7 @@
   "spotDetailDuplicateOf": "Duplicaat van",
   "spotDetailOriginalSpotFallback": "Originele spot",
   "spotDetailAlsoBasedOn": "Ook gebaseerd op",
+  "imageSectionViewPhoto": "Foto bekijken",
   "spotDetailGalleryPageIndicator": "{current} / {total}",
   "spotDetailSaveMenuTooltip": "Spot opslaan",
   "spotDetailSaveMenuSignInTitle": "Log in om spots op te slaan",

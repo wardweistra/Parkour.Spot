@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/app_localizations.dart';
+import '../../utils/resized_spot_image_provider.dart';
+import '../full_screen_photo_viewer.dart';
 import '../memory_image_preview.dart';
 
 class SpotImageSection extends StatelessWidget {
@@ -103,6 +105,11 @@ class SpotImageSection extends StatelessWidget {
                                   height: 120,
                                   fit: BoxFit.cover,
                                 ),
+                              ),
+                              _buildOpenPhotoButton(
+                                context,
+                                index: index,
+                                isExisting: true,
                               ),
                               if (isDuplicate)
                                 Positioned(
@@ -229,6 +236,7 @@ class SpotImageSection extends StatelessWidget {
     return Stack(
       children: [
         MemoryImagePreview(bytes: bytes, size: 120, borderRadius: 12),
+        _buildOpenPhotoButton(context, index: index, isExisting: false),
         Positioned(
           top: 6,
           right: 6,
@@ -246,6 +254,53 @@ class SpotImageSection extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  /// Covers a thumbnail so tapping it opens the full-screen viewer. Must sit
+  /// below the delete button and drag handle in the thumbnail's stack.
+  Widget _buildOpenPhotoButton(
+    BuildContext context, {
+    required int index,
+    required bool isExisting,
+  }) {
+    return Positioned.fill(
+      child: Semantics(
+        button: true,
+        label: AppLocalizations.of(context)!.imageSectionViewPhoto,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: () =>
+                _openPhoto(context, index: index, isExisting: isExisting),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Opens the viewer on the tapped photo, with every photo in the form
+  /// (saved ones first, then newly selected ones) available to swipe through.
+  void _openPhoto(
+    BuildContext context, {
+    required int index,
+    required bool isExisting,
+  }) {
+    final selectedBefore = selectedImageBytes.take(index).nonNulls.length;
+    Navigator.of(context).push(
+      MaterialPageRoute<int>(
+        builder: (context) => FullScreenPhotoViewer(
+          images: [
+            for (final url in existingImageUrls)
+              ResizedSpotImageProvider.fromUrl(url),
+            for (final bytes in selectedImageBytes.nonNulls) MemoryImage(bytes),
+          ],
+          initialIndex: isExisting
+              ? index
+              : existingImageUrls.length + selectedBefore,
+        ),
+      ),
     );
   }
 
@@ -352,6 +407,12 @@ class SpotImageSection extends StatelessWidget {
                   )
                 : const SizedBox.shrink(),
           ),
+          if (item != null)
+            _buildOpenPhotoButton(
+              context,
+              index: index,
+              isExisting: isExisting,
+            ),
           // Duplicate warning indicator
           if (isDuplicate)
             Positioned(

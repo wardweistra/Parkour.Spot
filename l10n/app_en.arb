@@ -3121,6 +3121,10 @@
   "spotDetailDuplicateOf": "Duplicate of",
   "spotDetailOriginalSpotFallback": "Original spot",
   "spotDetailAlsoBasedOn": "Also based on",
+  "imageSectionViewPhoto": "View photo",
+  "@imageSectionViewPhoto": {
+    "description": "Spot and event forms: accessibility label for a photo thumbnail that opens the photo full screen"
+  },
   "spotDetailGalleryPageIndicator": "{current} / {total}",
   "@spotDetailGalleryPageIndicator": {
     "placeholders": {

@@ -18,6 +18,7 @@ import '../../models/spot_training_plan.dart';
 import '../../widgets/spot_check_in_dialog.dart';
 import '../../widgets/add_to_spot_list_dialog.dart';
 import '../../widgets/featured_spot_list_chrome.dart';
+import '../../widgets/full_screen_photo_viewer.dart';
 import '../../widgets/spot_training_plan_dialog.dart';
 import '../../widgets/spot_duplicate_changes_dialog.dart';
 import '../../widgets/spot_rater_list.dart';
@@ -80,8 +81,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../../services/audit_log_service.dart';
 
 import 'package:parkour_spot/utils/browser_location.dart';
-import 'package:photo_view/photo_view.dart';
-import 'package:photo_view/photo_view_gallery.dart';
 
 import '../../widgets/brand_mark_icon.dart';
 import '../../l10n/app_localizations.dart';
@@ -4312,8 +4311,11 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
 
     final result = await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) => _FullScreenPhotoViewer(
-          imageUrls: widget.spot.imageUrls!,
+        builder: (context) => FullScreenPhotoViewer(
+          images: [
+            for (final url in widget.spot.imageUrls!)
+              ResizedSpotImageProvider.fromUrl(url),
+          ],
           initialIndex: initialIndex,
         ),
       ),
@@ -8548,210 +8550,6 @@ class _SpotSaveMenu extends StatelessWidget {
           },
         );
       },
-    );
-  }
-}
-
-class _FullScreenPhotoViewer extends StatefulWidget {
-  final List<String> imageUrls;
-  final int initialIndex;
-
-  const _FullScreenPhotoViewer({
-    required this.imageUrls,
-    required this.initialIndex,
-  });
-
-  @override
-  State<_FullScreenPhotoViewer> createState() => _FullScreenPhotoViewerState();
-}
-
-class _FullScreenPhotoViewerState extends State<_FullScreenPhotoViewer> {
-  late PageController _pageController;
-  late int _currentIndex;
-  static const int _virtualPageMultiplier = 1000;
-  late int _virtualInitialPage;
-
-  @override
-  void initState() {
-    super.initState();
-    _currentIndex = widget.initialIndex;
-    // Start at a middle position in the virtual pages to allow scrolling in both directions.
-    // The virtual page must satisfy: virtualPage % length == initialIndex, otherwise we'd show
-    // the wrong image (e.g. page 1000 with 7 images shows 1000%7=6, not 0).
-    final length = widget.imageUrls.length;
-    final basePage = (length > 0)
-        ? (_virtualPageMultiplier ~/ length) * length
-        : _virtualPageMultiplier;
-    _virtualInitialPage = basePage + widget.initialIndex;
-    _pageController = PageController(initialPage: _virtualInitialPage);
-  }
-
-  @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
-  }
-
-  void _onPageChanged(int virtualIndex) {
-    // Map virtual page index to actual image index using modulo
-    final actualIndex = virtualIndex % widget.imageUrls.length;
-
-    setState(() {
-      _currentIndex = actualIndex;
-    });
-
-    // If we're getting close to the boundaries, jump to the middle to allow continuous scrolling
-    // This prevents running out of pages in either direction
-    final lowerBound = _virtualPageMultiplier ~/ 2;
-    final upperBound = _virtualPageMultiplier * 2 - 100;
-    if (virtualIndex < lowerBound || virtualIndex > upperBound) {
-      // Jump to a safe middle position without animation.
-      // Must use basePage + actualIndex so the modulo maps correctly.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted &&
-            _pageController.hasClients &&
-            widget.imageUrls.isNotEmpty) {
-          final length = widget.imageUrls.length;
-          final basePage = (_virtualPageMultiplier ~/ length) * length;
-          final newVirtualPage = basePage + actualIndex;
-          _pageController.jumpToPage(newVirtualPage);
-        }
-      });
-    }
-  }
-
-  int _getActualIndex(int virtualIndex) {
-    return virtualIndex % widget.imageUrls.length;
-  }
-
-  void _goToPrevious() {
-    _pageController.previousPage(
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeInOut,
-    );
-  }
-
-  void _goToNext() {
-    _pageController.nextPage(
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeInOut,
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Focus(
-      autofocus: true,
-      onKeyEvent: (node, event) {
-        if (event is! KeyDownEvent) return KeyEventResult.ignored;
-        if (event.logicalKey == LogicalKeyboardKey.arrowLeft) {
-          _goToPrevious();
-          return KeyEventResult.handled;
-        }
-        if (event.logicalKey == LogicalKeyboardKey.arrowRight) {
-          _goToNext();
-          return KeyEventResult.handled;
-        }
-        if (event.logicalKey == LogicalKeyboardKey.escape) {
-          Navigator.of(context).pop(_currentIndex);
-          return KeyEventResult.handled;
-        }
-        return KeyEventResult.ignored;
-      },
-      child: Scaffold(
-        backgroundColor: Colors.black,
-        // Center the photo on the whole screen, not below the bar.
-        extendBodyBehindAppBar: true,
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.close, color: Colors.white),
-            onPressed: () => Navigator.of(context).pop(_currentIndex),
-          ),
-          title: Text(
-            AppLocalizations.of(context)!.spotDetailGalleryPageIndicator(
-              _currentIndex + 1,
-              widget.imageUrls.length,
-            ),
-            style: const TextStyle(color: Colors.white),
-          ),
-        ),
-        body: Stack(
-          children: [
-            PhotoViewGallery.builder(
-              scrollPhysics: const BouncingScrollPhysics(),
-              builder: (BuildContext context, int virtualIndex) {
-                // Map virtual index to actual image index
-                final actualIndex = _getActualIndex(virtualIndex);
-                return PhotoViewGalleryPageOptions(
-                  imageProvider: ResizedSpotImageProvider.fromUrl(
-                    widget.imageUrls[actualIndex],
-                  ),
-                  initialScale: PhotoViewComputedScale.contained,
-                  minScale: PhotoViewComputedScale.contained,
-                  maxScale: PhotoViewComputedScale.covered * 2,
-                  heroAttributes: PhotoViewHeroAttributes(
-                    tag: widget.imageUrls[actualIndex],
-                  ),
-                );
-              },
-              // Use a large item count to enable infinite scrolling
-              itemCount: _virtualPageMultiplier * 2,
-              loadingBuilder: (context, event) => Center(
-                child: CircularProgressIndicator(
-                  value: event == null
-                      ? 0
-                      : event.cumulativeBytesLoaded / event.expectedTotalBytes!,
-                ),
-              ),
-              pageController: _pageController,
-              onPageChanged: _onPageChanged,
-              backgroundDecoration: const BoxDecoration(color: Colors.black),
-            ),
-            // Left navigation arrow
-            Positioned(
-              left: 8,
-              top: 0,
-              bottom: 0,
-              child: Center(
-                child: Material(
-                  color: Colors.black26,
-                  shape: const CircleBorder(),
-                  child: IconButton(
-                    icon: const Icon(
-                      Icons.chevron_left,
-                      size: 40,
-                      color: Colors.white,
-                    ),
-                    onPressed: _goToPrevious,
-                  ),
-                ),
-              ),
-            ),
-            // Right navigation arrow
-            Positioned(
-              right: 8,
-              top: 0,
-              bottom: 0,
-              child: Center(
-                child: Material(
-                  color: Colors.black26,
-                  shape: const CircleBorder(),
-                  child: IconButton(
-                    icon: const Icon(
-                      Icons.chevron_right,
-                      size: 40,
-                      color: Colors.white,
-                    ),
-                    onPressed: _goToNext,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

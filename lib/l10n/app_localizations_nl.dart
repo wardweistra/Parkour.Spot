@@ -3001,6 +3001,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get spotDetailAlsoBasedOn => 'Ook gebaseerd op';
 
   @override
+  String get imageSectionViewPhoto => 'Foto bekijken';
+
+  @override
   String spotDetailGalleryPageIndicator(int current, int total) {
     return '$current / $total';
   }

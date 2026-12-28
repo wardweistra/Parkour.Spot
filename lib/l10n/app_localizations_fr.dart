@@ -3029,6 +3029,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get spotDetailAlsoBasedOn => 'Également basé sur';
 
   @override
+  String get imageSectionViewPhoto => 'Voir la photo';
+
+  @override
   String spotDetailGalleryPageIndicator(int current, int total) {
     return '$current / $total';
   }

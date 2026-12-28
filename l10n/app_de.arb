@@ -691,6 +691,7 @@
   "spotDetailDuplicateOf": "Duplikat von",
   "spotDetailOriginalSpotFallback": "Original-Spot",
   "spotDetailAlsoBasedOn": "Außerdem basierend auf",
+  "imageSectionViewPhoto": "Foto ansehen",
   "spotDetailGalleryPageIndicator": "{current} / {total}",
   "spotDetailSaveMenuTooltip": "Spot speichern",
   "spotDetailSaveMenuSignInTitle": "Zum Speichern von Spots anmelden",
