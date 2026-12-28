@@ -62,6 +62,11 @@ done
 VERSION=$(grep -E '^version:' pubspec.yaml | awk '{print $2}')
 echo "✅ Configuration loaded from $ENV_FILE (version $VERSION)"
 
+# `flutter build ipa` exits 0 when the archive succeeds but the signed export
+# fails. Remove the previous IPA so a leftover can't pass for this build.
+IPA_DIR="build/ios/ipa"
+rm -f "$IPA_DIR"/*.ipa
+
 echo "📱 Building IPA..."
 flutter build ipa --release \
   --dart-define=USE_EMULATOR=false \
@@ -73,6 +78,13 @@ flutter build ipa --release \
   --dart-define=FIREBASE_STORAGE_BUCKET="${FIREBASE_STORAGE_BUCKET:-}" \
   --dart-define=FIREBASE_MEASUREMENT_ID="${FIREBASE_MEASUREMENT_ID:-}" \
   --dart-define=APPLE_SIGN_IN_ENABLED="${APPLE_SIGN_IN_ENABLED:-false}"
+
+if ! compgen -G "$IPA_DIR/*.ipa" > /dev/null; then
+    echo "❌ No IPA in $IPA_DIR: the signed export failed (see the errors above)." >&2
+    echo "   Often a dropped connection or an expired Apple login (Xcode → Settings → Accounts)." >&2
+    echo "   The archive may be fine: open build/ios/archive/Runner.xcarchive (Distribute App), or run this script again." >&2
+    exit 1
+fi
 
 echo "🎉 iOS release build complete!"
 echo "   Upload to TestFlight: ./scripts/upload_ios_testflight.py --notes \"What changed\""
