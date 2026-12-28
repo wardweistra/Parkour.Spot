@@ -235,3 +235,20 @@ describe("event SEO HTML / JSON-LD", () => {
     expect(json.location.geo.latitude).toBe(51.4);
   });
 });
+
+describe("native app metadata", () => {
+  it("names both store apps on the home page", () => {
+    const html = generateHtmlPage({});
+    expect(html).toContain("content=\"app-id=6846769050\"");
+    expect(html).toContain("\"@type\": \"MobileApplication\"");
+    expect(html).toContain("apps.apple.com/app/parkour-spot/id6846769050");
+    expect(html).toContain("play.google.com/store/apps/details?id=parkour.spot");
+  });
+
+  it("passes the page URL to the iOS banner on dynamic pages", () => {
+    const url = "https://parkour.spot/event/abc";
+    const html = generateHtmlPage({url, isDynamic: true});
+    expect(html).toContain(`app-id=6846769050, app-argument=${url}`);
+    expect(html).not.toContain("MobileApplication");
+  });
+});

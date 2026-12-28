@@ -10,6 +10,12 @@ const {escapeXml} = require("./utils");
 const GOOGLE_MAPS_API_KEY = "AIzaSyAAhFK9QYxOlbI3ySWTmoFIJKLAl8CL-qo";
 const GOOGLE_ANALYTICS_MEASUREMENT_ID = "G-861J61HFR8";
 
+// The native apps; assetlinks.json and apple-app-site-association in web/
+// prove the domain link, these name the store listings.
+const APP_STORE_ID = "6846769050";
+const APP_STORE_URL = `https://apps.apple.com/app/parkour-spot/id${APP_STORE_ID}`;
+const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=parkour.spot";
+
 /**
  * Generate the HTML head section with optional dynamic meta tags
  * @param {Object} options - Configuration options
@@ -157,6 +163,8 @@ function generateHtmlHead(options = {}) {
   <!-- Identity verification: rel="me" links -->
   <link rel="me" href="https://www.instagram.com/parkourdotspot/" />
   
+  <!-- Safari's Smart App Banner for the iOS app -->
+  <meta name="apple-itunes-app" content="app-id=${APP_STORE_ID}${escapedUrl ? `, app-argument=${escapedUrl}` : ""}">
   ${escapedUrl ? `<link rel="canonical" href="${escapedUrl}" />` : ""}${breadcrumbJsonLd}${pageTypeJsonLd}${organizationJsonLd}`;
 }
 
@@ -611,9 +619,31 @@ function generateOrganizationJsonLd(options = {}) {
     ],
   };
 
+  const appData = [
+    ["iOS", APP_STORE_URL],
+    ["Android", PLAY_STORE_URL],
+  ].map(([operatingSystem, storeUrl]) => ({
+    "@context": "https://schema.org",
+    "@type": "MobileApplication",
+    "name": htmlEscape(siteName),
+    "operatingSystem": operatingSystem,
+    "applicationCategory": "SportsApplication",
+    "url": `https://${canonicalHost}`,
+    "installUrl": storeUrl,
+    "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+    "publisher": {
+      "@type": "Organization",
+      "name": htmlEscape(siteName),
+      "url": `https://${canonicalHost}`,
+    },
+  }));
+
   return `
   <script type="application/ld+json">
 ${JSON.stringify(organizationData, null, 2)}
+  </script>
+  <script type="application/ld+json">
+${JSON.stringify(appData, null, 2)}
   </script>`;
 }
 
