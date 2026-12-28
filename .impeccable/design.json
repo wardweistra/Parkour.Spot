@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-27T21:49:41.000Z",
+  "generatedAt": "2026-12-28T10:43:25.000Z",
   "title": "Design System: ParkourSpot",
   "extensions": {
     "colorMeta": {
@@ -182,7 +182,7 @@
       "refersTo": "button-outlined",
       "description": "Secondary actions that should not compete with the primary fill.",
       "html": "<button class=\"ds-btn-outlined\" type=\"button\">Cancel</button>",
-      "css": ".ds-btn-outlined { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 16px 24px; border: 2px solid #186584; border-radius: 12px; background: transparent; color: #186584; font-family: Fredoka, system-ui, sans-serif; font-size: 16px; font-weight: 600; line-height: 1.4; cursor: pointer; transition: background 200ms cubic-bezier(0.4, 0, 0.2, 1), color 200ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-outlined:hover { background: rgba(193, 232, 255, 0.35); } .ds-btn-outlined:focus-visible { outline: 2px solid #186584; outline-offset: 2px; } .ds-btn-outlined:disabled { border-color: #C0C7CD; color: rgba(23, 28, 31, 0.78); cursor: not-allowed; }"
+      "css": ".ds-btn-outlined { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 16px 24px; border: 2px solid #186584; border-radius: 12px; background: transparent; color: #186584; font-family: Fredoka, system-ui, sans-serif; font-size: 16px; font-weight: 600; line-height: 1.4; cursor: pointer; transition: background 200ms cubic-bezier(0.4, 0, 0.2, 1), color 200ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-outlined:hover { background: rgba(193, 232, 255, 0.35); } .ds-btn-outlined:focus-visible { outline: 2px solid #186584; outline-offset: 2px; } .ds-btn-outlined:disabled { border-color: rgba(113, 120, 125, 0.35); color: rgba(23, 28, 31, 0.38); cursor: not-allowed; }"
     },
     {
       "name": "Text Field",
@@ -286,5 +286,10 @@
       "Don't brittle-fix row heights or label widths that break in de, nl, or pt locales",
       "Don't add orchestrated page-load animation sequences; motion should convey state change only"
     ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "d9015ee6ee71b708dd6c2f807aee5c20f9b135ebaa8269e086db6374929d9557"
   }
 }
