@@ -17,8 +17,8 @@
   "dependencies": {
     "@fontsource/fredoka": "^5.3.1",
     "@fontsource/nunito": "^5.3.1",
-    "cron-parser": "^5.10.7",
-    "firebase-admin": "^14.5.1",
+    "cron-parser": "^5.11.0",
+    "firebase-admin": "^14.7.0",
     "firebase-functions": "^7.4.1",
     "googleapis": "^191.0.0",
     "i18n-iso-countries": "^7.9.0",
@@ -31,9 +31,9 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "eslint-config-google": "^0.14.0",
-    "globals": "^17.15.0",
+    "globals": "^17.15.1",
     "jest": "^30.5.2"
   },
   "private": true,
