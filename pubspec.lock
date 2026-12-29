@@ -747,18 +747,18 @@ packages:
     dependency: "direct main"
     description:
       name: heic_to_png_jpg
-      sha256: "01f1dc02be760d313cc10b74679a34a83fd8736bafe664ffcf8b977fae2a0cd9"
+      sha256: be5279acdb2168b0377e0c4f45507df027ce28f5fbce99c984eecd3f990cf132
       url: "https://pub.dev"
     source: hosted
-    version: "0.1.2"
+    version: "0.2.0"
   heif_converter:
     dependency: transitive
     description:
       name: heif_converter
-      sha256: "8d1bfe7bf096d135c8acbbbe68a0ad4bbf49b1c7f0832fa630ff4c3d81f681ae"
+      sha256: "18e77f19ab6f10c4741e19fbc0f22f157e4f4b4cbbcb52c7478b32d301409e2c"
       url: "https://pub.dev"
     source: hosted
-    version: "1.0.7"
+    version: "1.1.0"
   hooks:
     dependency: transitive
     description:
