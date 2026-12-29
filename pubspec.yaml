@@ -68,7 +68,7 @@ dependencies:
   google_sign_in: ^7.2.0
   app_links: ^7.0.0
   share_plus: ^13.3.0
-  firebase_app_check: ^0.5.2
+  firebase_app_check: ^0.5.3
   flutter_timezone: ^5.1.1
   file_selector: ^1.1.0
 
