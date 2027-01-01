@@ -47,7 +47,7 @@ dependencies:
   intl: ^0.20.2
   characters: ^1.4.0
   sealed_countries: ^3.5.0
-  image: ^4.3.0
+  image: ^4.15.1
   heic_to_png_jpg: ^0.2.0
   
   # Deep Linking & Navigation
